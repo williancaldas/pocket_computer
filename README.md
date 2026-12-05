@@ -1,0 +1,473 @@
+<div align="center">
+
+<img src="images/logo_mirim.svg" alt="Logo do Mirim" width="176"/>
+
+# Mirim — Pocket Computer
+
+### 🌿 Um computador de bolso em MicroPython, do protoboard à placa de circuito impresso
+
+[![MicroPython](https://img.shields.io/badge/MicroPython-1.29.0-2B2728.svg?logo=micropython&logoColor=white)](https://micropython.org/)
+[![ESP32-S3](https://img.shields.io/badge/Seeed_XIAO-ESP32--S3-E7352C.svg?logo=espressif&logoColor=white)](https://wiki.seeedstudio.com/xiao_esp32s3_getting_started/)
+[![Python](https://img.shields.io/badge/python-3.13-blue.svg?logo=python&logoColor=white)](https://www.python.org/)
+[![Tutorial](https://img.shields.io/badge/tutorial-3ª_edição-2E9E5B.svg)](docs/mirim_tutorial_3ed.md)
+[![Status](https://img.shields.io/badge/status-active-success.svg)]()
+
+<img src="images/foto_00.jpeg" alt="Mirim mostrando o menu principal de ícones" width="720"/>
+
+*O menu principal do Mirim, montado numa latinha de metal*
+
+O **Mirim** liga com tela de abertura e cai num menu de ícones. Traz gerenciador de arquivos, editor de código no estilo do *nano*, terminal Python, cartão microSD, relógio com previsão do tempo, lista de tarefas com alarme, leitor/gravador NFC e servidor web no estilo do Flask. Tudo roda no próprio **ESP32-S3**, sem PC.
+
+[Instalação](#-instalação-rápida) •
+[Documentação](#-documentação) •
+[Características](#-características) •
+[Fotos](#-fotos) •
+[Hardware](#-hardware) •
+[Placa e gabaritos](#-placa-de-circuito-impresso-e-gabaritos)
+
+</div>
+
+---
+
+## 📋 Índice
+
+- [Visão Geral](#-visão-geral)
+  - [Tecnologias](#tecnologias-utilizadas)
+  - [Características](#-características)
+  - [Fotos](#-fotos)
+- [Hardware](#-hardware)
+  - [Ligações](#ligações-montagem-em-protoboard)
+- [Pré-requisitos](#-pré-requisitos)
+- [Instalação Rápida](#-instalação-rápida)
+- [Configuração](#%EF%B8%8F-configuração)
+- [Uso](#-uso)
+- [Estrutura do Projeto](#-estrutura-do-projeto)
+- [Arquitetura do Sistema](#-arquitetura-do-sistema)
+- [Placa de Circuito Impresso e Gabaritos](#-placa-de-circuito-impresso-e-gabaritos)
+- [Documentação](#-documentação)
+- [Troubleshooting](#-troubleshooting)
+- [Roadmap](#-roadmap)
+- [Créditos](#-créditos)
+- [Autor](#-autor)
+
+## 🎯 Visão Geral
+
+<div align="center">
+
+```mermaid
+graph LR
+    K[⌨️ CardKB<br/>I²C 0x5F] --> X
+    N[📡 PN532 NFC<br/>I²C 0x24] <--> X
+    X[🧠 XIAO ESP32-S3<br/>MicroPython] -->|SPI 20 MHz| D[🖥️ Display ST7789<br/>320×240]
+    X <-->|SPI 4 MHz| S[💾 microSD<br/>FAT32]
+    B[🔋 Li-Po 2000 mAh<br/>NTC + divisor] --> X
+    X <-->|Wi-Fi| W[🌐 Navegador<br/>celular / PC]
+    X -->|HTTPS| M[🌦️ Open-Meteo]
+```
+
+</div>
+
+O projeto reúne **firmware, hardware e documentação** para montar um computador de bolso completo:
+
+1. 🧠 **Sistema**: menu de ícones, terminal Python redirecionado para a tela e o teclado físico, editor com realce de sintaxe e autocompletar
+2. 💾 **Armazenamento**: flash interna + cartão microSD dividindo o mesmo barramento SPI do display
+3. 🌐 **Conectividade**: servidor web (Microdot) com gerenciador de arquivos, editor e tarefas no navegador; NTP e previsão do tempo
+4. 🔋 **Portátil**: bateria Li-Po com porcentagem, tensão e temperatura na barra de título
+5. 🛠️ **Hardware aberto**: placa face simples de 50 × 50 mm e gabaritos impressos em 3D para desenhar as trilhas com caneta
+
+### Tecnologias Utilizadas
+
+<table>
+  <tr>
+    <td align="center"><b>🐍 MicroPython 1.29</b><br/><sub>firmware SPIRAM_OCT</sub></td>
+    <td align="center"><b>🧠 ESP32-S3</b><br/><sub>8 MB flash · 8 MB PSRAM</sub></td>
+    <td align="center"><b>🌐 Microdot</b><br/><sub>servidor web estilo Flask</sub></td>
+    <td align="center"><b>🌦️ Open-Meteo</b><br/><sub>previsão e geocodificação</sub></td>
+    <td align="center"><b>🖨️ STL / 3MF</b><br/><sub>gabaritos impressos em 3D</sub></td>
+  </tr>
+</table>
+
+### ✨ Características
+
+<table>
+  <tr>
+    <td>
+      <h4>📝 Editor estilo nano</h4>
+      Realce de sintaxe, autocompletar com <b>Tab</b> (palavras-chave, builtins, <code>dir()</code> de módulos) e <b>^R</b> para salvar e rodar.
+    </td>
+    <td>
+      <h4>💻 Terminal Python</h4>
+      O REPL <code>&gt;&gt;&gt;</code> na tela, digitado no CardKB. <code>menu()</code>, <code>ed()</code> e <code>ls()</code> como atalhos.
+    </td>
+  </tr>
+  <tr>
+    <td>
+      <h4>🌐 Interface Web</h4>
+      Arquivos com arrastar e soltar, editor, calendário de tarefas, configurações e informações da placa, tudo pelo navegador.
+    </td>
+    <td>
+      <h4>🌦️ Tempo</h4>
+      Relógio grande, céu animado e previsão de 4 dias. Também serve de protetor de tela depois de 3 min parado.
+    </td>
+  </tr>
+  <tr>
+    <td>
+      <h4>⏰ Tarefas com alarme</h4>
+      Calendário do mês e agenda. O aviso pisca na barra superior em qualquer programa.
+    </td>
+    <td>
+      <h4>📡 NFC</h4>
+      Leitura, diagnóstico (GET_VERSION) e gravação de tags NTAG215 com o PN532.
+    </td>
+  </tr>
+  <tr>
+    <td>
+      <h4>🎨 Canvas</h4>
+      Framebuffer de tela inteira na PSRAM (~15 quadros/s) para animações e jogos.
+    </td>
+    <td>
+      <h4>🔋 Bateria</h4>
+      Porcentagem pela curva da Li-Po, temperatura pelo NTC e indicação de USB.
+    </td>
+  </tr>
+</table>
+
+### 📸 Fotos
+
+<div align="center">
+
+**Editor de código**
+
+<img src="images/foto_03.jpeg" alt="Editor do Mirim com um programa Python aberto" width="720"/>
+
+*Editor estilo nano com realce de sintaxe, editando um programa direto no cartão SD*
+
+</div>
+
+<details>
+<summary>🔧 Ver a montagem por dentro</summary>
+
+<div align="center">
+
+<table>
+  <tr>
+    <td align="center"><img src="images/foto_02.jpeg" alt="Montagem aberta: placa perfurada com XIAO, leitor microSD e display na tampa" width="360"/></td>
+    <td align="center"><img src="images/foto_01.jpeg" alt="Montagem com a bateria Li-Po e o display ligado na tampa" width="360"/></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Placa perfurada com o XIAO ESP32-S3 e o leitor microSD, e o display na tampa</sub></td>
+    <td align="center"><sub>Com a bateria Li-Po de 2000 mAh, a chave liga/desliga e o sistema rodando</sub></td>
+  </tr>
+</table>
+
+</div>
+
+</details>
+
+## 🔩 Hardware
+
+| Peça | Modelo | Função |
+| --- | --- | --- |
+| Microcontrolador | Seeed Studio XIAO ESP32-S3 (8 MB flash, 8 MB PSRAM octal) | Roda o MicroPython |
+| Display | 2,0" 240×320, ST7789V, SPI, 7 pinos | Tela |
+| Teclado | M5Stack CardKB (I²C, `0x5F`) | Entrada de texto |
+| Leitor microSD | Módulo SPI de 6 pinos, 3,3 V | Armazenamento extra |
+| Leitor NFC | PN532 V3 em I²C (SW1 ON, SW2 OFF), `0x24` | Tags NTAG215 |
+| Bateria | Li-Po 3,7 V / 2000 mAh, 3 fios (com NTC) + chave | Uso sem USB |
+| Resistores | 2 × 100 kΩ (divisor) + 1 × 10 kΩ (pull-up do NTC) | Medição da bateria |
+
+> ⚠️ Display, teclado, cartão e XIAO trabalham em **3,3 V**. Nunca ligue 5 V neles.
+
+### Ligações (montagem em protoboard)
+
+| Rótulo XIAO | GPIO | Uso |
+| --- | --- | --- |
+| D0 | 1 | NTC da bateria (pull-up 10 kΩ) |
+| D1 | 2 | Tensão da bateria (divisor ÷ 2) |
+| D2 | 3 | DC do display |
+| D3 | 4 | CS do display |
+| D4 | 5 | SCL do CardKB e do PN532 |
+| D5 | 6 | SDA do CardKB e do PN532 |
+| D6 | 43 | CS do cartão SD |
+| D8 | 7 | SCK: SCL do display e CLK do cartão |
+| D9 | 8 | MISO do cartão |
+| D10 | 9 | MOSI: SDA do display e MOSI do cartão |
+
+As tabelas de cada módulo e a explicação de cada ligação estão na [seção 4 do tutorial](docs/mirim_tutorial_3ed.md#4-ligações).
+
+## 🔧 Pré-requisitos
+
+- **Linux** (Ubuntu ou derivado, recomendado) ou macOS
+- **Python 3** com `pipx`
+- **esptool** e **mpremote** (ou o editor [Thonny](https://thonny.org/))
+
+```bash
+pipx install esptool
+```
+
+```bash
+pipx install mpremote
+```
+
+- Firmware **MicroPython v1.29.0**, seção *Support for Octal-SPIRAM* em [micropython.org/download/ESP32_GENERIC_S3](https://micropython.org/download/ESP32_GENERIC_S3/)
+
+O passo a passo está nas seções [2. Preparar o Ubuntu](docs/mirim_tutorial_3ed.md#2-preparar-o-ubuntu) e [3. Baixar e gravar o MicroPython](docs/mirim_tutorial_3ed.md#3-baixar-e-gravar-o-micropython).
+
+## 🚀 Instalação Rápida
+
+**1. Clone o repositório**
+
+```bash
+git clone https://github.com/williancaldas/pocket_computer.git
+```
+
+**2. Grave o firmware** (segure **BOOT** ao conectar o USB; ajuste a porta com `ls /dev/ttyACM*`; no esptool v5 use `erase-flash` / `write-flash`)
+
+```bash
+esptool --chip esp32s3 --port /dev/ttyACM0 erase_flash
+```
+
+```bash
+esptool --chip esp32s3 --port /dev/ttyACM0 write_flash -z 0x0 ESP32_GENERIC_S3-SPIRAM_OCT-20260824-v1.29.0.bin
+```
+
+**3. Copie o sistema para a flash** e renomeie o Microdot:
+
+```bash
+mpremote connect /dev/ttyACM0 cp system/*.py :
+```
+
+```bash
+mpremote connect /dev/ttyACM0 mv :mycrodot.py :microdot.py
+```
+
+**4. Prepare o cartão microSD** (formatado em **FAT32**) copiando o conteúdo de `sd/` para a raiz.
+
+**5. Desconecte o Thonny/mpremote e aperte RESET.** O LED pisca 3 vezes, aparece a tela de abertura e, em seguida, o menu.
+
+> 💡 No Thonny, **F5 não grava** o arquivo na placa. Use *Salvar como → Dispositivo MicroPython* ([seção 7](docs/mirim_tutorial_3ed.md#7-gravar-os-arquivos-e-rodar-sozinho)).
+
+## ⚙️ Configuração
+
+### Wi-Fi
+
+As credenciais **não são versionadas**. Copie o modelo e edite com os dados da sua rede:
+
+```bash
+cp sd/wifi.example.json sd/wifi.json
+```
+
+```json
+{"ssid": "sua-rede", "senha": "sua-senha"}
+```
+
+O arquivo pode ficar em `/sd/wifi.json` ou `/wifi.json`. Sem rede conhecida, o app **Web** cria o ponto de acesso `Mirim` (endereço `192.168.4.1`) com a senha padrão de `AP_SENHA` em [system/web.py](system/web.py). **Troque essa senha** antes de usar o modo AP em locais públicos.
+
+### Amiibo (NFC)
+
+Gravar amiibo exige o arquivo de chaves `key_retail.bin` (160 bytes), que **não é distribuído** com este projeto por questões de direitos autorais. Coloque o seu na raiz do cartão SD. Chaves e `.bin` de amiibo estão no `.gitignore`.
+
+### Métricas do Claude Code (opcional)
+
+```bash
+python3 descktop/metricas_claude.py --mirim <IP-do-Mirim>
+```
+
+Lê os registros locais em `~/.claude/projects`, gera `metricas.json` e envia para o cartão do Mirim (com o app Web no ar). O arquivo gerado tem dados pessoais de uso e está no `.gitignore`.
+
+## 🕹️ Uso
+
+Em todas as telas: **setas** movem, **Enter** escolhe, **Esc** volta. Num programa que não responde, **Esc três vezes** interrompe.
+
+| Menu | O que faz |
+| --- | --- |
+| Arquivos | Lista os `.py` da flash e do cartão: editar, executar, renomear, apagar, copiar |
+| Novo | Cria um arquivo e abre o editor |
+| Terminal | REPL em tela cheia: `menu()`, `ed("x.py")`, `ls()` |
+| Tempo | Relógio e previsão (**C** cidade, **R** atualiza) |
+| Tarefas | Calendário e agenda (**N** nova, **D** concluída, **T** apaga) |
+| Amiibo | Ler, diagnosticar, gravar, verificar e selar tags |
+| Web | Liga o Wi-Fi, mostra o IP e serve a interface no navegador |
+| Cartão SD | Montar ou desmontar antes de retirar |
+| Info | Dados do sistema no estilo do *neofetch* |
+
+**Atalhos do editor** (`^` = Esc): `^S` salvar · `^X` sair · `^R` salvar e rodar · `^W` buscar · `^G` ir para linha · `^K` cortar · `^U` colar.
+
+O guia completo está em [9. Usando o Mirim](docs/mirim_tutorial_3ed.md#9-usando-o-mirim).
+
+## 📁 Estrutura do Projeto
+
+```
+pocket_computer/
+├── system/                  # gravado na flash da placa
+│   ├── main.py              # boot: splash, SD, alarme, menu
+│   ├── term.py              # driver ST7789 + terminal + CardKB + REPL na tela
+│   ├── ui.py                # componentes de interface (menus, telas, prompts)
+│   ├── shell.py             # menu principal e gerenciador de arquivos
+│   ├── edit.py              # editor estilo nano com cores e autocompletar
+│   ├── canvas.py            # framebuffer de tela inteira (PSRAM)
+│   ├── storage.py, sdcard.py# cartão microSD no SPI compartilhado
+│   ├── web.py, meusite.py   # servidor web e exemplo de site próprio
+│   ├── mycrodot.py          # Microdot (gravar como microdot.py)
+│   ├── tempo.py             # relógio + previsão (Open-Meteo)
+│   ├── tarefas.py           # tarefas com alarme
+│   ├── amiibo.py, amiitool.py, pn532.py   # NFC
+│   ├── bateria.py           # nível, temperatura e USB
+│   ├── player.py            # tocador WAV via I²S (legado da 2ª edição)
+│   ├── metricas.py          # painel de uso do Claude Code
+│   └── icons.py, logo.py    # bitmaps 1 bpp
+├── sd/                      # exemplos para o cartão microSD
+│   ├── clima_local.py, matrix.py, locomotiva.py, sol.py
+│   └── wifi.example.json    # modelo de configuração do Wi-Fi
+├── descktop/                # script do PC: métricas do Claude Code
+├── stl/gabaritos/           # gabaritos 3D (STL / 3MF) + gerador
+├── docs/                    # tutorial completo (MD e PDF)
+└── images/                  # logo, placa e prévias
+```
+
+## 🏗️ Arquitetura do Sistema
+
+<div align="center">
+
+```mermaid
+graph TD
+    BOOT[main.py] --> TERM[term.py<br/>display + teclado + REPL]
+    BOOT --> STO[storage.py<br/>microSD]
+    BOOT --> TAR[tarefas.py<br/>timer de alarme]
+    BOOT --> SH[shell.py<br/>menu de ícones]
+    TERM --> UI[ui.py<br/>screen · menu · getkey]
+    UI --> SH
+    SH --> ED[edit.py]
+    SH --> WEB[web.py + microdot]
+    SH --> TEM[tempo.py]
+    SH --> AMI[amiibo.py → pn532 · amiitool]
+    SH --> MET[metricas.py]
+    TEM --> CAN[canvas.py]
+    UI --> BAT[bateria.py]
+```
+
+</div>
+
+- **Um único barramento SPI** para display (20 MHz) e cartão (4 MHz). `storage.py` troca a velocidade a cada acesso.
+- **Um único barramento I²C** para CardKB e PN532. Uma trava (`I2C_LOCK`) impede que o teclado, lido a cada 30 ms, interrompa uma transação NFC.
+- **O timer de alarme nunca acessa o SD**. A lista de tarefas fica em memória, e só o programa principal lê e grava o cartão.
+
+Detalhes de cada módulo em [6. Os módulos do sistema](docs/mirim_tutorial_3ed.md#6-os-módulos-do-sistema).
+
+## 🛠️ Placa de Circuito Impresso e Gabaritos
+
+<div align="center">
+
+<img src="images/preview.webp" alt="Placa do Mirim, vista dos componentes" width="480"/>
+
+*Placa face simples de 50 × 50 mm, vista de cima (cobre em cinza). Imprimir a 100 %, com pinos a 2,54 mm.*
+
+</div>
+
+A 3ª edição troca a placa perfurada por uma placa de fenolite **face simples** com trilhas de 0,9 mm e dois jumpers de fio (JP1 e JP2). Para fechar o roteamento, três pinos mudam no software:
+
+```python
+# term.py
+LCD_SCK, LCD_MOSI = 7, 8        # MOSI passa para o D9
+# storage.py
+SD_CS = 9                       # D10
+SD_MISO = 44                    # D7
+# bateria.py
+PIN_BAT, PIN_NTC = 1, 2         # divisor no D0, NTC no D1
+```
+
+<details>
+<summary>🖨️ Ver os gabaritos para desenhar as trilhas com caneta</summary>
+
+<div align="center">
+
+<img src="images/gabarito_previa.png" alt="Os três gabaritos com o nome de cada rede" width="900"/>
+
+*Gabaritos 1, 2 e 3 com as redes de cada um. As trilhas são divididas para que nenhuma parede de PLA fique mais fina que 1 mm.*
+
+</div>
+
+Os arquivos ficam em [stl/gabaritos/](stl/gabaritos/) (`.stl` e `.3mf`, já centrados na mesa) e são gerados por [gabarito_stl.py](stl/gabaritos/gabarito_stl.py).
+
+**Impressão sugerida:** camada 0,1 mm, 3 paredes, 100 % de preenchimento, sem suporte.
+**Pintura:** caneta permanente de ponta 0,5–0,7 mm, duas demãos, um gabarito de cada vez. Depois é só corroer, furar com broca de 0,9–1,0 mm e soldar.
+
+</details>
+
+O processo completo (transferência térmica ou caneta, corrosão e solda) está em [12. Placa de circuito impresso](docs/mirim_tutorial_3ed.md#12-placa-de-circuito-impresso-50--50-mm-e-gabaritos-para-caneta).
+
+## 📚 Documentação
+
+O [**tutorial do Mirim (3ª edição)**](docs/mirim_tutorial_3ed.md) reconstrói passo a passo toda a montagem, incluindo os erros encontrados. Também está disponível em [PDF](docs/mirim_tutorial_3ed.pdf).
+
+| Seção | Conteúdo |
+| --- | --- |
+| [1. O que vamos construir](docs/mirim_tutorial_3ed.md#1-o-que-vamos-construir) | Visão geral, hardware, conceitos (MicroPython, REPL, SPI, I²C) |
+| [2. Preparar o Ubuntu](docs/mirim_tutorial_3ed.md#2-preparar-o-ubuntu) | Thonny, esptool, permissões da porta serial |
+| [3. Baixar e gravar o MicroPython](docs/mirim_tutorial_3ed.md#3-baixar-e-gravar-o-micropython) | Escolha da variante e gravação do firmware |
+| [4. Ligações](docs/mirim_tutorial_3ed.md#4-ligações) | Pinagem do XIAO, display, CardKB, SD, NFC e bateria |
+| [5. Testes no REPL](docs/mirim_tutorial_3ed.md#5-testes-no-repl-antes-do-programa) | Scan I²C, teste do vermelho, validação antes do sistema |
+| [6. Os módulos do sistema](docs/mirim_tutorial_3ed.md#6-os-módulos-do-sistema) | Como funciona cada arquivo `.py` |
+| [7. Gravar os arquivos](docs/mirim_tutorial_3ed.md#7-gravar-os-arquivos-e-rodar-sozinho) | Thonny, mpremote e boot sem o PC |
+| [8. Problemas e soluções](docs/mirim_tutorial_3ed.md#8-problemas-encontrados-e-soluções) | Checklist de erros reais e como resolver |
+| [9. Usando o Mirim](docs/mirim_tutorial_3ed.md#9-usando-o-mirim) | Menus, editor, amiibo, web, cartão |
+| [10. O que mais dá para implementar](docs/mirim_tutorial_3ed.md#10-o-que-mais-dá-para-implementar) | Ideias de apps, hardware e conectividade |
+| [11. Novidades da 3ª edição](docs/mirim_tutorial_3ed.md#11-novidades-da-3ª-edição) | Bateria, canvas, Tempo, Tarefas, editor e web novos |
+| [12. Placa e gabaritos](docs/mirim_tutorial_3ed.md#12-placa-de-circuito-impresso-50--50-mm-e-gabaritos-para-caneta) | PCB 50 × 50 mm e gabaritos 3D |
+
+## 🩺 Troubleshooting
+
+<details>
+<summary>Ver os problemas mais comuns</summary>
+
+| Sintoma | Solução |
+| --- | --- |
+| `invalid header: 0xffffffff` após gravar | Regravar com `write_flash -z 0x0` |
+| `gc.mem_free()` ≈ 200 mil | Gravar a variante **SPIRAM_OCT** |
+| `I2C.scan()` → `[]` | SDA/SCL trocados ou pino deslocado: conferir D4/D5 |
+| Display branco com a fiação correta | CS precisa ir a um GPIO (não fixo no GND); baixar `LCD_BAUD` |
+| Tela cheia de texto e teclado sem eco | Thonny ocupando o REPL: desconectar e apertar RESET |
+| `ImportError: no module named 'term'` no boot | O arquivo só rodou via F5; salvar no dispositivo |
+| Cartão SD: "no SD card" / ENODEV | Fios curtos, cartão em **FAT32** (exFAT não funciona) |
+| Thonny: `Could not get raw-paste confirmation` | RESET com o Thonny conectado; o Ctrl+C pega na espera de 2 s do `main.py` |
+| A página web não abre | Mesma rede no celular; sem rede, conectar no AP `Mirim` |
+
+Ordem de diagnóstico: **firmware** (`gc.mem_free()`) → **teclado** (`I2C.scan()` → `[95]`) → **display** (teste do vermelho) → **programa**.
+
+Lista completa em [8. Problemas encontrados e soluções](docs/mirim_tutorial_3ed.md#8-problemas-encontrados-e-soluções).
+
+</details>
+
+## 🗺️ Roadmap
+
+- [x] Terminal, editor e gerenciador de arquivos
+- [x] Cartão microSD no SPI compartilhado
+- [x] Servidor web com gerenciador de arquivos
+- [x] Bateria com medição de carga e temperatura
+- [x] Tempo, Tarefas e Canvas (3ª edição)
+- [x] Placa de circuito impresso e gabaritos 3D
+- [ ] Pasta `apps/` no cartão, lida pelo menu
+- [ ] Temas de cores e teclas Fn do CardKB
+- [ ] Caixa impressa em 3D
+- [ ] Bluetooth (BLE)
+
+Mais ideias em [10. O que mais dá para implementar](docs/mirim_tutorial_3ed.md#10-o-que-mais-dá-para-implementar).
+
+## 🙏 Créditos
+
+- [Microdot](https://github.com/miguelgrinberg/microdot), de Miguel Grinberg (licença MIT), incluído em [system/mycrodot.py](system/mycrodot.py)
+- Porte do algoritmo do [amiitool](https://github.com/socram8888/amiitool) para MicroPython em [system/amiitool.py](system/amiitool.py)
+- Previsão do tempo e geocodificação: [Open-Meteo](https://open-meteo.com/)
+- [MicroPython](https://micropython.org/) e [Seeed Studio XIAO ESP32-S3](https://wiki.seeedstudio.com/xiao_esp32s3_getting_started/)
+
+## 👤 Autor
+
+<div align="center">
+
+**Willian Lira**
+
+[![GitHub](https://img.shields.io/badge/GitHub-williancaldas-181717.svg?logo=github)](https://github.com/williancaldas)
+
+<img src="images/logo_mirim.svg" alt="Mirim" width="64"/>
+
+</div>
