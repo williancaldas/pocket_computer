@@ -23,7 +23,8 @@ O **Mirim** liga com tela de abertura e cai num menu de ícones. Traz gerenciado
 [Características](#-características) •
 [Fotos](#-fotos) •
 [Hardware](#-hardware) •
-[Placa e gabaritos](#-placa-de-circuito-impresso-e-gabaritos)
+[Placa e gabaritos](#-placa-de-circuito-impresso-e-gabaritos) •
+[Apoie](#-apoie-o-projeto)
 
 </div>
 
@@ -47,6 +48,7 @@ O **Mirim** liga com tela de abertura e cai num menu de ícones. Traz gerenciado
 - [Documentação](#-documentação)
 - [Troubleshooting](#-troubleshooting)
 - [Roadmap](#-roadmap)
+- [Apoie o Projeto](#-apoie-o-projeto)
 - [Créditos](#-créditos)
 - [Autor](#-autor)
 
@@ -452,6 +454,31 @@ Lista completa em [8. Problemas encontrados e soluções](docs/mirim_tutorial_3e
 - [ ] Bluetooth (BLE)
 
 Mais ideias em [10. O que mais dá para implementar](docs/mirim_tutorial_3ed.md#10-o-que-mais-dá-para-implementar).
+
+## 💚 Apoie o Projeto
+
+Se o Mirim foi útil para você e quiser ajudar no desenvolvimento (peças, placas e novas edições do tutorial), qualquer contribuição via **Pix** é muito bem-vinda.
+
+<div align="center">
+
+<img src="images/pix_qrcode.png" alt="QR Code Pix para apoiar o projeto" width="220"/>
+
+**Chave Pix (aleatória)**
+
+`2cd33554-0433-46ab-9498-ff43917ec5b2`
+
+<sub>Escaneie o QR Code no app do seu banco ou copie a chave acima. O valor fica a seu critério.</sub>
+
+<details>
+<summary>Pix Copia e Cola</summary>
+
+```
+00020126580014br.gov.bcb.pix01362cd33554-0433-46ab-9498-ff43917ec5b25204000053039865802BR5914WILLIAN CALDAS6006BRASIL62070503***6304660F
+```
+
+</details>
+
+</div>
 
 ## 🙏 Créditos
 
