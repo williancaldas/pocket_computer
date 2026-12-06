@@ -337,6 +337,14 @@ mpremote connect /dev/ttyACM0 mv :mycrodot.py :microdot.py
 
 **5. Desconecte o Thonny/mpremote e aperte RESET.** O LED pisca 3 vezes, aparece a tela de abertura e, em seguida, o menu.
 
+**Atualizações pela rede (sem cabo).** Depois da primeira gravação, abra o app **Web** no Mirim e envie do PC só os scripts que mudaram:
+
+```bash
+python3 descktop/atualizar_mirim.py <IP-do-Mirim> --reiniciar
+```
+
+O script usa a própria API do app Web (`/api/upload`), checa a sintaxe antes de enviar, grava `mycrodot.py` como `microdot.py` e deixa `term.py`, `main.py` e `boot.py` por último. Ele lembra o que já foi enviado em `descktop/.mirim_enviados.json` (local, no `.gitignore`). Outras formas: `--git main` (o que mudou em relação a uma branch), `--todos`, nomes de arquivos (`relogio.py shell.py`), `--simular` e `--marcar` (registra a placa como atualizada depois de gravar por USB). Se uma atualização deixar a placa sem ligar, regrave por USB com o `mpremote`.
+
 > 💡 No Thonny, **F5 não grava** o arquivo na placa. Use *Salvar como → Dispositivo MicroPython* ([seção 7](docs/mirim_tutorial_3ed.md#7-gravar-os-arquivos-e-rodar-sozinho)).
 
 ## ⚙️ Configuração
@@ -412,7 +420,7 @@ pocket_computer/
 ├── sd/                      # exemplos para o cartão microSD
 │   ├── clima_local.py, matrix.py, locomotiva.py, sol.py
 │   └── wifi.example.json    # modelo de configuração do Wi-Fi
-├── descktop/                # script do PC: métricas do Claude Code
+├── descktop/                # scripts do PC: atualizar pela rede, métricas do Claude Code
 ├── stl/gabaritos/           # gabaritos 3D (STL / 3MF) + gerador
 ├── docs/                    # tutorial completo (MD e PDF)
 └── images/                  # logo, fotos, telas, esquemas e placa
