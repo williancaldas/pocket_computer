@@ -315,6 +315,28 @@ def sdcard_menu():
                                          'Confira: cartao inserido, FAT32,', 'fios CS/MOSI/CLK/MISO.'])
 
 
+def reiniciar():
+    if ui.confirm('Reiniciar', 'Reiniciar a placa agora?'):
+        _salvar_hora(True)
+        import machine
+        machine.reset()
+
+
+def config():
+    """Configuracoes: Info, Teclas, Cartao SD e Reiniciar num submenu de icones."""
+    import icons
+    itens = [('Info', 'info', info), ('Teclas', 'teclas', keytest),
+             ('Cartao SD', 'cartao', sdcard_menu), ('Reiniciar', 'reiniciar', reiniciar)]
+    sel = 0
+    while True:
+        i = ui.icon_menu('Configuracoes' + sd_tag(), [(r, icons.ICONES[n]) for r, n, _ in itens],
+                         sel=sel, foot='Setas movem  Enter abre  Esc volta')
+        if i is None:
+            return
+        sel = i
+        itens[i][2]()
+
+
 def _salvar_hora(forcar=False):
     try:
         import relogio
@@ -335,8 +357,7 @@ def main():
                                                ('Terminal', I('terminal')), ('Amiibo', I('nfc')),
                                                ('Web', I('web')), ('Tempo', I('tempo')),
                                                ('Tarefas', I('tarefas')), ('Metricas', I('metricas')),
-                                               ('Cartao SD', I('cartao')), ('Info', I('info')),
-                                               ('Teclas', I('teclas')), ('Reiniciar', I('reiniciar'))], sel=sel,
+                                               ('Config', I('config'))], sel=sel,
                              idle_ms=OCIOSO_MIN * 60_000 if OCIOSO_MIN else None, on_idle=protetor)
             if i is None:
                 continue
@@ -365,15 +386,6 @@ def main():
                 import metricas
                 metricas.run()
             elif i == 8:
-                sdcard_menu()
-            elif i == 9:
-                info()
-            elif i == 10:
-                keytest()
-            elif i == 11:
-                if ui.confirm('Reiniciar', 'Reiniciar a placa agora?'):
-                    _salvar_hora(True)
-                    import machine
-                    machine.reset()
+                config()
         except KeyboardInterrupt:      # Ctrl+C perdido (ex.: panico fora de hora) nao derruba o menu
             ui.flush_keys()

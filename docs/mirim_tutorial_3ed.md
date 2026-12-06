@@ -222,7 +222,7 @@ A bateria é uma Li-Po de 3,7 V / 2000 mAh com três fios: vermelho (+), preto (
 | preto (BAT−) | pad BAT− do XIAO (= GND) | — |
 | amarelo (NTC) | **D0** e num resistor R3 de 10 kΩ ao 3V3 | o NTC não vai ao XIAO; sem o pull-up o pino lê ruído |
 
-O módulo `bateria.py` lê os dois pinos com o ADC (`ATTN_11DB`, `read_uv`), converte a tensão em porcentagem pela curva da Li-Po (3,0 V = 0 %, 4,2 V = 100 %) e a resistência do NTC em °C (β = 3435, 25 °C = 10 kΩ). A barra superior da tela mostra o ícone da bateria no lugar da memória, e o menu **Info** mostra tensão, porcentagem e temperatura. Dois cuidados: abaixo de \~3,0 V o ESP32 reinicia por *brownout* (é a hora de carregar) e, na bateria, o pino 5V fica morto, então **nada pode ser alimentado por ele**. A figura `esquema_bateria.png` (na pasta `docs/`) mostra a ligação.
+O módulo `bateria.py` lê os dois pinos com o ADC (`ATTN_11DB`, `read_uv`), converte a tensão em porcentagem pela curva da Li-Po (3,0 V = 0 %, 4,2 V = 100 %) e a resistência do NTC em °C (β = 3435, 25 °C = 10 kΩ). A barra superior da tela mostra o ícone da bateria no lugar da memória, e o menu **Config → Info** mostra tensão, porcentagem e temperatura. Dois cuidados: abaixo de \~3,0 V o ESP32 reinicia por *brownout* (é a hora de carregar) e, na bateria, o pino 5V fica morto, então **nada pode ser alimentado por ele**. A figura `esquema_bateria.png` (na pasta `docs/`) mostra a ligação.
 
 **4.9 Relógio com o Mirim desligado (RTC PCF8563, opcional)**
 
@@ -247,7 +247,7 @@ O módulo `relogio.py` restaura a hora no boot (etapa "Acertando relogio" da abe
 2. **NTP em segundo plano**, quando a hora não é confiável e existe `wifi.json`: um `machine.Timer(1)` espera a conexão por até 20 s sem travar o menu e desliga o Wi-Fi depois;
 3. **Última hora gravada na flash** (`/relogio.json`, a cada 10 min e antes de reiniciar), mostrada como *aprox.*
 
-Toda vez que o NTP acerta a hora, o PCF8563 é regravado. O chip e o relógio interno guardam **UTC**; o fuso continua vindo do `tempo.json`. A tela **Info** mostra a hora e a fonte (`RTC`, `NTP`, `aprox.` ou `sem hora`). O RTC é opcional: sem ele, o Mirim usa só o NTP e a hora da flash. Se a Li-Po descarregar por completo, o PCF8563 perde a hora e o NTP corrige na próxima conexão.
+Toda vez que o NTP acerta a hora, o PCF8563 é regravado. O chip e o relógio interno guardam **UTC**; o fuso continua vindo do `tempo.json`. A tela **Config → Info** mostra a hora e a fonte (`RTC`, `NTP`, `aprox.` ou `sem hora`). O RTC é opcional: sem ele, o Mirim usa só o NTP e a hora da flash. Se a Li-Po descarregar por completo, o PCF8563 perde a hora e o NTP corrige na próxima conexão.
 
 ## 5. Testes no REPL antes do programa
 
@@ -504,7 +504,7 @@ Tudo isto aconteceu de verdade nesta montagem, na ordem em que apareceu. Use com
 | Tela inunda com "Warning: Comparison between bytes and str" | Comparar `k == 'up'` quando `k` é bytes gera um aviso a cada tecla | Separar com `isinstance(k, str)` antes de comparar |
 | `AttributeError: 'module' object has no attribute 'run'` ao chamar `ed()` | Arquivo errado salvo com o nome `edit.py` | Conferir a aba do Thonny antes de "Salvar como"; `dir(edit)` mostra o que foi gravado |
 | Thonny: `Could not get raw-paste confirmation` | `dupterm` ativo disputa o REPL com o Thonny | RESET com o Thonny conectado: o Ctrl+C pega na espera de 2 s do `main.py` (seção 7.5) |
-| Cartão SD: "no SD card" ou ENODEV | Fio CS/MISO solto, cartão ausente, ou formatado em exFAT | Conferir fios curtos; formatar em FAT32; menu Cartao SD mostra o erro |
+| Cartão SD: "no SD card" ou ENODEV | Fio CS/MISO solto, cartão ausente, ou formatado em exFAT | Conferir fios curtos; formatar em FAT32; menu Config → Cartao SD mostra o erro |
 | Animações lentas e impossível sair do programa | SPI a 4 MHz e `getkey()` bloqueante | `LCD_BAUD = 20_000_000`, cache de glifos, `ui.key_available()` nos loops e tecla de pânico (Esc 3×) |
 | Sistema trava ao abrir arquivo do cartão depois de acelerar o display | Cartão não acompanha 20 MHz | Invólucro `_SD` em `storage.py` troca para 4 MHz a cada acesso ao cartão |
 | `UnicodeError` ao listar pasta do cartão | Nome de arquivo com acento | `listar_seguro()` ignora e avisa; renomeie sem acentos |
@@ -536,10 +536,11 @@ Ao ligar: três piscadas do LED, logo com "MIRIM pocket computer" e a barra de p
 | Musica | Lista os `.wav` de `/sd/musicas` (ou da raiz do cartão) e abre a tela "tocando agora" |
 | Amiibo | Arquivos (gravar/verificar/excluir), Ler tag, Diagnostico da tag, Autoteste, Reparar, Selar |
 | Web | Liga o Wi-Fi, mostra o IP e serve o painel/editor pelo navegador; Esc desliga |
-| Cartao SD | Montar (se o cartão foi inserido depois de ligar) ou desmontar antes de retirar |
-| Info | Logo + dados do sistema no estilo neofetch: versão, placa, CPU, RAM, flash, cartão, uptime, número de programas |
-| Teclas | Mostra o código de cada tecla; útil para mapear Fn/Sym do CardKB |
-| Reiniciar | Reset da placa |
+| Config | Submenu de ícones com as quatro opções abaixo. Esc volta ao menu principal |
+| Config → Info | Logo + dados do sistema no estilo neofetch: versão, placa, CPU, RAM, flash, cartão, uptime, hora e fonte (Clock), número de programas |
+| Config → Teclas | Mostra o código de cada tecla; útil para mapear Fn/Sym do CardKB |
+| Config → Cartao SD | Montar (se o cartão foi inserido depois de ligar) ou desmontar antes de retirar |
+| Config → Reiniciar | Salva a hora na flash e reinicia a placa |
 
 **No editor**: a barra de status mostra o arquivo (com `*` se há alterações) e linha:coluna; as duas linhas de baixo listam os atalhos, com `^` = Esc: `^S` salvar, `^X` sair, `^R` salvar e rodar, `^W` buscar, `^G` ir para linha, `^K` cortar linha, `^U` colar, `^C` posição. Enter indenta sozinho; Tab insere 4 espaços. Ao rodar, a saída aparece no terminal e Enter volta.
 
@@ -549,7 +550,7 @@ Ao ligar: três piscadas do LED, logo com "MIRIM pocket computer" e a barra de p
 
 **Web**: crie `/sd/wifi.json` com `{"ssid": "MinhaRede", "senha": "..."}` (ou responda na tela na primeira vez), abra o app Web e acesse o endereço mostrado no celular ou PC.
 
-**Retirando o cartão**: use Cartao SD → Desmontar antes de puxar o cartão, para não corromper o FAT.
+**Retirando o cartão**: use Config → Cartao SD → Desmontar antes de puxar o cartão, para não corromper o FAT.
 
 ## 10. O que mais dá para implementar
 

@@ -285,7 +285,7 @@ O módulo [`system/relogio.py`](system/relogio.py) escolhe a melhor fonte no boo
 2. **NTP em segundo plano**, se houver `wifi.json` e a hora não for confiável (não atrasa o boot; o Wi-Fi desliga sozinho depois);
 3. **Última hora salva na flash** (`/relogio.json`), marcada como *aprox.*
 
-Sempre que o NTP acerta a hora (no boot, no app Tempo ou no app Web), o PCF8563 é atualizado. O RTC é opcional: sem ele, valem só as opções 2 e 3. A fonte atual aparece em **Info → Clock**. Com o RTC instalado, o scan I²C esperado passa a ser `[36, 81, 95]`.
+Sempre que o NTP acerta a hora (no boot, no app Tempo ou no app Web), o PCF8563 é atualizado. O RTC é opcional: sem ele, valem só as opções 2 e 3. A fonte atual aparece em **Config → Info → Clock**. Com o RTC instalado, o scan I²C esperado passa a ser `[36, 81, 95]`.
 
 ## 🔧 Pré-requisitos
 
@@ -388,8 +388,11 @@ Em todas as telas: **setas** movem, **Enter** escolhe, **Esc** volta. Num progra
 | Tarefas | Calendário e agenda (**N** nova, **D** concluída, **T** apaga) |
 | Amiibo | Ler, diagnosticar, gravar, verificar e selar tags |
 | Web | Liga o Wi-Fi, mostra o IP e serve a interface no navegador |
-| Cartão SD | Montar ou desmontar antes de retirar |
-| Info | Dados do sistema no estilo do *neofetch*, incluindo a fonte da hora (RTC, NTP ou aprox.) |
+| Config | Submenu de configurações com **Info**, **Teclas**, **Cartão SD** e **Reiniciar** |
+| Config → Info | Dados do sistema no estilo do *neofetch*, incluindo a fonte da hora (RTC, NTP ou aprox.) |
+| Config → Teclas | Mostra o código de cada tecla do CardKB |
+| Config → Cartão SD | Montar ou desmontar antes de retirar |
+| Config → Reiniciar | Reinicia a placa (salva a hora antes) |
 
 **Atalhos do editor** (`^` = Esc): `^S` salvar · `^X` sair · `^R` salvar e rodar · `^W` buscar · `^G` ir para linha · `^K` cortar · `^U` colar.
 
