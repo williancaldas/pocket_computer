@@ -20,6 +20,8 @@ amiibo_keys.bin
 sd/amiibo/**/*.bin
 metricas.json
 descktop/.mirim_enviados.json
+sd/estudo/respostas/
+sd/estudo/progresso.json
 .env
 
 # Configuracoes locais do editor/ferramentas

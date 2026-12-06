@@ -363,6 +363,18 @@ cp sd/wifi.example.json sd/wifi.json
 
 O arquivo pode ficar em `/sd/wifi.json` ou `/wifi.json`. Sem rede conhecida, o app **Web** cria o ponto de acesso `Mirim` (endereço `192.168.4.1`) com a senha padrão de `AP_SENHA` em [system/web.py](system/web.py). **Troque essa senha** antes de usar o modo AP em locais públicos.
 
+### Estudo de Python
+
+Os exercícios, as descrições, as suas respostas e o progresso ficam **no cartão SD**, em `/sd/estudo` (vêm de [`sd/estudo/`](sd/estudo/), copiada junto com o resto de `sd/`):
+
+| Arquivo | Conteúdo |
+| --- | --- |
+| `1_iniciante.json`, `2_intermediario.json`, `3_avancado.json` | Um nível por arquivo: título, descrição, modelo da função, testes, dica e solução de cada exercício |
+| `respostas/<id>.py` | O código digitado no Mirim; começa com o enunciado em comentários |
+| `progresso.json` | Exercícios concluídos (todos os testes passaram) |
+
+Fluxo: abra o app **Web** e leia o exercício em **Estudo** no celular ou PC. A página continua aberta mesmo depois que o servidor é desligado. Depois, no Mirim, vá em **Estudo** → nível → exercício → *Escrever solucao*. Ao sair do editor, o app oferece rodar os testes, e o resultado mostra cada chamada, o que a sua função devolveu e o que era esperado. Laços infinitos são interrompidos com **Esc três vezes**. Para criar exercícios novos, acrescente itens nos JSON ou um arquivo `4_meu_nivel.json` com o mesmo formato.
+
 ### Amiibo (NFC)
 
 Gravar amiibo exige o arquivo de chaves `key_retail.bin` (160 bytes), que **não é distribuído** com este projeto por questões de direitos autorais. Coloque o seu na raiz do cartão SD. Chaves e `.bin` de amiibo estão no `.gitignore`.
@@ -386,6 +398,7 @@ Em todas as telas: **setas** movem, **Enter** escolhe, **Esc** volta. Num progra
 | Terminal | REPL em tela cheia: `menu()`, `ed("x.py")`, `ls()` |
 | Tempo | Relógio e previsão (**C** cidade, **R** atualiza) |
 | Tarefas | Calendário e agenda (**N** nova, **D** concluída, **T** apaga) |
+| Estudo | 30 exercícios de Python em 3 níveis (Iniciante, Intermediário, Avançado). Leia o enunciado no app Web (**Estudo**), digite a função no Mirim e rode os testes |
 | Amiibo | Ler, diagnosticar, gravar, verificar e selar tags |
 | Web | Escolha entre **conectar na rede** salva ou o **modo offline**, em que o Mirim cria a rede própria `Mirim` (IP `192.168.4.1`). A tela mostra o endereço para abrir no navegador e, no modo offline, a rede e a senha |
 | Config | Submenu de configurações com **Info**, **Teclas**, **Cartão SD** e **Reiniciar** |
@@ -422,6 +435,7 @@ pocket_computer/
 │   └── icons.py, logo.py    # bitmaps 1 bpp
 ├── sd/                      # exemplos para o cartão microSD
 │   ├── clima_local.py, matrix.py, locomotiva.py, sol.py
+│   ├── estudo/              # exercícios de Python (um JSON por nível) e suas respostas
 │   └── wifi.example.json    # modelo de configuração do Wi-Fi
 ├── descktop/                # scripts do PC: atualizar pela rede, métricas do Claude Code
 ├── stl/gabaritos/           # gabaritos 3D (STL / 3MF) + gerador

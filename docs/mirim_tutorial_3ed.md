@@ -536,6 +536,7 @@ Ao ligar: três piscadas do LED, logo com "MIRIM pocket computer" e a barra de p
 | Musica | Lista os `.wav` de `/sd/musicas` (ou da raiz do cartão) e abre a tela "tocando agora" |
 | Amiibo | Arquivos (gravar/verificar/excluir), Ler tag, Diagnostico da tag, Autoteste, Reparar, Selar |
 | Web | Duas opções: **Conectar na rede** (a do `wifi.json`) ou **Modo offline**, em que o Mirim cria a rede própria `Mirim` e fica em `192.168.4.1`. A tela mostra o endereço e, no modo offline, o nome e a senha da rede para o celular/PC entrar. Serve o painel/editor pelo navegador; Esc desliga |
+| Estudo | Exercícios de Python por nível. Escolha o exercício, escreva a função no editor e rode os testes; o enunciado completo está no app Web, em **Estudo** |
 | Config | Submenu de ícones com as quatro opções abaixo. Esc volta ao menu principal |
 | Config → Info | Logo + dados do sistema no estilo neofetch: versão, placa, CPU, RAM, flash, cartão, uptime, hora e fonte (Clock), número de programas |
 | Config → Teclas | Mostra o código de cada tecla; útil para mapear Fn/Sym do CardKB |
@@ -602,6 +603,8 @@ Entre a 2ª e a 3ª edição o Mirim ganhou bateria, relógio com previsão do t
 **11.7 Métricas do Claude Code.** O app **Metricas** mostra, em cinco telas, o uso de tokens/custo lido de `/sd/metricas.json`. O Mirim não consegue puxar isso sozinho da conta: a única via direta é o Claude Code exportar por OpenTelemetry (`CLAUDE_CODE_ENABLE_TELEMETRY=1`, `OTEL_METRICS_EXPORTER=otlp`, protocolo `http/json`) para um endpoint no próprio Mirim. O script `pc/metricas_claude.py` gera o JSON a partir dos arquivos locais `~/.claude/projects` e envia para a web do Mirim.
 
 **11.8 Display de 2,4" sem placa (ST7789, 10 pinos).** Serve com os mesmos 7 fios; a diferença é o backlight: o painel nu precisa de \~3,0 V com resistor em série ou de um transistor controlado por PWM no **D7** (livre). Nas constantes do `term.py` ajuste 240×320 e os offsets.
+
+**11.9 estudo.py — exercícios de Python.** Ícone **Estudo** no menu (livro aberto). São 30 exercícios em três níveis: **Iniciante** (operadores, `return`, `if`), **Intermediário** (laços, textos, listas) e **Avançado** (Fibonacci, primos, MDC, ordenação, recursão, busca binária). Tudo fica no cartão, em `/sd/estudo`: um JSON por nível com título, descrição, modelo, testes, dica e solução; as respostas em `respostas/<id>.py`; o progresso em `progresso.json`. O app Web ganhou a página **Estudo**, com a lista por nível (✅ nos concluídos), o enunciado com acentos, os exemplos tirados dos testes, a resposta que você digitou, a dica e a solução escondida. A digitação é sempre no Mirim: *Escrever solucao* cria o arquivo com o enunciado em comentários (sem acento, para a fonte 8×8) e abre o editor; *Testar* executa o arquivo num dicionário separado, chama a função com cada caso e compara o resultado (números com vírgula aceitam diferença de 0,0001). O `print()` do aluno é capturado e mostrado no fim, para não desenhar por cima da tela, e **Esc três vezes** interrompe um laço infinito.
 
 ## 12. Placa de circuito impresso (50 × 50 mm) e gabaritos para caneta
 

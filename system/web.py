@@ -5,6 +5,8 @@
 #                        (arrastar e soltar), baixar, renomear, apagar, editar
 #           /editar      editor de texto (.py .txt .json .nfc .csv .md)
 #           /tarefas     calendario do mes + lista de tarefas, agendar/concluir/apagar
+#           /estudo      exercicios de Python por nivel: enunciado, exemplos, dica, solucao e
+#                        a resposta digitada no Mirim (os dados ficam em /sd/estudo)
 #           /tela        escrever na tela do Mirim e limpar
 #           /config      rede Wi-Fi, cidade do app Tempo, LED, reiniciar
 #           /info        dados da placa, bateria, cartao
@@ -160,11 +162,12 @@ table{width:100%;border-collapse:collapse}td,th{padding:8px 6px;border-bottom:1p
 .dot{width:8px;height:8px;border-radius:50%}.dot.pend{background:#42a5f5}.dot.feita{background:#34a853}.dot.atr{background:#ea4335}
 li.t{display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--b)}li.t .hora{background:#42a5f5;color:#04120a;padding:2px 8px;border-radius:6px;font-weight:600;min-width:58px;text-align:center}
 li.t.feita .hora{background:#34a853}li.t.atr .hora{background:#ea4335}li.t.feita span.tt{text-decoration:line-through;color:var(--dim)}ul{list-style:none;padding:0;margin:0}
+pre{background:#0e1510;border:1px solid var(--b);border-radius:8px;padding:10px;overflow-x:auto;font:13px/1.4 ui-monospace,Menlo,Consolas,monospace}code{font-family:ui-monospace,Menlo,Consolas,monospace}summary{cursor:pointer;font-weight:600}
 .k{color:var(--dim)}.v{font-weight:600}.bar{height:10px;background:#0e1510;border-radius:5px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
 @media(max-width:600px){nav a{padding:6px 7px;font-size:14px}main{padding:10px}}
 '''
-CSS_VER = '3'
-NAV = (('/', 'Inicio'), ('/arquivos', 'Arquivos'), ('/tarefas', 'Tarefas'), ('/tela', 'Tela'), ('/config', 'Config'), ('/info', 'Info'))
+CSS_VER = '4'
+NAV = (('/', 'Inicio'), ('/arquivos', 'Arquivos'), ('/tarefas', 'Tarefas'), ('/estudo', 'Estudo'), ('/tela', 'Tela'), ('/config', 'Config'), ('/info', 'Info'))
 
 
 def esc(s):
@@ -288,6 +291,7 @@ def registrar_rotas():
             res = ''
         sd = ('%d MB, %s livres' % (storage.size_mb(), tamanho(storage.free_kb() * 1024))) if storage.mounted() else 'nao montado'
         tiles = (('/arquivos', '&#128193;', 'Arquivos', 'flash e cartao SD'), ('/tarefas', '&#128197;', 'Tarefas', res or 'agenda e alarmes'),
+                 ('/estudo', '&#128218;', 'Estudo', 'exercicios de Python'),
                  ('/tela', '&#128187;', 'Tela', 'escrever no display'), ('/config', '&#9881;', 'Config', 'Wi-Fi, cidade, LED'),
                  ('/info', '&#8505;', 'Info', 'RAM %dK, SD %s' % (gc.mem_free() // 1024, sd.split(',')[0])))
         corpo = '<div class="grid">' + ''.join('<a class="tile" href="%s"><span class="i">%s</span>%s<br><small>%s</small></a>' % t for t in tiles) + '</div>'
@@ -507,6 +511,65 @@ document.getElementById('ant').onclick=()=>{mes--;if(mes<1){mes=12;ano--}cal()};
         return {'hoje': tarefas.hoje_str(), 'tarefas': tarefas.ordenadas()}
 
     # ---- tela ----
+    # ---- estudo de Python (exercicios no SD, digitados no Mirim) ----
+    @app.route('/estudo')
+    def estudo_pg(req):
+        import estudo
+        if not estudo.disponivel():
+            return pagina('Estudo', msg_html('Exercicios nao encontrados. Copie a pasta sd/estudo do repositorio para /sd/estudo no cartao.', True), '/estudo')
+        niveis = estudo.carregar()
+        p = estudo.progresso()
+        corpo = ('<div class="card">Leia o enunciado aqui e <b>digite a solução no Mirim</b>: '
+                 'menu <b>Estudo</b> &rarr; nível &rarr; exercício &rarr; <i>Escrever solucao</i>. '
+                 'Depois escolha <i>Testar</i>: quando todos os testes passam, o exercício fica marcado aqui.</div>')
+        for n in niveis:
+            exs = n['exercicios']
+            feitos = sum(1 for e in exs if p.get(e['id']))
+            corpo += '<h2>%s &middot; %d/%d</h2><div class="card"><p class="k" style="margin-top:0">%s</p>' % (
+                esc(n['nivel']), feitos, len(exs), esc(n.get('resumo', '')))
+            corpo += '<div class="bar" style="margin-bottom:10px"><i style="width:%d%%"></i></div><table>' % (100 * feitos // max(1, len(exs)))
+            for e in exs:
+                corpo += '<tr><td style="width:28px">%s</td><td class="k" style="width:44px">%s</td><td><a href="/estudo/ver?id=%s">%s</a></td><td class="k">%s()</td></tr>' % (
+                    '&#9989;' if p.get(e['id']) else '&#11036;', e['id'], e['id'], esc(e['titulo']), esc(e['funcao']))
+            corpo += '</table></div>'
+        return pagina('Estudo de Python', corpo, '/estudo')
+
+    @app.route('/estudo/ver')
+    def estudo_ver(req):
+        import estudo
+        if not estudo.disponivel():
+            return redirect('/estudo')
+        niveis = estudo.carregar()
+        n, e = estudo.achar(niveis, req.args.get('id', ''))
+        if e is None:
+            return pagina('Estudo', msg_html('Exercicio nao encontrado.', True), '/estudo'), 404
+        feito = estudo.progresso().get(e['id'])
+        pos = n['exercicios'].index(e)
+        corpo = '<p class="crumb"><a href="/estudo">Estudo</a> / %s / <b>%s</b></p>' % (esc(n['nivel']), e['id'])
+        corpo += msg_html('Concluído: todos os testes passaram no Mirim.') if feito else ''
+        corpo += '<div class="card">%s</div>' % '<br>'.join(esc(l) for l in e['descricao'].split('\n'))
+        corpo += '<div class="card"><b>Escreva no Mirim</b> <span class="k">(Estudo &rarr; %s &rarr; %s)</span><pre>%s</pre>' % (
+            esc(n['nivel']), e['id'], esc(e['modelo']))
+        corpo += '<b>Exemplos (testes)</b><table>'
+        for args, r in e['testes']:
+            corpo += '<tr><td><code>%s</code></td><td class="k">&rarr;</td><td><code>%s</code></td></tr>' % (
+                esc(estudo.chamada(e, args)), esc(estudo.mostrar(r)))
+        corpo += '</table></div>'
+        cod = estudo.ler_resposta(e['id'])
+        if cod:
+            corpo += '<div class="card"><b>Sua resposta</b> <span class="k">(%s)</span><pre>%s</pre></div>' % (
+                esc(estudo.resposta(e['id'])), esc(cod))
+        corpo += '<details class="card"><summary>Dica</summary><p>%s</p></details>' % esc(e.get('dica', ''))
+        corpo += '<details class="card"><summary>Solução (tente antes!)</summary><pre>%s</pre></details>' % esc(e.get('solucao', ''))
+        nav = []
+        if pos > 0:
+            nav.append('<a href="/estudo/ver?id=%s">&larr; anterior</a>' % n['exercicios'][pos - 1]['id'])
+        nav.append('<a href="/estudo">todos</a>')
+        if pos < len(n['exercicios']) - 1:
+            nav.append('<a href="/estudo/ver?id=%s">próximo &rarr;</a>' % n['exercicios'][pos + 1]['id'])
+        corpo += '<p class="row">%s</p>' % ' &middot; '.join(nav)
+        return pagina('%s - %s' % (e['id'], e['titulo']), corpo, '/estudo')
+
     @app.route('/tela', methods=['GET', 'POST'])
     def tela(req):
         texto = ''
