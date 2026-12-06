@@ -36,6 +36,7 @@ O **Mirim** liga com tela de abertura e cai num menu de ícones. Traz gerenciado
   - [Tecnologias](#tecnologias-utilizadas)
   - [Características](#-características)
   - [Fotos](#-fotos)
+  - [Telas](#%EF%B8%8F-telas)
 - [Hardware](#-hardware)
   - [Ligações](#ligações-montagem-em-protoboard)
 - [Pré-requisitos](#-pré-requisitos)
@@ -166,6 +167,34 @@ O projeto reúne **firmware, hardware e documentação** para montar um computad
 
 </details>
 
+### 🖥️ Telas
+
+<div align="center">
+
+**App Tempo**
+
+<img src="images/tela_tempo.png" alt="App Tempo com céu animado e previsão de 4 dias" width="720"/>
+
+*Relógio, condição atual e previsão de 4 dias. O fundo muda com o tempo: tempestade, céu limpo, noite e chuva*
+
+---
+
+**App Tarefas**
+
+<img src="images/tudo_list.webp" alt="App Tarefas: calendário do mês e agenda" width="720"/>
+
+*Calendário do mês (azul = pendente, verde = feita, vermelho = atrasada) e agenda com as tarefas por dia*
+
+---
+
+**Interface Web**
+
+<img src="images/tela_web.png" alt="Interface web do Mirim no celular: início e tarefas" width="640"/>
+
+*Página inicial e calendário de tarefas, abertos no navegador do celular*
+
+</div>
+
 ## 🔩 Hardware
 
 | Peça | Modelo | Função |
@@ -197,6 +226,39 @@ O projeto reúne **firmware, hardware e documentação** para montar um computad
 | D10 | 9 | MOSI: SDA do display e MOSI do cartão |
 
 As tabelas de cada módulo e a explicação de cada ligação estão na [seção 4 do tutorial](docs/mirim_tutorial_3ed.md#4-ligações).
+
+<details>
+<summary>🔌 Ver os esquemas de ligação de cada módulo</summary>
+
+<div align="center">
+
+**Display ST7789**
+
+<img src="images/esquema_display.png" alt="Ligação do display ST7789 no XIAO" width="820"/>
+
+---
+
+**Teclado CardKB**
+
+<img src="images/esquema_teclado.png" alt="Ligação do teclado CardKB no XIAO" width="820"/>
+
+---
+
+**Leitor microSD**
+
+<img src="images/esquema_sd.png" alt="Ligação do leitor microSD no XIAO" width="820"/>
+
+*O esquema mostra o CS no D0; com o NTC da bateria no D0 (3ª edição), o CS vai para o D6 (`SD_CS = 43`)*
+
+---
+
+**Leitor NFC PN532**
+
+<img src="images/esquema_nfc.png" alt="Ligação do leitor NFC PN532 no XIAO" width="820"/>
+
+</div>
+
+</details>
 
 ### Relógio com o Mirim desligado (RTC PCF8563)
 
@@ -353,7 +415,7 @@ pocket_computer/
 ├── descktop/                # script do PC: métricas do Claude Code
 ├── stl/gabaritos/           # gabaritos 3D (STL / 3MF) + gerador
 ├── docs/                    # tutorial completo (MD e PDF)
-└── images/                  # logo, placa e prévias
+└── images/                  # logo, fotos, telas, esquemas e placa
 ```
 
 ## 🏗️ Arquitetura do Sistema
