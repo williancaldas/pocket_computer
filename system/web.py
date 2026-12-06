@@ -10,7 +10,9 @@
 #           /info        dados da placa, bateria, cartao
 #           /api/...     JSON (info, tarefas, upload, listar)
 #
-# Wi-Fi: ssid/senha em /sd/wifi.json (ou /wifi.json); sem rede, cria a rede propria "Mirim".
+# Wi-Fi: ssid/senha em /sd/wifi.json (ou /wifi.json). Ao abrir o app da para escolher entre
+#        conectar na rede salva ou o modo offline, em que o Mirim cria a rede propria "Mirim"
+#        (IP 192.168.4.1). Se a rede salva nao conectar, tambem cai na rede propria.
 # Esc na tela do Mirim desliga o servidor. Precisa de microdot.py na placa.
 
 import os, gc, time, json
@@ -88,10 +90,10 @@ def config_wifi():
     return ler_config() or editar_wifi()
 
 
-def conectar(cfg):
-    """Tenta a rede do wifi.json; se falhar, sobe o ponto de acesso. Devolve (ip, modo)."""
+def conectar(cfg, offline=False):
+    """Tenta a rede do wifi.json; se falhar (ou offline=True), sobe o ponto de acesso. Devolve (ip, modo)."""
     sta = network.WLAN(network.STA_IF)
-    if cfg:
+    if cfg and not offline:
         sta.active(True)
         try:
             sta.config(pm=network.WLAN.PM_NONE)      # sem economia de energia: respostas rapidas
@@ -107,11 +109,14 @@ def conectar(cfg):
                 if ui.key_available() and ui.getkey() == 'esc':
                     break
         if sta.isconnected():
+            network.WLAN(network.AP_IF).active(False)   # sai do modo offline, se estava nele
             import relogio
             if relogio.ntp():                  # tambem atualiza o RTC PCF8563
                 log('Relogio acertado (NTP).')
             return sta.ifconfig()[0], 'rede ' + cfg['ssid']
         log('Nao conectou; criando rede propria.')
+    elif offline:
+        log('Modo offline: criando rede propria.')
     sta.active(False)
     ap = network.WLAN(network.AP_IF)
     ap.active(True)
@@ -669,23 +674,30 @@ def run():
     cfg = ler_config()
     sel = 0
     while True:
-        itens = ['Conectar' + (' em ' + cfg['ssid'][:20] if cfg else ' (rede propria "%s")' % AP_NOME),
+        itens = ['Conectar na rede ' + cfg['ssid'][:18] if cfg else 'Conectar numa rede Wi-Fi',
+                 'Modo offline (rede propria "%s")' % AP_NOME,
                  'Editar rede Wi-Fi', 'Voltar']
         i = ui.menu('Web', itens, 'Setas  Enter  Esc volta', spacing=2, sel=sel,
                     header=('rede salva: ' + cfg['ssid']) if cfg else 'nenhuma rede salva (wifi.json)')
-        if i is None or i == 2:
+        if i is None or i == 3:
             return
         sel = i
-        if i == 1:
+        if i == 2 or (i == 0 and not cfg):
             novo = editar_wifi(cfg)
             if novo:
                 cfg = novo
-            continue
+            if i == 2 or not novo:
+                continue
         break
+    offline = (i == 1)
     ui.screen('Web', 'Esc desliga o servidor')
-    ip, modo = conectar(cfg)
+    ip, modo = conectar(cfg, offline)
     modo_rede[0] = 'http://%s/  (%s)' % (ip, modo)
-    ui.text(0, 0, ui.pad(modo_rede[0], ui.COLS))
+    ui.text(0, 0, ui.pad('Abra: http://%s/' % ip, ui.COLS), ui.FG, ui.BG)
+    if modo.startswith('rede propria'):          # offline: diz em qual rede o celular/PC deve entrar
+        ui.text(0, 1, ui.pad('Wi-Fi "%s"  senha %s' % (AP_NOME, AP_SENHA), ui.COLS), ui.DIM, ui.BG)
+    else:
+        ui.text(0, 1, ui.pad(modo, ui.COLS), ui.DIM, ui.BG)
     ui.hline(1)
     if not app.url_map:
         registrar_rotas()

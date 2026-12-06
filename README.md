@@ -387,7 +387,7 @@ Em todas as telas: **setas** movem, **Enter** escolhe, **Esc** volta. Num progra
 | Tempo | Relógio e previsão (**C** cidade, **R** atualiza) |
 | Tarefas | Calendário e agenda (**N** nova, **D** concluída, **T** apaga) |
 | Amiibo | Ler, diagnosticar, gravar, verificar e selar tags |
-| Web | Liga o Wi-Fi, mostra o IP e serve a interface no navegador |
+| Web | Escolha entre **conectar na rede** salva ou o **modo offline**, em que o Mirim cria a rede própria `Mirim` (IP `192.168.4.1`). A tela mostra o endereço para abrir no navegador e, no modo offline, a rede e a senha |
 | Config | Submenu de configurações com **Info**, **Teclas**, **Cartão SD** e **Reiniciar** |
 | Config → Info | Dados do sistema no estilo do *neofetch*, incluindo a fonte da hora (RTC, NTP ou aprox.) |
 | Config → Teclas | Mostra o código de cada tecla do CardKB |

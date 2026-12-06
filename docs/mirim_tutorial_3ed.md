@@ -535,7 +535,7 @@ Ao ligar: três piscadas do LED, logo com "MIRIM pocket computer" e a barra de p
 | Terminal | O REPL `>>>` em tela cheia. `menu()` volta ao menu; `ed("x.py")` abre o editor; `ls()` lista arquivos |
 | Musica | Lista os `.wav` de `/sd/musicas` (ou da raiz do cartão) e abre a tela "tocando agora" |
 | Amiibo | Arquivos (gravar/verificar/excluir), Ler tag, Diagnostico da tag, Autoteste, Reparar, Selar |
-| Web | Liga o Wi-Fi, mostra o IP e serve o painel/editor pelo navegador; Esc desliga |
+| Web | Duas opções: **Conectar na rede** (a do `wifi.json`) ou **Modo offline**, em que o Mirim cria a rede própria `Mirim` e fica em `192.168.4.1`. A tela mostra o endereço e, no modo offline, o nome e a senha da rede para o celular/PC entrar. Serve o painel/editor pelo navegador; Esc desliga |
 | Config | Submenu de ícones com as quatro opções abaixo. Esc volta ao menu principal |
 | Config → Info | Logo + dados do sistema no estilo neofetch: versão, placa, CPU, RAM, flash, cartão, uptime, hora e fonte (Clock), número de programas |
 | Config → Teclas | Mostra o código de cada tecla; útil para mapear Fn/Sym do CardKB |
