@@ -157,6 +157,13 @@ def uptime():
     s = time.ticks_ms() // 1000
     return '%dh %02dm %02ds' % (s // 3600, (s // 60) % 60, s % 60)
 
+def _relogio_info():
+    try:
+        import relogio
+        return relogio.descricao()
+    except Exception:
+        return '?'
+
 def _bateria_linhas():
     try:
         import bateria
@@ -196,9 +203,9 @@ def info():
         ('RAM', ui.ram() + ' free'),
         ('Flash', flash + ' free'),
         ('SD card', '%dMB, %dK free' % (storage.size_mb(), storage.free_kb()) if storage.mounted() else 'none'),
-        ('Display', 'ST7789 320x240'),
         ('Keyboard', 'CardKB I2C'),
         ('Uptime', uptime()),
+        ('Clock', _relogio_info()),
     ] + _bateria_linhas() + [
         ('Programs', str(len(py_files()) + len(py_files(SD)))),
     ]
@@ -308,9 +315,18 @@ def sdcard_menu():
                                          'Confira: cartao inserido, FAT32,', 'fios CS/MOSI/CLK/MISO.'])
 
 
+def _salvar_hora(forcar=False):
+    try:
+        import relogio
+        relogio.salvar() if forcar else relogio.salvar_se_preciso()
+    except Exception:
+        pass
+
+
 def main():
     sel = 0
     while True:
+        _salvar_hora()                                    # guarda a ultima hora conhecida na flash
         try:
             import icons
             def I(n):                                     # icone que faltar vira o generico
@@ -356,6 +372,7 @@ def main():
                 keytest()
             elif i == 11:
                 if ui.confirm('Reiniciar', 'Reiniciar a placa agora?'):
+                    _salvar_hora(True)
                     import machine
                     machine.reset()
         except KeyboardInterrupt:      # Ctrl+C perdido (ex.: panico fora de hora) nao derruba o menu

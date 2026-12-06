@@ -224,6 +224,29 @@ A bateria é uma Li-Po de 3,7 V / 2000 mAh com três fios: vermelho (+), preto (
 
 O módulo `bateria.py` lê os dois pinos com o ADC (`ATTN_11DB`, `read_uv`), converte a tensão em porcentagem pela curva da Li-Po (3,0 V = 0 %, 4,2 V = 100 %) e a resistência do NTC em °C (β = 3435, 25 °C = 10 kΩ). A barra superior da tela mostra o ícone da bateria no lugar da memória, e o menu **Info** mostra tensão, porcentagem e temperatura. Dois cuidados: abaixo de \~3,0 V o ESP32 reinicia por *brownout* (é a hora de carregar) e, na bateria, o pino 5V fica morto, então **nada pode ser alimentado por ele**. A figura `esquema_bateria.png` (na pasta `docs/`) mostra a ligação.
 
+**4.9 Relógio com o Mirim desligado (RTC PCF8563, opcional)**
+
+A chave SW1 corta a energia do XIAO, e o relógio interno do ESP32 volta para o ano 2000 a cada vez que o Mirim é ligado. Sem correção, a hora só voltava quando o app Tempo ou o app Web acertavam pelo NTP, e o alarme das tarefas disparava em horários errados.
+
+A solução que ocupa menos espaço é um **PCF8563** (chip SOIC-8 com cristal de 32,768 kHz, ou um módulo pequeno sem suporte de pilha) no mesmo I²C do teclado, alimentado **direto pela Li-Po, antes da chave**, do mesmo jeito que o R1 do divisor. Não precisa de pilha de botão nem de pino novo no XIAO.
+
+| Pino do PCF8563 | Liga em | Observação |
+| --- | --- | --- |
+| VDD | BAT+ (antes da SW1) | ~0,25 µA com o Mirim desligado, menos que o divisor R1/R2 (~21 µA) |
+| GND | GND | — |
+| SDA | D5 (GPIO 6) | Mesmo fio do CardKB e do PN532 |
+| SCL | D4 (GPIO 5) | Mesmo fio do CardKB e do PN532 |
+
+Com o chip em até 4,2 V, o nível alto mínimo do I²C é cerca de 0,7 × VDD ≈ 2,9 V; os 3,3 V do barramento ficam acima disso, então não é preciso conversor de nível. O endereço `0x51` não conflita com o PN532 (`0x24`) nem com o CardKB (`0x5F`): o scan esperado passa a ser `[36, 81, 95]`.
+
+O módulo `relogio.py` restaura a hora no boot (etapa "Acertando relogio" da abertura), nesta ordem:
+
+1. **PCF8563**, se responder e o bit VL (queda de alimentação) estiver limpo;
+2. **NTP em segundo plano**, quando a hora não é confiável e existe `wifi.json`: um `machine.Timer(1)` espera a conexão por até 20 s sem travar o menu e desliga o Wi-Fi depois;
+3. **Última hora gravada na flash** (`/relogio.json`, a cada 10 min e antes de reiniciar), mostrada como *aprox.*
+
+Toda vez que o NTP acerta a hora, o PCF8563 é regravado. O chip e o relógio interno guardam **UTC**; o fuso continua vindo do `tempo.json`. A tela **Info** mostra a hora e a fonte (`RTC`, `NTP`, `aprox.` ou `sem hora`). O RTC é opcional: sem ele, o Mirim usa só o NTP e a hora da flash. Se a Li-Po descarregar por completo, o PCF8563 perde a hora e o NTP corrige na próxima conexão.
+
 ## 5. Testes no REPL antes do programa
 
 Cada teste isola uma parte. Rode todos no shell do Thonny, na ordem; só passe ao programa quando os três estiverem ok.

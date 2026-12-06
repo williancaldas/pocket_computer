@@ -107,12 +107,9 @@ def conectar(cfg):
                 if ui.key_available() and ui.getkey() == 'esc':
                     break
         if sta.isconnected():
-            try:
-                import ntptime
-                ntptime.settime()
+            import relogio
+            if relogio.ntp():                  # tambem atualiza o RTC PCF8563
                 log('Relogio acertado (NTP).')
-            except Exception:
-                pass
             return sta.ifconfig()[0], 'rede ' + cfg['ssid']
         log('Nao conectou; criando rede propria.')
     sta.active(False)

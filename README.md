@@ -128,8 +128,8 @@ O projeto reúne **firmware, hardware e documentação** para montar um computad
       Framebuffer de tela inteira na PSRAM (~15 quadros/s) para animações e jogos.
     </td>
     <td>
-      <h4>🔋 Bateria</h4>
-      Porcentagem pela curva da Li-Po, temperatura pelo NTC e indicação de USB.
+      <h4>🔋 Bateria e relógio</h4>
+      Porcentagem pela curva da Li-Po, temperatura pelo NTC e indicação de USB. Data e hora preservadas com o RTC PCF8563 opcional.
     </td>
   </tr>
 </table>
@@ -177,6 +177,7 @@ O projeto reúne **firmware, hardware e documentação** para montar um computad
 | Leitor NFC | PN532 V3 em I²C (SW1 ON, SW2 OFF), `0x24` | Tags NTAG215 |
 | Bateria | Li-Po 3,7 V / 2000 mAh, 3 fios (com NTC) + chave | Uso sem USB |
 | Resistores | 2 × 100 kΩ (divisor) + 1 × 10 kΩ (pull-up do NTC) | Medição da bateria |
+| RTC (opcional) | PCF8563 (I²C, `0x51`) + cristal 32,768 kHz | Data e hora com o Mirim desligado |
 
 > ⚠️ Display, teclado, cartão e XIAO trabalham em **3,3 V**. Nunca ligue 5 V neles.
 
@@ -196,6 +197,25 @@ O projeto reúne **firmware, hardware e documentação** para montar um computad
 | D10 | 9 | MOSI: SDA do display e MOSI do cartão |
 
 As tabelas de cada módulo e a explicação de cada ligação estão na [seção 4 do tutorial](docs/mirim_tutorial_3ed.md#4-ligações).
+
+### Relógio com o Mirim desligado (RTC PCF8563)
+
+A chave SW1 corta toda a energia do XIAO, e o relógio interno do ESP32 zera. Para manter a data e a hora, o Mirim aceita um **PCF8563** no mesmo I²C do teclado, alimentado **direto pela Li-Po, antes da chave** (como o R1 do divisor), sem pilha de botão:
+
+| PCF8563 | Liga em | Observação |
+| --- | --- | --- |
+| VDD | BAT+ (antes da SW1) | Consome ~0,25 µA com o Mirim desligado |
+| GND | GND | — |
+| SDA | D5 (GPIO 6) | Mesmo fio do CardKB e do PN532 |
+| SCL | D4 (GPIO 5) | Mesmo fio do CardKB e do PN532 |
+
+O módulo [`system/relogio.py`](system/relogio.py) escolhe a melhor fonte no boot:
+
+1. **RTC PCF8563**, se encontrado em `0x51` e com a hora válida;
+2. **NTP em segundo plano**, se houver `wifi.json` e a hora não for confiável (não atrasa o boot; o Wi-Fi desliga sozinho depois);
+3. **Última hora salva na flash** (`/relogio.json`), marcada como *aprox.*
+
+Sempre que o NTP acerta a hora (no boot, no app Tempo ou no app Web), o PCF8563 é atualizado. O RTC é opcional: sem ele, valem só as opções 2 e 3. A fonte atual aparece em **Info → Clock**. Com o RTC instalado, o scan I²C esperado passa a ser `[36, 81, 95]`.
 
 ## 🔧 Pré-requisitos
 
@@ -291,7 +311,7 @@ Em todas as telas: **setas** movem, **Enter** escolhe, **Esc** volta. Num progra
 | Amiibo | Ler, diagnosticar, gravar, verificar e selar tags |
 | Web | Liga o Wi-Fi, mostra o IP e serve a interface no navegador |
 | Cartão SD | Montar ou desmontar antes de retirar |
-| Info | Dados do sistema no estilo do *neofetch* |
+| Info | Dados do sistema no estilo do *neofetch*, incluindo a fonte da hora (RTC, NTP ou aprox.) |
 
 **Atalhos do editor** (`^` = Esc): `^S` salvar · `^X` sair · `^R` salvar e rodar · `^W` buscar · `^G` ir para linha · `^K` cortar · `^U` colar.
 
@@ -315,6 +335,7 @@ pocket_computer/
 │   ├── tarefas.py           # tarefas com alarme
 │   ├── amiibo.py, amiitool.py, pn532.py   # NFC
 │   ├── bateria.py           # nível, temperatura e USB
+│   ├── relogio.py           # data e hora: RTC PCF8563, NTP e flash
 │   ├── player.py            # tocador WAV via I²S (legado da 2ª edição)
 │   ├── metricas.py          # painel de uso do Claude Code
 │   └── icons.py, logo.py    # bitmaps 1 bpp
@@ -346,12 +367,13 @@ graph TD
     SH --> MET[metricas.py]
     TEM --> CAN[canvas.py]
     UI --> BAT[bateria.py]
+    BOOT --> REL[relogio.py<br/>PCF8563 · NTP · flash]
 ```
 
 </div>
 
 - **Um único barramento SPI** para display (20 MHz) e cartão (4 MHz). `storage.py` troca a velocidade a cada acesso.
-- **Um único barramento I²C** para CardKB e PN532. Uma trava (`I2C_LOCK`) impede que o teclado, lido a cada 30 ms, interrompa uma transação NFC.
+- **Um único barramento I²C** para CardKB, PN532 e o RTC opcional. Uma trava (`I2C_LOCK`) impede que o teclado, lido a cada 30 ms, interrompa uma transação NFC.
 - **O timer de alarme nunca acessa o SD**. A lista de tarefas fica em memória, e só o programa principal lê e grava o cartão.
 
 Detalhes de cada módulo em [6. Os módulos do sistema](docs/mirim_tutorial_3ed.md#6-os-módulos-do-sistema).
@@ -448,6 +470,7 @@ Lista completa em [8. Problemas encontrados e soluções](docs/mirim_tutorial_3e
 - [x] Bateria com medição de carga e temperatura
 - [x] Tempo, Tarefas e Canvas (3ª edição)
 - [x] Placa de circuito impresso e gabaritos 3D
+- [x] Data e hora preservadas ao desligar (RTC PCF8563 + NTP)
 - [ ] Pasta `apps/` no cartão, lida pelo menu
 - [ ] Temas de cores e teclas Fn do CardKB
 - [ ] Caixa impressa em 3D
