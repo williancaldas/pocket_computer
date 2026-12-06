@@ -230,6 +230,8 @@ A chave SW1 corta a energia do XIAO, e o relógio interno do ESP32 volta para o 
 
 A solução que ocupa menos espaço é um **PCF8563** (chip SOIC-8 com cristal de 32,768 kHz, ou um módulo pequeno sem suporte de pilha) no mesmo I²C do teclado, alimentado **direto pela Li-Po, antes da chave**, do mesmo jeito que o R1 do divisor. Não precisa de pilha de botão nem de pino novo no XIAO.
 
+![Esquema de ligação do RTC PCF8563](../images/ligacao_pcf8563.svg)
+
 | Pino do PCF8563 | Liga em | Observação |
 | --- | --- | --- |
 | VDD | BAT+ (antes da SW1) | ~0,25 µA com o Mirim desligado, menos que o divisor R1/R2 (~21 µA) |

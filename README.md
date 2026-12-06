@@ -202,6 +202,14 @@ As tabelas de cada módulo e a explicação de cada ligação estão na [seção
 
 A chave SW1 corta toda a energia do XIAO, e o relógio interno do ESP32 zera. Para manter a data e a hora, o Mirim aceita um **PCF8563** no mesmo I²C do teclado, alimentado **direto pela Li-Po, antes da chave** (como o R1 do divisor), sem pilha de botão:
 
+<div align="center">
+
+<img src="images/ligacao_pcf8563.svg" alt="Esquema de ligação do RTC PCF8563 no Mirim" width="900"/>
+
+*VDD do PCF8563 no BAT+ antes da chave SW1; SDA e SCL no mesmo barramento do CardKB e do PN532*
+
+</div>
+
 | PCF8563 | Liga em | Observação |
 | --- | --- | --- |
 | VDD | BAT+ (antes da SW1) | Consome ~0,25 µA com o Mirim desligado |
