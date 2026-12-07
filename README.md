@@ -439,7 +439,7 @@ pocket_computer/
 │   └── wifi.example.json    # modelo de configuração do Wi-Fi
 ├── descktop/                # scripts do PC: atualizar pela rede, métricas do Claude Code
 ├── stl/gabaritos/           # gabaritos 3D (STL / 3MF) + gerador
-├── docs/                    # tutorial completo (MD e PDF)
+├── docs/                    # tutorial completo (MD e PDF) e notas técnicas
 └── images/                  # logo, fotos, telas, esquemas e placa
 ```
 
@@ -534,6 +534,8 @@ O [**tutorial do Mirim (3ª edição)**](docs/mirim_tutorial_3ed.md) reconstrói
 | [11. Novidades da 3ª edição](docs/mirim_tutorial_3ed.md#11-novidades-da-3ª-edição) | Bateria, canvas, Tempo, Tarefas, editor e web novos |
 | [12. Placa e gabaritos](docs/mirim_tutorial_3ed.md#12-placa-de-circuito-impresso-50--50-mm-e-gabaritos-para-caneta) | PCB 50 × 50 mm e gabaritos 3D |
 
+Os problemas com tarefas em segundo plano (o NTP do boot disputando o Wi-Fi e a tentativa de manter a web do Estudo no ar durante a digitação) estão em [**Tarefas em segundo plano**](docs/segundo_plano.md): sintomas, causas, correções e o que ficou em aberto.
+
 ## 🩺 Troubleshooting
 
 <details>
@@ -550,6 +552,7 @@ O [**tutorial do Mirim (3ª edição)**](docs/mirim_tutorial_3ed.md) reconstrói
 | Cartão SD: "no SD card" / ENODEV | Fios curtos, cartão em **FAT32** (exFAT não funciona) |
 | Thonny: `Could not get raw-paste confirmation` | RESET com o Thonny conectado; o Ctrl+C pega na espera de 2 s do `main.py` |
 | A página web não abre | Mesma rede no celular; sem rede, conectar no AP `Mirim` |
+| "Conectar na rede" cai sempre na rede própria | Ler as linhas `Motivo:` e `Rede vista:` no log do app Web. Detalhes em [Tarefas em segundo plano](docs/segundo_plano.md#2-problema-1-o-ntp-do-boot-disputando-o-wi-fi) |
 
 Ordem de diagnóstico: **firmware** (`gc.mem_free()`) → **teclado** (`I2C.scan()` → `[95]`) → **display** (teste do vermelho) → **programa**.
 
