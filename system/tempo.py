@@ -148,7 +148,11 @@ def conectar(linha, silencioso=False):
             ui.message('Tempo', ['Sem rede salva (wifi.json).', 'Abra o app Web > Editar rede Wi-Fi.'])
         return False
     linha('Conectando em ' + w['ssid'] + '...')
-    sta.connect(w['ssid'], w.get('senha', ''))
+    import relogio
+    erro = relogio.conectar_sta(sta, w['ssid'], w.get('senha', ''))
+    if erro:
+        linha('Erro no Wi-Fi: ' + erro[:24])
+        return False
     for _ in range(30):
         if sta.isconnected():
             return True

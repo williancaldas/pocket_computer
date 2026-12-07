@@ -92,6 +92,34 @@ def config_wifi():
     return ler_config() or editar_wifi()
 
 
+def diagnostico_wifi(sta, ssid):
+    """Motivo da falha (status do ESP32) e se a rede aparece no scan, com canal e sinal."""
+    linhas = []
+    motivos = {}
+    for nome, txt in (('STAT_WRONG_PASSWORD', 'senha errada'), ('STAT_NO_AP_FOUND', 'rede nao encontrada'),
+                      ('STAT_ASSOC_FAIL', 'roteador recusou'), ('STAT_HANDSHAKE_TIMEOUT', 'sem resposta (senha?)'),
+                      ('STAT_BEACON_TIMEOUT', 'sinal perdido'), ('STAT_CONNECTING', 'ainda conectando'),
+                      ('STAT_IDLE', 'parado')):
+        v = getattr(network, nome, None)
+        if v is not None:
+            motivos[v] = txt
+    try:
+        st = sta.status()
+        linhas.append('Motivo: %s (%s)' % (motivos.get(st, '?'), st))
+    except Exception:
+        pass
+    try:
+        achou = [r for r in sta.scan() if r[0].decode('utf-8', 'replace') == ssid]
+        if achou:
+            r = max(achou, key=lambda x: x[3])
+            linhas.append('Rede vista: canal %d, sinal %d dBm' % (r[2], r[3]))
+        else:
+            linhas.append('Rede "%s" nao aparece no scan' % ssid[:14])
+    except Exception as e:
+        linhas.append('Scan falhou: %s' % str(e)[:20])
+    return linhas
+
+
 def conectar(cfg, offline=False):
     """Tenta a rede do wifi.json; se falhar (ou offline=True), sobe o ponto de acesso. Devolve (ip, modo)."""
     sta = network.WLAN(network.STA_IF)
@@ -103,8 +131,11 @@ def conectar(cfg, offline=False):
             pass
         if not sta.isconnected():
             log('Conectando em ' + cfg['ssid'] + '...')
-            sta.connect(cfg['ssid'], cfg.get('senha', ''))
-            for i in range(30):
+            import relogio
+            erro = relogio.conectar_sta(sta, cfg['ssid'], cfg.get('senha', ''))
+            if erro:
+                log('Erro no Wi-Fi: ' + erro[:24])
+            for i in range(0 if erro else 40):
                 if sta.isconnected():
                     break
                 time.sleep_ms(500)
@@ -116,6 +147,8 @@ def conectar(cfg, offline=False):
             if relogio.ntp():                  # tambem atualiza o RTC PCF8563
                 log('Relogio acertado (NTP).')
             return sta.ifconfig()[0], 'rede ' + cfg['ssid']
+        for ln in diagnostico_wifi(sta, cfg['ssid']):
+            log(ln)
         log('Nao conectou; criando rede propria.')
     elif offline:
         log('Modo offline: criando rede propria.')

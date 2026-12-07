@@ -154,6 +154,33 @@ def _parar_ntp():
         except Exception:
             pass
 
+def cancelar_ntp():
+    """Para o NTP em segundo plano sem mexer no radio: chamado por quem vai conectar no Wi-Fi
+    (app Web, Tempo) para os dois nao pedirem connect() ao mesmo tempo."""
+    global _timer
+    if _timer:
+        _timer.deinit()
+        _timer = None
+
+
+def conectar_sta(sta, ssid, senha):
+    """sta.connect() tolerante: se o radio estiver ocupado (ex.: NTP do boot conectando),
+    desconecta e tenta de novo. Devolve '' ou o texto do erro."""
+    cancelar_ntp()
+    for tentativa in range(2):
+        try:
+            sta.connect(ssid, senha)
+            return ''
+        except OSError as e:
+            erro = str(e)
+            try:
+                sta.disconnect()
+            except OSError:
+                pass
+            time.sleep_ms(300)
+    return erro
+
+
 def _wifi():
     """Le o wifi.json (mesmos lugares que o web.py) sem importar o web.py, que e pesado."""
     import storage
