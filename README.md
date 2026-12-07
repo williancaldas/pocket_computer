@@ -36,6 +36,7 @@ O **Mirim** liga com tela de abertura e cai num menu de ícones. Traz gerenciado
   - [Tecnologias](#tecnologias-utilizadas)
   - [Características](#-características)
   - [Fotos](#-fotos)
+  - [Telas](#%EF%B8%8F-telas)
 - [Hardware](#-hardware)
   - [Ligações](#ligações-montagem-em-protoboard)
 - [Pré-requisitos](#-pré-requisitos)
@@ -128,8 +129,8 @@ O projeto reúne **firmware, hardware e documentação** para montar um computad
       Framebuffer de tela inteira na PSRAM (~15 quadros/s) para animações e jogos.
     </td>
     <td>
-      <h4>🔋 Bateria</h4>
-      Porcentagem pela curva da Li-Po, temperatura pelo NTC e indicação de USB.
+      <h4>🔋 Bateria e relógio</h4>
+      Porcentagem pela curva da Li-Po, temperatura pelo NTC e indicação de USB. Data e hora preservadas com o RTC PCF8563 opcional.
     </td>
   </tr>
 </table>
@@ -166,6 +167,34 @@ O projeto reúne **firmware, hardware e documentação** para montar um computad
 
 </details>
 
+### 🖥️ Telas
+
+<div align="center">
+
+**App Tempo**
+
+<img src="images/tela_tempo.png" alt="App Tempo com céu animado e previsão de 4 dias" width="720"/>
+
+*Relógio, condição atual e previsão de 4 dias. O fundo muda com o tempo: tempestade, céu limpo, noite e chuva*
+
+---
+
+**App Tarefas**
+
+<img src="images/tudo_list.webp" alt="App Tarefas: calendário do mês e agenda" width="720"/>
+
+*Calendário do mês (azul = pendente, verde = feita, vermelho = atrasada) e agenda com as tarefas por dia*
+
+---
+
+**Interface Web**
+
+<img src="images/tela_web.png" alt="Interface web do Mirim no celular: início e tarefas" width="640"/>
+
+*Página inicial e calendário de tarefas, abertos no navegador do celular*
+
+</div>
+
 ## 🔩 Hardware
 
 | Peça | Modelo | Função |
@@ -177,6 +206,7 @@ O projeto reúne **firmware, hardware e documentação** para montar um computad
 | Leitor NFC | PN532 V3 em I²C (SW1 ON, SW2 OFF), `0x24` | Tags NTAG215 |
 | Bateria | Li-Po 3,7 V / 2000 mAh, 3 fios (com NTC) + chave | Uso sem USB |
 | Resistores | 2 × 100 kΩ (divisor) + 1 × 10 kΩ (pull-up do NTC) | Medição da bateria |
+| RTC (opcional) | PCF8563 (I²C, `0x51`) + cristal 32,768 kHz | Data e hora com o Mirim desligado |
 
 > ⚠️ Display, teclado, cartão e XIAO trabalham em **3,3 V**. Nunca ligue 5 V neles.
 
@@ -196,6 +226,66 @@ O projeto reúne **firmware, hardware e documentação** para montar um computad
 | D10 | 9 | MOSI: SDA do display e MOSI do cartão |
 
 As tabelas de cada módulo e a explicação de cada ligação estão na [seção 4 do tutorial](docs/mirim_tutorial_3ed.md#4-ligações).
+
+<details>
+<summary>🔌 Ver os esquemas de ligação de cada módulo</summary>
+
+<div align="center">
+
+**Display ST7789**
+
+<img src="images/esquema_display.png" alt="Ligação do display ST7789 no XIAO" width="820"/>
+
+---
+
+**Teclado CardKB**
+
+<img src="images/esquema_teclado.png" alt="Ligação do teclado CardKB no XIAO" width="820"/>
+
+---
+
+**Leitor microSD**
+
+<img src="images/esquema_sd.png" alt="Ligação do leitor microSD no XIAO" width="820"/>
+
+*O esquema mostra o CS no D0; com o NTC da bateria no D0 (3ª edição), o CS vai para o D6 (`SD_CS = 43`)*
+
+---
+
+**Leitor NFC PN532**
+
+<img src="images/esquema_nfc.png" alt="Ligação do leitor NFC PN532 no XIAO" width="820"/>
+
+</div>
+
+</details>
+
+### Relógio com o Mirim desligado (RTC PCF8563)
+
+A chave SW1 corta toda a energia do XIAO, e o relógio interno do ESP32 zera. Para manter a data e a hora, o Mirim aceita um **PCF8563** no mesmo I²C do teclado, alimentado **direto pela Li-Po, antes da chave** (como o R1 do divisor), sem pilha de botão:
+
+<div align="center">
+
+<img src="images/ligacao_pcf8563.svg" alt="Esquema de ligação do RTC PCF8563 no Mirim" width="900"/>
+
+*VDD do PCF8563 no BAT+ antes da chave SW1; SDA e SCL no mesmo barramento do CardKB e do PN532*
+
+</div>
+
+| PCF8563 | Liga em | Observação |
+| --- | --- | --- |
+| VDD | BAT+ (antes da SW1) | Consome ~0,25 µA com o Mirim desligado |
+| GND | GND | — |
+| SDA | D5 (GPIO 6) | Mesmo fio do CardKB e do PN532 |
+| SCL | D4 (GPIO 5) | Mesmo fio do CardKB e do PN532 |
+
+O módulo [`system/relogio.py`](system/relogio.py) escolhe a melhor fonte no boot:
+
+1. **RTC PCF8563**, se encontrado em `0x51` e com a hora válida;
+2. **NTP em segundo plano**, se houver `wifi.json` e a hora não for confiável (não atrasa o boot; o Wi-Fi desliga sozinho depois);
+3. **Última hora salva na flash** (`/relogio.json`), marcada como *aprox.*
+
+Sempre que o NTP acerta a hora (no boot, no app Tempo ou no app Web), o PCF8563 é atualizado. O RTC é opcional: sem ele, valem só as opções 2 e 3. A fonte atual aparece em **Config → Info → Clock**. Com o RTC instalado, o scan I²C esperado passa a ser `[36, 81, 95]`.
 
 ## 🔧 Pré-requisitos
 
@@ -247,6 +337,14 @@ mpremote connect /dev/ttyACM0 mv :mycrodot.py :microdot.py
 
 **5. Desconecte o Thonny/mpremote e aperte RESET.** O LED pisca 3 vezes, aparece a tela de abertura e, em seguida, o menu.
 
+**Atualizações pela rede (sem cabo).** Depois da primeira gravação, abra o app **Web** no Mirim e envie do PC só os scripts que mudaram:
+
+```bash
+python3 descktop/atualizar_mirim.py <IP-do-Mirim> --reiniciar
+```
+
+O script usa a própria API do app Web (`/api/upload`), checa a sintaxe antes de enviar, grava `mycrodot.py` como `microdot.py` e deixa `term.py`, `main.py` e `boot.py` por último. Ele lembra o que já foi enviado em `descktop/.mirim_enviados.json` (local, no `.gitignore`). Outras formas: `--git main` (o que mudou em relação a uma branch), `--todos`, nomes de arquivos (`relogio.py shell.py`), `--simular` e `--marcar` (registra a placa como atualizada depois de gravar por USB). Se uma atualização deixar a placa sem ligar, regrave por USB com o `mpremote`.
+
 > 💡 No Thonny, **F5 não grava** o arquivo na placa. Use *Salvar como → Dispositivo MicroPython* ([seção 7](docs/mirim_tutorial_3ed.md#7-gravar-os-arquivos-e-rodar-sozinho)).
 
 ## ⚙️ Configuração
@@ -264,6 +362,18 @@ cp sd/wifi.example.json sd/wifi.json
 ```
 
 O arquivo pode ficar em `/sd/wifi.json` ou `/wifi.json`. Sem rede conhecida, o app **Web** cria o ponto de acesso `Mirim` (endereço `192.168.4.1`) com a senha padrão de `AP_SENHA` em [system/web.py](system/web.py). **Troque essa senha** antes de usar o modo AP em locais públicos.
+
+### Estudo de Python
+
+Os exercícios, as descrições, as suas respostas e o progresso ficam **no cartão SD**, em `/sd/estudo` (vêm de [`sd/estudo/`](sd/estudo/), copiada junto com o resto de `sd/`):
+
+| Arquivo | Conteúdo |
+| --- | --- |
+| `1_iniciante.json`, `2_intermediario.json`, `3_avancado.json` | Um nível por arquivo: título, descrição, modelo da função, testes, dica e solução de cada exercício |
+| `respostas/<id>.py` | O código digitado no Mirim; começa com o enunciado em comentários |
+| `progresso.json` | Exercícios concluídos (todos os testes passaram) |
+
+Fluxo: abra o app **Web** e leia o exercício em **Estudo** no celular ou PC. A página continua aberta mesmo depois que o servidor é desligado. Depois, no Mirim, vá em **Estudo** → nível → exercício → *Escrever solucao*. Ao sair do editor, o app oferece rodar os testes, e o resultado mostra cada chamada, o que a sua função devolveu e o que era esperado. Laços infinitos são interrompidos com **Esc três vezes**. Para criar exercícios novos, acrescente itens nos JSON ou um arquivo `4_meu_nivel.json` com o mesmo formato.
 
 ### Amiibo (NFC)
 
@@ -288,10 +398,14 @@ Em todas as telas: **setas** movem, **Enter** escolhe, **Esc** volta. Num progra
 | Terminal | REPL em tela cheia: `menu()`, `ed("x.py")`, `ls()` |
 | Tempo | Relógio e previsão (**C** cidade, **R** atualiza) |
 | Tarefas | Calendário e agenda (**N** nova, **D** concluída, **T** apaga) |
+| Estudo | 30 exercícios de Python em 3 níveis (Iniciante, Intermediário, Avançado). Leia o enunciado no app Web (**Estudo**), digite a função no Mirim e rode os testes |
 | Amiibo | Ler, diagnosticar, gravar, verificar e selar tags |
-| Web | Liga o Wi-Fi, mostra o IP e serve a interface no navegador |
-| Cartão SD | Montar ou desmontar antes de retirar |
-| Info | Dados do sistema no estilo do *neofetch* |
+| Web | Escolha entre **conectar na rede** salva ou o **modo offline**, em que o Mirim cria a rede própria `Mirim` (IP `192.168.4.1`). A tela mostra o endereço para abrir no navegador e, no modo offline, a rede e a senha |
+| Config | Submenu de configurações com **Info**, **Teclas**, **Cartão SD** e **Reiniciar** |
+| Config → Info | Dados do sistema no estilo do *neofetch*, incluindo a fonte da hora (RTC, NTP ou aprox.) |
+| Config → Teclas | Mostra o código de cada tecla do CardKB |
+| Config → Cartão SD | Montar ou desmontar antes de retirar |
+| Config → Reiniciar | Reinicia a placa (salva a hora antes) |
 
 **Atalhos do editor** (`^` = Esc): `^S` salvar · `^X` sair · `^R` salvar e rodar · `^W` buscar · `^G` ir para linha · `^K` cortar · `^U` colar.
 
@@ -315,16 +429,18 @@ pocket_computer/
 │   ├── tarefas.py           # tarefas com alarme
 │   ├── amiibo.py, amiitool.py, pn532.py   # NFC
 │   ├── bateria.py           # nível, temperatura e USB
+│   ├── relogio.py           # data e hora: RTC PCF8563, NTP e flash
 │   ├── player.py            # tocador WAV via I²S (legado da 2ª edição)
 │   ├── metricas.py          # painel de uso do Claude Code
 │   └── icons.py, logo.py    # bitmaps 1 bpp
 ├── sd/                      # exemplos para o cartão microSD
 │   ├── clima_local.py, matrix.py, locomotiva.py, sol.py
+│   ├── estudo/              # exercícios de Python (um JSON por nível) e suas respostas
 │   └── wifi.example.json    # modelo de configuração do Wi-Fi
-├── descktop/                # script do PC: métricas do Claude Code
+├── descktop/                # scripts do PC: atualizar pela rede, métricas do Claude Code
 ├── stl/gabaritos/           # gabaritos 3D (STL / 3MF) + gerador
-├── docs/                    # tutorial completo (MD e PDF)
-└── images/                  # logo, placa e prévias
+├── docs/                    # tutorial completo (MD e PDF) e notas técnicas
+└── images/                  # logo, fotos, telas, esquemas e placa
 ```
 
 ## 🏗️ Arquitetura do Sistema
@@ -346,12 +462,13 @@ graph TD
     SH --> MET[metricas.py]
     TEM --> CAN[canvas.py]
     UI --> BAT[bateria.py]
+    BOOT --> REL[relogio.py<br/>PCF8563 · NTP · flash]
 ```
 
 </div>
 
 - **Um único barramento SPI** para display (20 MHz) e cartão (4 MHz). `storage.py` troca a velocidade a cada acesso.
-- **Um único barramento I²C** para CardKB e PN532. Uma trava (`I2C_LOCK`) impede que o teclado, lido a cada 30 ms, interrompa uma transação NFC.
+- **Um único barramento I²C** para CardKB, PN532 e o RTC opcional. Uma trava (`I2C_LOCK`) impede que o teclado, lido a cada 30 ms, interrompa uma transação NFC.
 - **O timer de alarme nunca acessa o SD**. A lista de tarefas fica em memória, e só o programa principal lê e grava o cartão.
 
 Detalhes de cada módulo em [6. Os módulos do sistema](docs/mirim_tutorial_3ed.md#6-os-módulos-do-sistema).
@@ -417,6 +534,8 @@ O [**tutorial do Mirim (3ª edição)**](docs/mirim_tutorial_3ed.md) reconstrói
 | [11. Novidades da 3ª edição](docs/mirim_tutorial_3ed.md#11-novidades-da-3ª-edição) | Bateria, canvas, Tempo, Tarefas, editor e web novos |
 | [12. Placa e gabaritos](docs/mirim_tutorial_3ed.md#12-placa-de-circuito-impresso-50--50-mm-e-gabaritos-para-caneta) | PCB 50 × 50 mm e gabaritos 3D |
 
+Os problemas com tarefas em segundo plano (o NTP do boot disputando o Wi-Fi e a tentativa de manter a web do Estudo no ar durante a digitação) estão em [**Tarefas em segundo plano**](docs/segundo_plano.md): sintomas, causas, correções e o que ficou em aberto.
+
 ## 🩺 Troubleshooting
 
 <details>
@@ -433,6 +552,7 @@ O [**tutorial do Mirim (3ª edição)**](docs/mirim_tutorial_3ed.md) reconstrói
 | Cartão SD: "no SD card" / ENODEV | Fios curtos, cartão em **FAT32** (exFAT não funciona) |
 | Thonny: `Could not get raw-paste confirmation` | RESET com o Thonny conectado; o Ctrl+C pega na espera de 2 s do `main.py` |
 | A página web não abre | Mesma rede no celular; sem rede, conectar no AP `Mirim` |
+| "Conectar na rede" cai sempre na rede própria | Ler as linhas `Motivo:` e `Rede vista:` no log do app Web. Detalhes em [Tarefas em segundo plano](docs/segundo_plano.md#2-problema-1-o-ntp-do-boot-disputando-o-wi-fi) |
 
 Ordem de diagnóstico: **firmware** (`gc.mem_free()`) → **teclado** (`I2C.scan()` → `[95]`) → **display** (teste do vermelho) → **programa**.
 
@@ -448,6 +568,7 @@ Lista completa em [8. Problemas encontrados e soluções](docs/mirim_tutorial_3e
 - [x] Bateria com medição de carga e temperatura
 - [x] Tempo, Tarefas e Canvas (3ª edição)
 - [x] Placa de circuito impresso e gabaritos 3D
+- [x] Data e hora preservadas ao desligar (RTC PCF8563 + NTP)
 - [ ] Pasta `apps/` no cartão, lida pelo menu
 - [ ] Temas de cores e teclas Fn do CardKB
 - [ ] Caixa impressa em 3D

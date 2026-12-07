@@ -5,12 +5,16 @@
 #                        (arrastar e soltar), baixar, renomear, apagar, editar
 #           /editar      editor de texto (.py .txt .json .nfc .csv .md)
 #           /tarefas     calendario do mes + lista de tarefas, agendar/concluir/apagar
+#           /estudo      exercicios de Python por nivel: enunciado, exemplos, dica, solucao e
+#                        a resposta digitada no Mirim (os dados ficam em /sd/estudo)
 #           /tela        escrever na tela do Mirim e limpar
 #           /config      rede Wi-Fi, cidade do app Tempo, LED, reiniciar
 #           /info        dados da placa, bateria, cartao
 #           /api/...     JSON (info, tarefas, upload, listar)
 #
-# Wi-Fi: ssid/senha em /sd/wifi.json (ou /wifi.json); sem rede, cria a rede propria "Mirim".
+# Wi-Fi: ssid/senha em /sd/wifi.json (ou /wifi.json). Ao abrir o app da para escolher entre
+#        conectar na rede salva ou o modo offline, em que o Mirim cria a rede propria "Mirim"
+#        (IP 192.168.4.1). Se a rede salva nao conectar, tambem cai na rede propria.
 # Esc na tela do Mirim desliga o servidor. Precisa de microdot.py na placa.
 
 import os, gc, time, json
@@ -88,10 +92,38 @@ def config_wifi():
     return ler_config() or editar_wifi()
 
 
-def conectar(cfg):
-    """Tenta a rede do wifi.json; se falhar, sobe o ponto de acesso. Devolve (ip, modo)."""
+def diagnostico_wifi(sta, ssid):
+    """Motivo da falha (status do ESP32) e se a rede aparece no scan, com canal e sinal."""
+    linhas = []
+    motivos = {}
+    for nome, txt in (('STAT_WRONG_PASSWORD', 'senha errada'), ('STAT_NO_AP_FOUND', 'rede nao encontrada'),
+                      ('STAT_ASSOC_FAIL', 'roteador recusou'), ('STAT_HANDSHAKE_TIMEOUT', 'sem resposta (senha?)'),
+                      ('STAT_BEACON_TIMEOUT', 'sinal perdido'), ('STAT_CONNECTING', 'ainda conectando'),
+                      ('STAT_IDLE', 'parado')):
+        v = getattr(network, nome, None)
+        if v is not None:
+            motivos[v] = txt
+    try:
+        st = sta.status()
+        linhas.append('Motivo: %s (%s)' % (motivos.get(st, '?'), st))
+    except Exception:
+        pass
+    try:
+        achou = [r for r in sta.scan() if r[0].decode('utf-8', 'replace') == ssid]
+        if achou:
+            r = max(achou, key=lambda x: x[3])
+            linhas.append('Rede vista: canal %d, sinal %d dBm' % (r[2], r[3]))
+        else:
+            linhas.append('Rede "%s" nao aparece no scan' % ssid[:14])
+    except Exception as e:
+        linhas.append('Scan falhou: %s' % str(e)[:20])
+    return linhas
+
+
+def conectar(cfg, offline=False):
+    """Tenta a rede do wifi.json; se falhar (ou offline=True), sobe o ponto de acesso. Devolve (ip, modo)."""
     sta = network.WLAN(network.STA_IF)
-    if cfg:
+    if cfg and not offline:
         sta.active(True)
         try:
             sta.config(pm=network.WLAN.PM_NONE)      # sem economia de energia: respostas rapidas
@@ -99,22 +131,27 @@ def conectar(cfg):
             pass
         if not sta.isconnected():
             log('Conectando em ' + cfg['ssid'] + '...')
-            sta.connect(cfg['ssid'], cfg.get('senha', ''))
-            for i in range(30):
+            import relogio
+            erro = relogio.conectar_sta(sta, cfg['ssid'], cfg.get('senha', ''))
+            if erro:
+                log('Erro no Wi-Fi: ' + erro[:24])
+            for i in range(0 if erro else 40):
                 if sta.isconnected():
                     break
                 time.sleep_ms(500)
                 if ui.key_available() and ui.getkey() == 'esc':
                     break
         if sta.isconnected():
-            try:
-                import ntptime
-                ntptime.settime()
+            network.WLAN(network.AP_IF).active(False)   # sai do modo offline, se estava nele
+            import relogio
+            if relogio.ntp():                  # tambem atualiza o RTC PCF8563
                 log('Relogio acertado (NTP).')
-            except Exception:
-                pass
             return sta.ifconfig()[0], 'rede ' + cfg['ssid']
+        for ln in diagnostico_wifi(sta, cfg['ssid']):
+            log(ln)
         log('Nao conectou; criando rede propria.')
+    elif offline:
+        log('Modo offline: criando rede propria.')
     sta.active(False)
     ap = network.WLAN(network.AP_IF)
     ap.active(True)
@@ -158,11 +195,12 @@ table{width:100%;border-collapse:collapse}td,th{padding:8px 6px;border-bottom:1p
 .dot{width:8px;height:8px;border-radius:50%}.dot.pend{background:#42a5f5}.dot.feita{background:#34a853}.dot.atr{background:#ea4335}
 li.t{display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--b)}li.t .hora{background:#42a5f5;color:#04120a;padding:2px 8px;border-radius:6px;font-weight:600;min-width:58px;text-align:center}
 li.t.feita .hora{background:#34a853}li.t.atr .hora{background:#ea4335}li.t.feita span.tt{text-decoration:line-through;color:var(--dim)}ul{list-style:none;padding:0;margin:0}
+pre{background:#0e1510;border:1px solid var(--b);border-radius:8px;padding:10px;overflow-x:auto;font:13px/1.4 ui-monospace,Menlo,Consolas,monospace}code{font-family:ui-monospace,Menlo,Consolas,monospace}summary{cursor:pointer;font-weight:600}
 .k{color:var(--dim)}.v{font-weight:600}.bar{height:10px;background:#0e1510;border-radius:5px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
 @media(max-width:600px){nav a{padding:6px 7px;font-size:14px}main{padding:10px}}
 '''
-CSS_VER = '3'
-NAV = (('/', 'Inicio'), ('/arquivos', 'Arquivos'), ('/tarefas', 'Tarefas'), ('/tela', 'Tela'), ('/config', 'Config'), ('/info', 'Info'))
+CSS_VER = '4'
+NAV = (('/', 'Inicio'), ('/arquivos', 'Arquivos'), ('/tarefas', 'Tarefas'), ('/estudo', 'Estudo'), ('/tela', 'Tela'), ('/config', 'Config'), ('/info', 'Info'))
 
 
 def esc(s):
@@ -286,6 +324,7 @@ def registrar_rotas():
             res = ''
         sd = ('%d MB, %s livres' % (storage.size_mb(), tamanho(storage.free_kb() * 1024))) if storage.mounted() else 'nao montado'
         tiles = (('/arquivos', '&#128193;', 'Arquivos', 'flash e cartao SD'), ('/tarefas', '&#128197;', 'Tarefas', res or 'agenda e alarmes'),
+                 ('/estudo', '&#128218;', 'Estudo', 'exercicios de Python'),
                  ('/tela', '&#128187;', 'Tela', 'escrever no display'), ('/config', '&#9881;', 'Config', 'Wi-Fi, cidade, LED'),
                  ('/info', '&#8505;', 'Info', 'RAM %dK, SD %s' % (gc.mem_free() // 1024, sd.split(',')[0])))
         corpo = '<div class="grid">' + ''.join('<a class="tile" href="%s"><span class="i">%s</span>%s<br><small>%s</small></a>' % t for t in tiles) + '</div>'
@@ -505,6 +544,65 @@ document.getElementById('ant').onclick=()=>{mes--;if(mes<1){mes=12;ano--}cal()};
         return {'hoje': tarefas.hoje_str(), 'tarefas': tarefas.ordenadas()}
 
     # ---- tela ----
+    # ---- estudo de Python (exercicios no SD, digitados no Mirim) ----
+    @app.route('/estudo')
+    def estudo_pg(req):
+        import estudo
+        if not estudo.disponivel():
+            return pagina('Estudo', msg_html('Exercicios nao encontrados. Copie a pasta sd/estudo do repositorio para /sd/estudo no cartao.', True), '/estudo')
+        niveis = estudo.carregar()
+        p = estudo.progresso()
+        corpo = ('<div class="card">Leia o enunciado aqui e <b>digite a solução no Mirim</b>: '
+                 'menu <b>Estudo</b> &rarr; nível &rarr; exercício &rarr; <i>Escrever solucao</i>. '
+                 'Depois escolha <i>Testar</i>: quando todos os testes passam, o exercício fica marcado aqui.</div>')
+        for n in niveis:
+            exs = n['exercicios']
+            feitos = sum(1 for e in exs if p.get(e['id']))
+            corpo += '<h2>%s &middot; %d/%d</h2><div class="card"><p class="k" style="margin-top:0">%s</p>' % (
+                esc(n['nivel']), feitos, len(exs), esc(n.get('resumo', '')))
+            corpo += '<div class="bar" style="margin-bottom:10px"><i style="width:%d%%"></i></div><table>' % (100 * feitos // max(1, len(exs)))
+            for e in exs:
+                corpo += '<tr><td style="width:28px">%s</td><td class="k" style="width:44px">%s</td><td><a href="/estudo/ver?id=%s">%s</a></td><td class="k">%s()</td></tr>' % (
+                    '&#9989;' if p.get(e['id']) else '&#11036;', e['id'], e['id'], esc(e['titulo']), esc(e['funcao']))
+            corpo += '</table></div>'
+        return pagina('Estudo de Python', corpo, '/estudo')
+
+    @app.route('/estudo/ver')
+    def estudo_ver(req):
+        import estudo
+        if not estudo.disponivel():
+            return redirect('/estudo')
+        niveis = estudo.carregar()
+        n, e = estudo.achar(niveis, req.args.get('id', ''))
+        if e is None:
+            return pagina('Estudo', msg_html('Exercicio nao encontrado.', True), '/estudo'), 404
+        feito = estudo.progresso().get(e['id'])
+        pos = n['exercicios'].index(e)
+        corpo = '<p class="crumb"><a href="/estudo">Estudo</a> / %s / <b>%s</b></p>' % (esc(n['nivel']), e['id'])
+        corpo += msg_html('Concluído: todos os testes passaram no Mirim.') if feito else ''
+        corpo += '<div class="card">%s</div>' % '<br>'.join(esc(l) for l in e['descricao'].split('\n'))
+        corpo += '<div class="card"><b>Escreva no Mirim</b> <span class="k">(Estudo &rarr; %s &rarr; %s)</span><pre>%s</pre>' % (
+            esc(n['nivel']), e['id'], esc(e['modelo']))
+        corpo += '<b>Exemplos (testes)</b><table>'
+        for args, r in e['testes']:
+            corpo += '<tr><td><code>%s</code></td><td class="k">&rarr;</td><td><code>%s</code></td></tr>' % (
+                esc(estudo.chamada(e, args)), esc(estudo.mostrar(r)))
+        corpo += '</table></div>'
+        cod = estudo.ler_resposta(e['id'])
+        if cod:
+            corpo += '<div class="card"><b>Sua resposta</b> <span class="k">(%s)</span><pre>%s</pre></div>' % (
+                esc(estudo.resposta(e['id'])), esc(cod))
+        corpo += '<details class="card"><summary>Dica</summary><p>%s</p></details>' % esc(e.get('dica', ''))
+        corpo += '<details class="card"><summary>Solução (tente antes!)</summary><pre>%s</pre></details>' % esc(e.get('solucao', ''))
+        nav = []
+        if pos > 0:
+            nav.append('<a href="/estudo/ver?id=%s">&larr; anterior</a>' % n['exercicios'][pos - 1]['id'])
+        nav.append('<a href="/estudo">todos</a>')
+        if pos < len(n['exercicios']) - 1:
+            nav.append('<a href="/estudo/ver?id=%s">próximo &rarr;</a>' % n['exercicios'][pos + 1]['id'])
+        corpo += '<p class="row">%s</p>' % ' &middot; '.join(nav)
+        return pagina('%s - %s' % (e['id'], e['titulo']), corpo, '/estudo')
+
     @app.route('/tela', methods=['GET', 'POST'])
     def tela(req):
         texto = ''
@@ -672,23 +770,30 @@ def run():
     cfg = ler_config()
     sel = 0
     while True:
-        itens = ['Conectar' + (' em ' + cfg['ssid'][:20] if cfg else ' (rede propria "%s")' % AP_NOME),
+        itens = ['Conectar na rede ' + cfg['ssid'][:18] if cfg else 'Conectar numa rede Wi-Fi',
+                 'Modo offline (rede propria "%s")' % AP_NOME,
                  'Editar rede Wi-Fi', 'Voltar']
         i = ui.menu('Web', itens, 'Setas  Enter  Esc volta', spacing=2, sel=sel,
                     header=('rede salva: ' + cfg['ssid']) if cfg else 'nenhuma rede salva (wifi.json)')
-        if i is None or i == 2:
+        if i is None or i == 3:
             return
         sel = i
-        if i == 1:
+        if i == 2 or (i == 0 and not cfg):
             novo = editar_wifi(cfg)
             if novo:
                 cfg = novo
-            continue
+            if i == 2 or not novo:
+                continue
         break
+    offline = (i == 1)
     ui.screen('Web', 'Esc desliga o servidor')
-    ip, modo = conectar(cfg)
+    ip, modo = conectar(cfg, offline)
     modo_rede[0] = 'http://%s/  (%s)' % (ip, modo)
-    ui.text(0, 0, ui.pad(modo_rede[0], ui.COLS))
+    ui.text(0, 0, ui.pad('Abra: http://%s/' % ip, ui.COLS), ui.FG, ui.BG)
+    if modo.startswith('rede propria'):          # offline: diz em qual rede o celular/PC deve entrar
+        ui.text(0, 1, ui.pad('Wi-Fi "%s"  senha %s' % (AP_NOME, AP_SENHA), ui.COLS), ui.DIM, ui.BG)
+    else:
+        ui.text(0, 1, ui.pad(modo, ui.COLS), ui.DIM, ui.BG)
     ui.hline(1)
     if not app.url_map:
         registrar_rotas()

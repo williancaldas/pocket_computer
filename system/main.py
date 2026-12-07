@@ -11,10 +11,18 @@ import ui, edit, shell, storage
 def _fs():
     import os; os.listdir()
 
+def _relogio():                 # restaura a hora (RTC PCF8563, NTP ou flash)
+    try:
+        import relogio
+        relogio.iniciar()
+    except Exception as e:
+        print('relogio:', e)
+
 shell.splash([
     ('Carregando interface', None),
     ('Verificando arquivos', _fs),
     ('Montando cartao SD', storage.mount),
+    ('Acertando relogio', _relogio),
     ('Preparando terminal', lambda: __import__('gc').collect()),
     ('Pronto', None),
 ])
