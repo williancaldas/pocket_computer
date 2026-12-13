@@ -639,6 +639,20 @@ PIN_BAT, PIN_NTC = 1, 2         # divisor no D0, NTC no D1
 
 Depois de corroer: tire a tinta com acetona, fure com broca de 0,9–1,0 mm, solde primeiro as barras fêmea do XIAO (use o XIAO encaixado para manter o alinhamento), depois os resistores, barras, chave e jumpers. Os fios da bateria vão em J5 e os dois fios curtos XB+/XB− no verso do XIAO. Sem furos de fixação: a placa é fixada na caixa com fita dupla-face ou espaçadores colados.
 
+**Adendo: porta USB-C externa só para carga.** Para carregar o Mirim com a caixa fechada, uma placa USB-C fêmea de 4 pinos (V, D−, D+, G) pode ficar presa na caixa com a entrada para cima. Ligue só dois fios:
+
+| Placa USB-C | XIAO ESP32-S3 |
+| --- | --- |
+| V | pino **5V** (livre na placa: nenhuma trilha usa) |
+| G | **GND** |
+| D− e D+ | não ligar |
+
+- A porta nova **só carrega**. Gravar o MicroPython, enviar arquivos e usar o REPL continuam pelo USB-C do próprio XIAO, porque o XIAO ESP32-S3 não expõe os pinos D+/D− (GPIO 19/20) fora do conector dele.
+- O 5V do XIAO alimenta o carregador da bateria, então a carga funciona igual à do USB do XIAO (LED amarelo aceso enquanto carrega). Como a chave SW1 fica entre a bateria e o XIAO, a bateria **só carrega com a chave ligada**.
+- **Não ligue os dois cabos ao mesmo tempo** (o da porta nova e o do XIAO): as duas fontes de 5 V ficariam ligadas uma na outra.
+- Placas de 4 pinos muitas vezes não têm os resistores de 5,1 kΩ nos pinos CC (procure dois resistores marcados `512` ou `5K1` perto do conector). Sem eles, carregadores **USB-C → USB-C** não liberam os 5 V; use um cabo **USB-A → USB-C**.
+- Use fio de pelo menos 26 AWG, confira a polaridade antes de ligar e prenda a placa com cola quente ou parafusos M2, sem deixar cola entrar no conector.
+
 ## Fontes
 
 - [MicroPython — downloads para ESP32\_GENERIC\_S3](https://micropython.org/download/ESP32_GENERIC_S3/)
