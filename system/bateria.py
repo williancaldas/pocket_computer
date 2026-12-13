@@ -26,6 +26,8 @@ NTC_R25 = 10_000.0        # resistencia do NTC a 25 C (10k e o mais comum; algun
 NTC_B = 3435.0            # constante B do NTC (3380-3950; 3435 e comum em baterias de celular)
 R_PULLUP = 10_000.0       # resistor entre A1 e 3V3
 VREF = 3.3
+NTC_SOLTO_V = 3.05        # acima disso o NTC esta solto (so o pull-up puxa o pino; o 3V3 real fica em ~3,2 V).
+                          # Com 10k de pull-up, 3,05 V so aconteceria abaixo de -20 C.
 INTERVALO_MS = 10_000     # cache: nao le o ADC mais que uma vez a cada 10 s
 
 # tensao em vazio -> porcentagem (celula Li-ion/Li-Po tipica)
@@ -122,8 +124,8 @@ def _atualizar():
 def _ntc_para_celsius(v):
     """NTC entre A1 e GND, pull-up R_PULLUP para VREF: R = Rp * V / (VREF - V)."""
     import math
-    if v <= 0.01 or v >= VREF - 0.01:
-        return None                             # fio amarelo nao ligado
+    if v <= 0.05 or v >= NTC_SOLTO_V:
+        return None                             # fio amarelo nao ligado (ou em curto com o GND)
     r = R_PULLUP * v / (VREF - v)
     t = 1.0 / (1.0 / 298.15 + math.log(r / NTC_R25) / NTC_B) - 273.15
     return round(t, 1)
