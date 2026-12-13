@@ -31,6 +31,8 @@ FOLGA = 0.3         # folga de cada lado para a placa entrar
 
 def esp(x):          # espelha: o gabarito fica sobre o cobre, logo o desenho e o espelhado
     return BOARD - x
+def Y3(y):           # o desenho usa y para baixo (SVG); no solido 3D o y cresce para cima
+    return BOARD - y
 
 nets = [n for n in pcb.nets if pcb.segs(n)]
 pads_de = {n: [pcb.P[p] for p in pcb.NETS[n]] for n in nets}
@@ -45,15 +47,28 @@ def dist_nets(a, b):
     return d
 adj = {n: set() for n in nets}
 for a, b in itertools.combinations(nets, 2):
-    if dist_nets(a, b) < RANHURA + PAREDE_MIN:
+    if dist_nets(a, b) < RANHURA + PAREDE_MIN - 0.02:
         adj[a].add(b); adj[b].add(a)
-grupo = {}
-for n in sorted(nets, key=lambda n: -len(adj[n])):
-    usadas = {grupo[v] for v in adj[n] if v in grupo}
-    c = 0
-    while c in usadas:
-        c += 1
-    grupo[n] = c
+def colorir(k):           # tenta pintar com k cores (backtracking); None se nao der
+    ordem = sorted(nets, key=lambda n: -len(adj[n]))
+    cor = {}
+    def rec(i):
+        if i == len(ordem):
+            return True
+        n = ordem[i]
+        for c in range(k):
+            if all(cor.get(v) != c for v in adj[n]):
+                cor[n] = c
+                if rec(i + 1):
+                    return True
+                del cor[n]
+        return False
+    return cor if rec(0) else None
+grupo = None
+for k in range(2, 6):
+    grupo = colorir(k)
+    if grupo:
+        break
 NG = max(grupo.values()) + 1
 grupos = [[n for n in nets if grupo[n] == g] for g in range(NG)]
 
@@ -63,7 +78,7 @@ o = -(FOLGA + PAREDE)                     # origem da moldura
 moldura2d = box(o, o, o + L, o + L)
 aba2d = moldura2d.difference(box(-FOLGA, -FOLGA, BOARD + FOLGA, BOARD + FOLGA))
 # entalhe de orientacao: canto da chave liga/desliga (em cima a esquerda na vista de cima -> em cima a direita no espelho)
-ent = Point(esp(0) + FOLGA + PAREDE, -FOLGA - PAREDE).buffer(2.2)
+ent = Point(esp(0) + FOLGA + PAREDE, Y3(-FOLGA - PAREDE)).buffer(2.2)
 
 def cross(poly2d):
     partes = [poly2d] if poly2d.geom_type == 'Polygon' else list(poly2d.geoms)
@@ -93,20 +108,20 @@ def salvar_3mf(m, nome, titulo):
         z.writestr('[Content_Types].xml', ct); z.writestr('_rels/.rels', rels); z.writestr('3D/3dmodel.model', model)
 
 cores = ['#1b7', '#c41', '#27c', '#b80', '#92b']
-svg = ['<svg xmlns="http://www.w3.org/2000/svg" width="%dmm" height="%dmm" viewBox="%.1f %.1f %.1f %.1f">' % ((L + 2) * NG, L + 8, o - 1, o - 7, (L + 2) * NG, L + 8)]
-svg.append('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="white"/>' % (o - 1, o - 7, (L + 2) * NG, L + 8))
+svg = ['<svg xmlns="http://www.w3.org/2000/svg" width="%dmm" height="%dmm" viewBox="%.1f %.1f %.1f %.1f">' % ((L + 2) * (NG + 1), L + 8, o - 1, o - 7, (L + 2) * (NG + 1), L + 8)]
+svg.append('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="white"/>' % (o - 1, o - 7, (L + 2) * (NG + 1), L + 8))
 
 for g, lista in enumerate(grupos):
     formas = []
     for n in lista:
         for a, b in pcb.segs(n):
-            formas.append(LineString([(esp(a[0]), a[1]), (esp(b[0]), b[1])]).buffer(RANHURA / 2, cap_style=1))
+            formas.append(LineString([(esp(a[0]), Y3(a[1])), (esp(b[0]), Y3(b[1]))]).buffer(RANHURA / 2, cap_style=1))
         for (x, y) in pads_de[n]:
-            formas.append(Point(esp(x), y).buffer(FURO_PAD / 2, resolution=24))
+            formas.append(Point(esp(x), Y3(y)).buffer(FURO_PAD / 2, resolution=24))
     corte = unary_union(formas)
     chapa2d = moldura2d.difference(corte).difference(ent)
     # marcas do numero do gabarito: g+1 entalhes na borda de cima
-    marcas = [Point(o + 6 + 4 * k, o).buffer(1.0) for k in range(g + 1)]
+    marcas = [Point(o + 6 + 4 * k, Y3(o)).buffer(1.0) for k in range(g + 1)]
     chapa2d = chapa2d.difference(unary_union(marcas))
     aba_g = aba2d.difference(ent).difference(unary_union(marcas))
     npoly = 1 if chapa2d.geom_type == 'Polygon' else len(chapa2d.geoms)
@@ -123,7 +138,7 @@ for g, lista in enumerate(grupos):
     # previa
     dx = g * (L + 2)
     def ring(rg):
-        return 'M' + ' L'.join('%.2f,%.2f' % (c[0] + dx, c[1]) for c in rg.coords) + ' Z'
+        return 'M' + ' L'.join('%.2f,%.2f' % (c[0] + dx, Y3(c[1])) for c in rg.coords) + ' Z'
     for p in ([chapa2d] if chapa2d.geom_type == 'Polygon' else chapa2d.geoms):
         svg.append('<path d="%s" fill="%s" fill-rule="evenodd"/>' % (ring(p.exterior) + ' ' + ' '.join(ring(i) for i in p.interiors), cores[g % len(cores)]))
     svg.append('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="none" stroke="#123" stroke-width="0.3" stroke-dasharray="1,1"/>' % (-FOLGA + dx, -FOLGA, BOARD + 2 * FOLGA, BOARD + 2 * FOLGA))
@@ -154,6 +169,16 @@ for g, lista in enumerate(grupos):
         vert = abs(a[0] - b[0]) < 0.01
         svg.append('<text x="%.1f" y="%.1f" font-size="1.1" fill="#ff0" font-family="sans-serif" text-anchor="middle"%s>%s</text>'
                    % (mx + (1.4 if vert else 0), my - (0 if vert else 0.9), ' transform="rotate(-90 %.1f %.1f)"' % (mx + 1.4, my) if vert else '', n))
+# painel extra: gabarito de furacao (gabarito_furos.py), mesma moldura, um furo por pad
+dx = NG * (L + 2)
+svg.append('<text x="%.1f" y="%.1f" font-size="2.4" font-family="sans-serif">Gabarito de furacao</text>' % (o + dx, o - 3.0))
+svg.append('<text x="%.1f" y="%.1f" font-size="1.4" font-family="sans-serif">48 furos-guia (broca 1,0 ou 1,2 mm), chapa de 2 mm</text>' % (o + dx, o - 0.8))
+svg.append('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="#777"/>' % (o + dx, o, L, L))
+svg.append('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="none" stroke="#123" stroke-width="0.3" stroke-dasharray="1,1"/>' % (-FOLGA + dx, -FOLGA, BOARD + 2 * FOLGA, BOARD + 2 * FOLGA))
+for n, (x, y) in pcb.P.items():
+    X = esp(x) + dx
+    svg.append('<circle cx="%.2f" cy="%.2f" r="1.2" fill="#bbb"/><circle cx="%.2f" cy="%.2f" r="0.55" fill="white"/>' % (X, y, X, y))
+    svg.append('<text x="%.1f" y="%.1f" font-size="0.9" font-family="sans-serif" fill="#fff">%s</text>' % (X + 1.0, y - 0.8, n.replace('LCD_', '').replace('SD_', '').replace('I_', '').replace('SW_', '')))
 svg.append('</svg>')
 open('gabarito_previa.svg', 'w').write('\n'.join(svg))
 print('grupos:', NG)

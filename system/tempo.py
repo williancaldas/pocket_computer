@@ -148,7 +148,11 @@ def conectar(linha, silencioso=False):
             ui.message('Tempo', ['Sem rede salva (wifi.json).', 'Abra o app Web > Editar rede Wi-Fi.'])
         return False
     linha('Conectando em ' + w['ssid'] + '...')
-    sta.connect(w['ssid'], w.get('senha', ''))
+    import relogio
+    erro = relogio.conectar_sta(sta, w['ssid'], w.get('senha', ''))
+    if erro:
+        linha('Erro no Wi-Fi: ' + erro[:24])
+        return False
     for _ in range(30):
         if sta.isconnected():
             return True
@@ -158,12 +162,9 @@ def conectar(linha, silencioso=False):
 
 
 def acertar_relogio():
-    try:
-        import ntptime
-        ntptime.settime()
-        return True
-    except Exception:
-        return False
+    """NTP (tambem atualiza o RTC PCF8563). Sem resposta, vale a hora do RTC se houver."""
+    import relogio
+    return relogio.ntp() or relogio.confiavel()
 
 
 def buscar():
@@ -433,7 +434,10 @@ def desenhar(hora_ok, rodape='C cidade  R atualiza  Esc sai', f=None):
     # relogio grande (fonte 8x8 x5 = 40 px) no canto superior esquerdo, em cache
     texto_grande('%02d:%02d' % (t[3], t[4]), 8, 10, BRANCO, 5)
     texto_grande('%02d' % t[5], 215, 34, canvas.rgb(200, 210, 230), 2)
-    data = '%s, %d %s %d' % (DIAS[t[6]], t[2], MESES[t[1] - 1], t[0]) if hora_ok else 'relogio nao acertado (sem rede)'
+    import relogio
+    data = '%s, %d %s %d' % (DIAS[t[6]], t[2], MESES[t[1] - 1], t[0])
+    if not (hora_ok or relogio.confiavel()):
+        data = data + ' (aprox.)' if relogio.valida() else 'relogio nao acertado (sem rede)'
     c.text(data, 8, 56, canvas.rgb(200, 225, 255))
     c.text(ui.sem_acento(cfg.get('cidade', ''))[:38], 8, 68, canvas.rgb(200, 210, 230))
     c.hline(8, 80, 304, canvas.rgb(120, 140, 180))
@@ -486,7 +490,8 @@ def run(protetor=False):
     def log(m):
         ui.text(0, linha[0], ui.pad(m, ui.COLS)); linha[0] += 1
     rede = conectar(log, silencioso=protetor)
-    hora_ok = False
+    import relogio
+    hora_ok = relogio.confiavel()        # RTC externo ou NTP feito no boot
     if rede:
         log('Acertando o relogio (NTP)...')
         hora_ok = acertar_relogio()

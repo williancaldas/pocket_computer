@@ -10,7 +10,8 @@ APP = 'Mirim'
 
 SYSTEM = ('boot.py', 'main.py', 'term.py', 'ui.py', 'edit.py', 'shell.py',
           'logo.py', 'sdcard.py', 'storage.py', 'icons.py', 'player.py', 'pn532.py', 'nfc.py', 'amiibo.py', 'amiitool.py',
-          'web.py', 'microdot.py', 'bateria.py', 'canvas.py', 'tempo.py', 'tarefas.py', 'metricas.py')   # nao aparecem na lista nem podem ser sobrescritos
+          'web.py', 'microdot.py', 'bateria.py', 'canvas.py', 'tempo.py', 'tarefas.py', 'metricas.py',
+          'relogio.py', 'estudo.py')   # nao aparecem na lista nem podem ser sobrescritos
 
 FLASH, SD = '/', storage.MOUNT
 OCIOSO_MIN = 3        # minutos sem teclas no menu para abrir o app Tempo como protetor de tela (0 = nunca)
@@ -157,6 +158,13 @@ def uptime():
     s = time.ticks_ms() // 1000
     return '%dh %02dm %02ds' % (s // 3600, (s // 60) % 60, s % 60)
 
+def _relogio_info():
+    try:
+        import relogio
+        return relogio.descricao()
+    except Exception:
+        return '?'
+
 def _bateria_linhas():
     try:
         import bateria
@@ -196,9 +204,9 @@ def info():
         ('RAM', ui.ram() + ' free'),
         ('Flash', flash + ' free'),
         ('SD card', '%dMB, %dK free' % (storage.size_mb(), storage.free_kb()) if storage.mounted() else 'none'),
-        ('Display', 'ST7789 320x240'),
         ('Keyboard', 'CardKB I2C'),
         ('Uptime', uptime()),
+        ('Clock', _relogio_info()),
     ] + _bateria_linhas() + [
         ('Programs', str(len(py_files()) + len(py_files(SD)))),
     ]
@@ -308,9 +316,40 @@ def sdcard_menu():
                                          'Confira: cartao inserido, FAT32,', 'fios CS/MOSI/CLK/MISO.'])
 
 
+def reiniciar():
+    if ui.confirm('Reiniciar', 'Reiniciar a placa agora?'):
+        _salvar_hora(True)
+        import machine
+        machine.reset()
+
+
+def config():
+    """Configuracoes: Info, Teclas, Cartao SD e Reiniciar num submenu de icones."""
+    import icons
+    itens = [('Info', 'info', info), ('Teclas', 'teclas', keytest),
+             ('Cartao SD', 'cartao', sdcard_menu), ('Reiniciar', 'reiniciar', reiniciar)]
+    sel = 0
+    while True:
+        i = ui.icon_menu('Configuracoes' + sd_tag(), [(r, icons.ICONES[n]) for r, n, _ in itens],
+                         sel=sel, foot='Setas movem  Enter abre  Esc volta')
+        if i is None:
+            return
+        sel = i
+        itens[i][2]()
+
+
+def _salvar_hora(forcar=False):
+    try:
+        import relogio
+        relogio.salvar() if forcar else relogio.salvar_se_preciso()
+    except Exception:
+        pass
+
+
 def main():
     sel = 0
     while True:
+        _salvar_hora()                                    # guarda a ultima hora conhecida na flash
         try:
             import icons
             def I(n):                                     # icone que faltar vira o generico
@@ -319,8 +358,7 @@ def main():
                                                ('Terminal', I('terminal')), ('Amiibo', I('nfc')),
                                                ('Web', I('web')), ('Tempo', I('tempo')),
                                                ('Tarefas', I('tarefas')), ('Metricas', I('metricas')),
-                                               ('Cartao SD', I('cartao')), ('Info', I('info')),
-                                               ('Teclas', I('teclas')), ('Reiniciar', I('reiniciar'))], sel=sel,
+                                               ('Estudo', I('estudo')), ('Config', I('config'))], sel=sel,
                              idle_ms=OCIOSO_MIN * 60_000 if OCIOSO_MIN else None, on_idle=protetor)
             if i is None:
                 continue
@@ -349,14 +387,9 @@ def main():
                 import metricas
                 metricas.run()
             elif i == 8:
-                sdcard_menu()
+                import estudo
+                estudo.run()
             elif i == 9:
-                info()
-            elif i == 10:
-                keytest()
-            elif i == 11:
-                if ui.confirm('Reiniciar', 'Reiniciar a placa agora?'):
-                    import machine
-                    machine.reset()
+                config()
         except KeyboardInterrupt:      # Ctrl+C perdido (ex.: panico fora de hora) nao derruba o menu
             ui.flush_keys()

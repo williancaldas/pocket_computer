@@ -1,0 +1,375 @@
+{
+ "nivel": "Iniciante",
+ "resumo": "Primeiros passos: operadores, return e if.",
+ "exercicios": [
+  {
+   "id": "i01",
+   "titulo": "Soma de dois números",
+   "funcao": "soma",
+   "descricao": "Escreva a função soma(a, b) que devolve a soma dos dois números.\nUse return para devolver o resultado (não use print).",
+   "modelo": "def soma(a, b):\n    # escreva seu codigo aqui\n    pass\n",
+   "testes": [
+    [
+     [
+      2,
+      3
+     ],
+     5
+    ],
+    [
+     [
+      10,
+      -4
+     ],
+     6
+    ],
+    [
+     [
+      0,
+      0
+     ],
+     0
+    ],
+    [
+     [
+      1.5,
+      2.5
+     ],
+     4.0
+    ]
+   ],
+   "dica": "O operador de soma é o +. A função termina com: return a + b",
+   "solucao": "def soma(a, b):\n    return a + b\n"
+  },
+  {
+   "id": "i02",
+   "titulo": "Dobro",
+   "funcao": "dobro",
+   "descricao": "Escreva dobro(n), que devolve o dobro do número n.",
+   "modelo": "def dobro(n):\n    # escreva seu codigo aqui\n    pass\n",
+   "testes": [
+    [
+     [
+      4
+     ],
+     8
+    ],
+    [
+     [
+      0
+     ],
+     0
+    ],
+    [
+     [
+      -3
+     ],
+     -6
+    ],
+    [
+     [
+      2.5
+     ],
+     5.0
+    ]
+   ],
+   "dica": "Multiplique por 2 com o operador *.",
+   "solucao": "def dobro(n):\n    return n * 2\n"
+  },
+  {
+   "id": "i03",
+   "titulo": "Par ou ímpar",
+   "funcao": "eh_par",
+   "descricao": "Escreva eh_par(n), que devolve True se n for par e False se for ímpar.",
+   "modelo": "def eh_par(n):\n    # escreva seu codigo aqui\n    pass\n",
+   "testes": [
+    [
+     [
+      4
+     ],
+     true
+    ],
+    [
+     [
+      7
+     ],
+     false
+    ],
+    [
+     [
+      0
+     ],
+     true
+    ],
+    [
+     [
+      -2
+     ],
+     true
+    ],
+    [
+     [
+      -5
+     ],
+     false
+    ]
+   ],
+   "dica": "O operador % devolve o resto da divisão. Um número é par quando n % 2 == 0.",
+   "solucao": "def eh_par(n):\n    return n % 2 == 0\n"
+  },
+  {
+   "id": "i04",
+   "titulo": "Maior de dois",
+   "funcao": "maior",
+   "descricao": "Escreva maior(a, b), que devolve o maior dos dois números, sem usar a função max().\nSe forem iguais, devolva qualquer um deles.",
+   "modelo": "def maior(a, b):\n    # escreva seu codigo aqui\n    pass\n",
+   "testes": [
+    [
+     [
+      3,
+      9
+     ],
+     9
+    ],
+    [
+     [
+      10,
+      2
+     ],
+     10
+    ],
+    [
+     [
+      5,
+      5
+     ],
+     5
+    ],
+    [
+     [
+      -1,
+      -8
+     ],
+     -1
+    ]
+   ],
+   "dica": "Use if a > b: ... else: ...",
+   "solucao": "def maior(a, b):\n    if a > b:\n        return a\n    return b\n"
+  },
+  {
+   "id": "i05",
+   "titulo": "Área do retângulo",
+   "funcao": "area_retangulo",
+   "descricao": "Escreva area_retangulo(base, altura), que devolve a área do retângulo (base vezes altura).",
+   "modelo": "def area_retangulo(base, altura):\n    # escreva seu codigo aqui\n    pass\n",
+   "testes": [
+    [
+     [
+      3,
+      4
+     ],
+     12
+    ],
+    [
+     [
+      10,
+      0
+     ],
+     0
+    ],
+    [
+     [
+      2.5,
+      2
+     ],
+     5.0
+    ]
+   ],
+   "dica": "Área = base * altura.",
+   "solucao": "def area_retangulo(base, altura):\n    return base * altura\n"
+  },
+  {
+   "id": "i06",
+   "titulo": "Celsius para Fahrenheit",
+   "funcao": "para_fahrenheit",
+   "descricao": "Escreva para_fahrenheit(c), que converte uma temperatura de graus Celsius para Fahrenheit.\nFórmula: F = C × 9 / 5 + 32.",
+   "modelo": "def para_fahrenheit(c):\n    # escreva seu codigo aqui\n    pass\n",
+   "testes": [
+    [
+     [
+      0
+     ],
+     32.0
+    ],
+    [
+     [
+      100
+     ],
+     212.0
+    ],
+    [
+     [
+      -40
+     ],
+     -40.0
+    ],
+    [
+     [
+      37
+     ],
+     98.6
+    ]
+   ],
+   "dica": "Escreva a fórmula direto no return: c * 9 / 5 + 32",
+   "solucao": "def para_fahrenheit(c):\n    return c * 9 / 5 + 32\n"
+  },
+  {
+   "id": "i07",
+   "titulo": "Saudação",
+   "funcao": "saudacao",
+   "descricao": "Escreva saudacao(nome), que devolve o texto \"Ola, \" seguido do nome e de um ponto de exclamação.\nExemplo: saudacao(\"Ana\") devolve \"Ola, Ana!\".",
+   "modelo": "def saudacao(nome):\n    # escreva seu codigo aqui\n    pass\n",
+   "testes": [
+    [
+     [
+      "Ana"
+     ],
+     "Ola, Ana!"
+    ],
+    [
+     [
+      "Mirim"
+     ],
+     "Ola, Mirim!"
+    ],
+    [
+     [
+      ""
+     ],
+     "Ola, !"
+    ]
+   ],
+   "dica": "Textos se juntam com +: \"Ola, \" + nome + \"!\"",
+   "solucao": "def saudacao(nome):\n    return 'Ola, ' + nome + '!'\n"
+  },
+  {
+   "id": "i08",
+   "titulo": "Valor absoluto",
+   "funcao": "absoluto",
+   "descricao": "Escreva absoluto(n), que devolve o valor de n sem o sinal (a distância até o zero), sem usar a função abs().",
+   "modelo": "def absoluto(n):\n    # escreva seu codigo aqui\n    pass\n",
+   "testes": [
+    [
+     [
+      5
+     ],
+     5
+    ],
+    [
+     [
+      -5
+     ],
+     5
+    ],
+    [
+     [
+      0
+     ],
+     0
+    ],
+    [
+     [
+      -2.5
+     ],
+     2.5
+    ]
+   ],
+   "dica": "Se n for negativo, devolva -n; senão, devolva n.",
+   "solucao": "def absoluto(n):\n    if n < 0:\n        return -n\n    return n\n"
+  },
+  {
+   "id": "i09",
+   "titulo": "Média de três notas",
+   "funcao": "media",
+   "descricao": "Escreva media(a, b, c), que devolve a média aritmética das três notas.",
+   "modelo": "def media(a, b, c):\n    # escreva seu codigo aqui\n    pass\n",
+   "testes": [
+    [
+     [
+      7,
+      8,
+      9
+     ],
+     8.0
+    ],
+    [
+     [
+      10,
+      10,
+      10
+     ],
+     10.0
+    ],
+    [
+     [
+      0,
+      5,
+      10
+     ],
+     5.0
+    ],
+    [
+     [
+      6,
+      7,
+      7
+     ],
+     6.666667
+    ]
+   ],
+   "dica": "Some as três e divida por 3. Use parênteses: (a + b + c) / 3",
+   "solucao": "def media(a, b, c):\n    return (a + b + c) / 3\n"
+  },
+  {
+   "id": "i10",
+   "titulo": "É vogal?",
+   "funcao": "eh_vogal",
+   "descricao": "Escreva eh_vogal(letra), que devolve True se a letra for uma vogal (a, e, i, o, u), maiúscula ou minúscula, e False caso contrário.",
+   "modelo": "def eh_vogal(letra):\n    # escreva seu codigo aqui\n    pass\n",
+   "testes": [
+    [
+     [
+      "a"
+     ],
+     true
+    ],
+    [
+     [
+      "E"
+     ],
+     true
+    ],
+    [
+     [
+      "b"
+     ],
+     false
+    ],
+    [
+     [
+      "U"
+     ],
+     true
+    ],
+    [
+     [
+      "z"
+     ],
+     false
+    ]
+   ],
+   "dica": "Converta para minúscula com letra.lower() e use o operador in: letra.lower() in \"aeiou\"",
+   "solucao": "def eh_vogal(letra):\n    return letra.lower() in 'aeiou'\n"
+  }
+ ]
+}

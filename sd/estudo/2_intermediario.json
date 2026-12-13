@@ -1,0 +1,448 @@
+{
+ "nivel": "Intermediário",
+ "resumo": "Laços, textos e listas.",
+ "exercicios": [
+  {
+   "id": "m01",
+   "titulo": "Soma da lista",
+   "funcao": "soma_lista",
+   "descricao": "Escreva soma_lista(lista), que devolve a soma de todos os números da lista, sem usar sum().\nUma lista vazia soma 0.",
+   "modelo": "def soma_lista(lista):\n    # escreva seu codigo aqui\n    pass\n",
+   "testes": [
+    [
+     [
+      [
+       1,
+       2,
+       3
+      ]
+     ],
+     6
+    ],
+    [
+     [
+      []
+     ],
+     0
+    ],
+    [
+     [
+      [
+       10,
+       -10,
+       5
+      ]
+     ],
+     5
+    ],
+    [
+     [
+      [
+       7
+      ]
+     ],
+     7
+    ]
+   ],
+   "dica": "Comece com total = 0 e use for n in lista: total = total + n",
+   "solucao": "def soma_lista(lista):\n    total = 0\n    for n in lista:\n        total += n\n    return total\n"
+  },
+  {
+   "id": "m02",
+   "titulo": "Contar vogais",
+   "funcao": "contar_vogais",
+   "descricao": "Escreva contar_vogais(texto), que devolve quantas vogais (a, e, i, o, u, maiúsculas ou minúsculas) o texto tem.",
+   "modelo": "def contar_vogais(texto):\n    # escreva seu codigo aqui\n    pass\n",
+   "testes": [
+    [
+     [
+      "banana"
+     ],
+     3
+    ],
+    [
+     [
+      "Mirim"
+     ],
+     2
+    ],
+    [
+     [
+      "xyz"
+     ],
+     0
+    ],
+    [
+     [
+      "AEIOU aeiou"
+     ],
+     10
+    ]
+   ],
+   "dica": "Percorra o texto com for e conte as letras que estão em \"aeiouAEIOU\".",
+   "solucao": "def contar_vogais(texto):\n    n = 0\n    for c in texto:\n        if c in 'aeiouAEIOU':\n            n += 1\n    return n\n"
+  },
+  {
+   "id": "m03",
+   "titulo": "Inverter texto",
+   "funcao": "inverter",
+   "descricao": "Escreva inverter(texto), que devolve o texto de trás para frente.\nExemplo: inverter(\"abc\") devolve \"cba\".",
+   "modelo": "def inverter(texto):\n    # escreva seu codigo aqui\n    pass\n",
+   "testes": [
+    [
+     [
+      "abc"
+     ],
+     "cba"
+    ],
+    [
+     [
+      "Mirim"
+     ],
+     "miriM"
+    ],
+    [
+     [
+      ""
+     ],
+     ""
+    ],
+    [
+     [
+      "a b"
+     ],
+     "b a"
+    ]
+   ],
+   "dica": "Fatias com passo negativo invertem: texto[::-1]. Ou monte o resultado com um for.",
+   "solucao": "def inverter(texto):\n    return texto[::-1]\n"
+  },
+  {
+   "id": "m04",
+   "titulo": "Fatorial",
+   "funcao": "fatorial",
+   "descricao": "Escreva fatorial(n), que devolve n! = 1 × 2 × 3 × ... × n.\nPor definição, fatorial(0) é 1.",
+   "modelo": "def fatorial(n):\n    # escreva seu codigo aqui\n    pass\n",
+   "testes": [
+    [
+     [
+      0
+     ],
+     1
+    ],
+    [
+     [
+      1
+     ],
+     1
+    ],
+    [
+     [
+      5
+     ],
+     120
+    ],
+    [
+     [
+      10
+     ],
+     3628800
+    ]
+   ],
+   "dica": "Use um laço for i in range(2, n + 1) multiplicando um acumulador que começa em 1.",
+   "solucao": "def fatorial(n):\n    r = 1\n    for i in range(2, n + 1):\n        r *= i\n    return r\n"
+  },
+  {
+   "id": "m05",
+   "titulo": "Palíndromo",
+   "funcao": "eh_palindromo",
+   "descricao": "Escreva eh_palindromo(texto), que devolve True se o texto for igual de trás para frente, ignorando espaços e diferença entre maiúsculas e minúsculas.\nExemplos: \"Ame a ema\" e \"Mirim\" são palíndromos; \"Python\" não é.",
+   "modelo": "def eh_palindromo(texto):\n    # escreva seu codigo aqui\n    pass\n",
+   "testes": [
+    [
+     [
+      "arara"
+     ],
+     true
+    ],
+    [
+     [
+      "Ame a ema"
+     ],
+     true
+    ],
+    [
+     [
+      "Python"
+     ],
+     false
+    ],
+    [
+     [
+      "Mirim"
+     ],
+     true
+    ],
+    [
+     [
+      ""
+     ],
+     true
+    ],
+    [
+     [
+      "Socorram me subi no onibus em Marrocos"
+     ],
+     true
+    ]
+   ],
+   "dica": "Primeiro limpe o texto: texto.lower().replace(\" \", \"\"). Depois compare com o inverso.",
+   "solucao": "def eh_palindromo(texto):\n    t = texto.lower().replace(' ', '')\n    return t == t[::-1]\n"
+  },
+  {
+   "id": "m06",
+   "titulo": "Maior da lista",
+   "funcao": "maior_da_lista",
+   "descricao": "Escreva maior_da_lista(lista), que devolve o maior número da lista, sem usar max(). A lista nunca está vazia.",
+   "modelo": "def maior_da_lista(lista):\n    # escreva seu codigo aqui\n    pass\n",
+   "testes": [
+    [
+     [
+      [
+       3,
+       9,
+       2
+      ]
+     ],
+     9
+    ],
+    [
+     [
+      [
+       -5,
+       -1,
+       -9
+      ]
+     ],
+     -1
+    ],
+    [
+     [
+      [
+       4
+      ]
+     ],
+     4
+    ],
+    [
+     [
+      [
+       1,
+       7,
+       7,
+       3
+      ]
+     ],
+     7
+    ]
+   ],
+   "dica": "Guarde o primeiro elemento como \"maior\" e troque sempre que achar um número maior.",
+   "solucao": "def maior_da_lista(lista):\n    m = lista[0]\n    for n in lista:\n        if n > m:\n            m = n\n    return m\n"
+  },
+  {
+   "id": "m07",
+   "titulo": "Tabuada",
+   "funcao": "tabuada",
+   "descricao": "Escreva tabuada(n), que devolve uma lista com os resultados de n × 1 até n × 10.\nExemplo: tabuada(2) devolve [2, 4, 6, ..., 20].",
+   "modelo": "def tabuada(n):\n    # escreva seu codigo aqui\n    pass\n",
+   "testes": [
+    [
+     [
+      2
+     ],
+     [
+      2,
+      4,
+      6,
+      8,
+      10,
+      12,
+      14,
+      16,
+      18,
+      20
+     ]
+    ],
+    [
+     [
+      0
+     ],
+     [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    ],
+    [
+     [
+      7
+     ],
+     [
+      7,
+      14,
+      21,
+      28,
+      35,
+      42,
+      49,
+      56,
+      63,
+      70
+     ]
+    ]
+   ],
+   "dica": "Crie uma lista vazia e use append dentro de for i in range(1, 11).",
+   "solucao": "def tabuada(n):\n    r = []\n    for i in range(1, 11):\n        r.append(n * i)\n    return r\n"
+  },
+  {
+   "id": "m08",
+   "titulo": "FizzBuzz",
+   "funcao": "fizzbuzz",
+   "descricao": "Escreva fizzbuzz(n), que devolve:\n- \"FizzBuzz\" se n for divisível por 3 e por 5;\n- \"Fizz\" se for divisível só por 3;\n- \"Buzz\" se for divisível só por 5;\n- o próprio número como texto nos outros casos (use str(n)).",
+   "modelo": "def fizzbuzz(n):\n    # escreva seu codigo aqui\n    pass\n",
+   "testes": [
+    [
+     [
+      3
+     ],
+     "Fizz"
+    ],
+    [
+     [
+      5
+     ],
+     "Buzz"
+    ],
+    [
+     [
+      15
+     ],
+     "FizzBuzz"
+    ],
+    [
+     [
+      7
+     ],
+     "7"
+    ],
+    [
+     [
+      30
+     ],
+     "FizzBuzz"
+    ]
+   ],
+   "dica": "Teste primeiro o caso de 15 (n % 15 == 0); a ordem dos if importa.",
+   "solucao": "def fizzbuzz(n):\n    if n % 15 == 0:\n        return 'FizzBuzz'\n    if n % 3 == 0:\n        return 'Fizz'\n    if n % 5 == 0:\n        return 'Buzz'\n    return str(n)\n"
+  },
+  {
+   "id": "m09",
+   "titulo": "Contar palavras",
+   "funcao": "contar_palavras",
+   "descricao": "Escreva contar_palavras(frase), que devolve quantas palavras a frase tem. Palavras são separadas por um ou mais espaços.",
+   "modelo": "def contar_palavras(frase):\n    # escreva seu codigo aqui\n    pass\n",
+   "testes": [
+    [
+     [
+      "ola mundo"
+     ],
+     2
+    ],
+    [
+     [
+      "  o   Mirim  e legal "
+     ],
+     4
+    ],
+    [
+     [
+      ""
+     ],
+     0
+    ],
+    [
+     [
+      "python"
+     ],
+     1
+    ]
+   ],
+   "dica": "frase.split() sem argumentos separa por qualquer quantidade de espaços. Depois use len().",
+   "solucao": "def contar_palavras(frase):\n    return len(frase.split())\n"
+  },
+  {
+   "id": "m10",
+   "titulo": "Filtrar pares",
+   "funcao": "filtrar_pares",
+   "descricao": "Escreva filtrar_pares(lista), que devolve uma nova lista só com os números pares, na mesma ordem.",
+   "modelo": "def filtrar_pares(lista):\n    # escreva seu codigo aqui\n    pass\n",
+   "testes": [
+    [
+     [
+      [
+       1,
+       2,
+       3,
+       4,
+       5,
+       6
+      ]
+     ],
+     [
+      2,
+      4,
+      6
+     ]
+    ],
+    [
+     [
+      [
+       1,
+       3,
+       5
+      ]
+     ],
+     []
+    ],
+    [
+     [
+      []
+     ],
+     []
+    ],
+    [
+     [
+      [
+       0,
+       -2,
+       7
+      ]
+     ],
+     [
+      0,
+      -2
+     ]
+    ]
+   ],
+   "dica": "Use for e if n % 2 == 0, ou uma compreensão de lista: [n for n in lista if ...]",
+   "solucao": "def filtrar_pares(lista):\n    return [n for n in lista if n % 2 == 0]\n"
+  }
+ ]
+}

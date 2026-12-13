@@ -1,0 +1,52 @@
+PLACA DO MIRIM - 50x50 mm, fenolite face simples (cobre embaixo), trilhas 0,9 mm, folga 0,4 mm
+
+LADOS (importante)
+  pcb_cobre.pdf NAO e espelhado: imprima assim e passe o ferro com o papel virado para o cobre.
+  O ato de virar o papel sobre a placa ja espelha o desenho. Resultado no cobre (visto por baixo) = pcb_cobre_espelhado.pdf.
+  Gabaritos 3D: o entalhe redondo da moldura fica no canto da chave SW1; a aba desce em volta da placa com o cobre para cima.
+
+DISPOSICAO (vista de cima)
+  placa 50x50, mas o circuito ocupa so a faixa x >= 4 mm (4 mm livres na esquerda)
+  chave liga/desliga em cima a esquerda | I2C (J3/J4) no canto superior direito | XIAO junto ao display
+  display na borda direita | I2C (J3/J4) em cima a direita, a frente do XIAO | SD (J2) vertical a esquerda, modulo deitado 3 mm abaixo do XIAO | bateria (J5) embaixo a direita
+
+COMPONENTES
+  U1   XIAO ESP32-S3 sobre 2 barras de pinos femea 1x7 (15,24 mm entre as colunas)
+  SW1  chave deslizante 3 pinos (passo 2,54): BAT+ | COM | (livre). Liga a bateria ao XIAO.
+  XB+  pad: fio ate o pad BAT+ do verso do XIAO      XB-  pad: fio ate o pad BAT- do verso do XIAO
+  J1   barra 1x7 display, de cima para baixo: CS DC RST SDA SCL VCC GND
+  J2   barra 1x6 cartao SD, vertical junto a faixa livre, de cima para baixo: 3V3 CS MOSI CLK MISO GND (modulo apontando para a direita)
+  J3   barra 1x4 I2C CardKB:  SDA GND VCC SCL     J4  barra 1x4 I2C PN532: SDA GND VCC SCL
+  J5   barra 1x3 bateria, embaixo a direita: NTC(amarelo) BAT+(vermelho) BAT-(preto). BAT+ e NTC seguem por fio ate a chave e o R3a.
+  R1, R2 100k (divisor da bateria -> D0)    R3 10k (pull-up do NTC -> D1)
+  Opcional: C1 100-220 uF entre 3V3 e GND perto do XIAO (pads 3V3/GND das barras)
+
+JUMPERS (fio isolado no lado dos componentes)
+  JP1  GND   GND -> LCD_GND : fio do pino GND do XIAO ao GND do J1 (leva o GND ao SD e a bateria)
+  JP2  3V3   LCD_RST -> LCD_VCC : fio curto entre os pinos RST e VCC do J1
+  JP3  VBAT  BAT+ -> SW_IN : fio do BAT+ do J5 ao pino BAT+ da chave SW1 (ou solde o fio vermelho da bateria direto na chave)
+  JP4  NTC   NTC -> R3a : fio do NTC do J5 ao pad R3a (ou solde o fio amarelo da bateria direto no R3a)
+
+MUDANCAS NO SOFTWARE (3 constantes)
+  term.py     LCD_SCK, LCD_MOSI = 7, 8     (MOSI passa a ser o D9 / GPIO8)
+  storage.py  SD_CS = 9  (D10)   SD_MISO = 44  (D7)
+  bateria.py  PIN_BAT = 1 (D0)   PIN_NTC = 2 (D1)   (trocados entre si)
+  O ESP32-S3 aceita qualquer pino para SPI (matriz de GPIO); a 20 MHz nao muda nada.
+
+REDES
+  GND     GND, LCD_GND, SD_GND, I_GND1, I_GND2, BAT-
+  GNDX    XB-
+  3V3     3V3, LCD_RST, LCD_VCC, SD_3V3, I_VCC1, I_VCC2, R3b
+  SCK     D8, LCD_SCL, SD_CLK
+  MOSI    D9, LCD_SDA, SD_MOSI
+  MISO    D7, SD_MISO
+  SD_CS   D10, SD_CS
+  LCD_CS  D3, LCD_CS
+  LCD_DC  D2, LCD_DC
+  SDA     D5, I_SDA1, I_SDA2
+  SCL     D4, I_SCL1, I_SCL2
+  VBAT    BAT+, SW_IN
+  VSW     SW_COM, XB+, R1a
+  VDIV    R1b, R2a, D0
+  NTC     NTC, R3a, D1
+  (R2 liga VDIV ao pad XB-, que e o GND vindo pelo fio do BAT- do XIAO)
