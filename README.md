@@ -477,7 +477,7 @@ Detalhes de cada módulo em [6. Os módulos do sistema](docs/mirim_tutorial_3ed.
 
 <div align="center">
 
-<img src="images/preview.webp" alt="Placa do Mirim, vista dos componentes" width="480"/>
+<img src="images/esquema_componentes.png" alt="Placa do Mirim, vista dos componentes" width="480"/>
 
 *Placa face simples de 50 × 50 mm, vista de cima (cobre em cinza). Imprimir a 100 %, com pinos a 2,54 mm.*
 
