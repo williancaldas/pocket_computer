@@ -6,7 +6,7 @@ import io, os, time, framebuf
 from machine import Pin, SPI, SoftSPI, I2C, Timer
 
 # ---------------- pinos (numeração GPIO do XIAO ESP32-S3) ----------------
-LCD_SCK, LCD_MOSI = 7, 8            # D8, D10
+LCD_SCK, LCD_MOSI = 7, 8            # D8, D9 (placa face simples)
 LCD_RES, LCD_DC, LCD_CS = None, 3, 4  # D1 (None = RST ligado no 3V3; D1 fica livre p/ audio), D2, D3
 LCD_BAUD = 20_000_000               # 40_000_000 costuma funcionar; se aparecer lixo, baixe para 10/4 MHz
 LCD_SOFTSPI = False
@@ -51,7 +51,7 @@ class ST7789:
     def __init__(self):
         if LCD_SOFTSPI:
             self.spi = SoftSPI(baudrate=LCD_BAUD, polarity=0, phase=0,
-                               sck=Pin(LCD_SCK), mosi=Pin(LCD_MOSI), miso=Pin(8))
+                               sck=Pin(LCD_SCK), mosi=Pin(LCD_MOSI), miso=Pin(44))
         else:
             self.spi = SPI(1, baudrate=LCD_BAUD, polarity=0, phase=0,
                            sck=Pin(LCD_SCK), mosi=Pin(LCD_MOSI))

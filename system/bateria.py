@@ -17,8 +17,8 @@
 import time
 import term as T
 
-PIN_BAT = 2               # GPIO do divisor da bateria (D1 = 2); None = usar ADS1115
-PIN_NTC = 1               # GPIO do NTC (D0 = 1; o CS do cartao SD foi para D6); None = sem NTC no pino
+PIN_BAT = 1               # GPIO do divisor da bateria (D0 = 1, placa face simples); None = usar ADS1115
+PIN_NTC = 2               # GPIO do NTC (D1 = 2, placa face simples); None = sem NTC no pino
 ADDR = 0x48
 DIV = 2.0                 # fator do divisor da bateria (100k/100k = 2)
 DIV_USB = 2.0             # fator do divisor do 5V (A2); None = nao ligado
