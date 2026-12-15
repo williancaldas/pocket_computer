@@ -1,12 +1,12 @@
 # storage.py — cartão microSD no mesmo barramento SPI do display
-# Ligação: CS -> D0 (GPIO1), MOSI -> D10, CLK -> D8, MISO -> D9 (GPIO8), 3V3, GND
+# Ligação (placa face simples): CS -> D10 (GPIO9), MOSI -> D9 (GPIO8), CLK -> D8, MISO -> D7 (GPIO44), 3V3, GND
 
 import os
 from machine import Pin
 import term as T
 
-SD_CS = 43           # D6  (o D0 ficou com o NTC da bateria; se nao usar o NTC, pode voltar para 1 = D0)
-SD_MISO = 8          # D9
+SD_CS = 9            # D10
+SD_MISO = 44         # D7  (nao pode ser o 8: o D9 agora e o MOSI)
 SD_BAUD = 4_000_000  # cartão em protoboard não acompanha os 20 MHz do display; 4 MHz é seguro
 MOUNT = '/sd'
 

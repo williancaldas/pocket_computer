@@ -22,7 +22,7 @@ with contextlib.redirect_stdout(io.StringIO()):
 
 BOARD = pcb.BOARD
 RANHURA = 1.0       # largura da ranhura (caneta 0,5-0,7 mm)
-FURO_PAD = 1.8      # diametro do furo dos pads
+MARGEM_PAD = 0.05   # o furo do pad no gabarito e o pad do pcb_mirim.py (oval ou redondo) menos esta margem
 PAREDE_MIN = 1.0    # parede minima entre ranhuras dentro de um mesmo gabarito
 ESP = 1.0           # espessura da chapa com o desenho
 PAREDE = 2.0        # largura da moldura
@@ -34,20 +34,31 @@ def esp(x):          # espelha: o gabarito fica sobre o cobre, logo o desenho e 
 def Y3(y):           # o desenho usa y para baixo (SVG); no solido 3D o y cresce para cima
     return BOARD - y
 
-nets = [n for n in pcb.nets if pcb.segs(n)]
-pads_de = {n: [pcb.P[p] for p in pcb.NETS[n]] for n in nets}
+# Todo pad e pintado, inclusive os ligados so por fio (BAT+, chave, XB-) e os sem ligacao (5V, D6, chave livre):
+# sem tinta o percloreto corroi o cobre em volta do furo e o pad sai fraco. Cada pad sem rede vira um item proprio.
+pads_de = {n: list(l) for n, l in pcb.NETS.items()}
+for p in pcb.P:
+    if p not in pcb.NET_OF:
+        pads_de[p] = [p]
+nets = list(pads_de)
 
-# ---------- divide em grupos: nets "vizinhas" (parede ficaria fina) vao para gabaritos diferentes ----------
-def dist_nets(a, b):
-    d = min(pcb.dist_seg_seg(s1[0], s1[1], s2[0], s2[1]) for s1 in pcb.segs(a) for s2 in pcb.segs(b))
-    for p in pads_de[a]:
-        d = min(d, min(pcb.dist_pt_seg(p, s[0], s[1]) for s in pcb.segs(b)) - (FURO_PAD - RANHURA) / 2)
-    for p in pads_de[b]:
-        d = min(d, min(pcb.dist_pt_seg(p, s[0], s[1]) for s in pcb.segs(a)) - (FURO_PAD - RANHURA) / 2)
-    return d
+def pad_forma(p):    # o pad (redondo ou oval) ja espelhado, menos a margem
+    (x1, y1), (x2, y2), r = pcb.pad_eixo(p)
+    if (x1, y1) == (x2, y2):
+        return Point(esp(x1), Y3(y1)).buffer(r - MARGEM_PAD, resolution=24)
+    return LineString([(esp(x1), Y3(y1)), (esp(x2), Y3(y2))]).buffer(r - MARGEM_PAD, resolution=24, cap_style=1)
+
+def corte(n):        # o que o gabarito abre para a rede n: ranhuras das trilhas + pads
+    formas = [LineString([(esp(a[0]), Y3(a[1])), (esp(b[0]), Y3(b[1]))]).buffer(RANHURA / 2, cap_style=1)
+              for a, b in pcb.segs(n)] if n in pcb.NETS else []
+    formas += [pad_forma(p) for p in pads_de[n]]
+    return unary_union(formas)
+corte_de = {n: corte(n) for n in nets}
+
+# ---------- divide em grupos: redes "vizinhas" (parede ficaria fina) vao para gabaritos diferentes ----------
 adj = {n: set() for n in nets}
 for a, b in itertools.combinations(nets, 2):
-    if dist_nets(a, b) < RANHURA + PAREDE_MIN - 0.02:
+    if corte_de[a].distance(corte_de[b]) < PAREDE_MIN - 0.02:
         adj[a].add(b); adj[b].add(a)
 def colorir(k):           # tenta pintar com k cores (backtracking); None se nao der
     ordem = sorted(nets, key=lambda n: -len(adj[n]))
@@ -65,7 +76,7 @@ def colorir(k):           # tenta pintar com k cores (backtracking); None se nao
         return False
     return cor if rec(0) else None
 grupo = None
-for k in range(2, 6):
+for k in range(2, 8):
     grupo = colorir(k)
     if grupo:
         break
@@ -107,19 +118,13 @@ def salvar_3mf(m, nome, titulo):
     with zipfile.ZipFile(nome + '.3mf', 'w', zipfile.ZIP_DEFLATED) as z:
         z.writestr('[Content_Types].xml', ct); z.writestr('_rels/.rels', rels); z.writestr('3D/3dmodel.model', model)
 
-cores = ['#1b7', '#c41', '#27c', '#b80', '#92b']
+cores = ['#1b7', '#c41', '#27c', '#b80', '#92b', '#178', '#a35']
 svg = ['<svg xmlns="http://www.w3.org/2000/svg" width="%dmm" height="%dmm" viewBox="%.1f %.1f %.1f %.1f">' % ((L + 2) * (NG + 1), L + 8, o - 1, o - 7, (L + 2) * (NG + 1), L + 8)]
 svg.append('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="white"/>' % (o - 1, o - 7, (L + 2) * (NG + 1), L + 8))
 
 for g, lista in enumerate(grupos):
-    formas = []
-    for n in lista:
-        for a, b in pcb.segs(n):
-            formas.append(LineString([(esp(a[0]), Y3(a[1])), (esp(b[0]), Y3(b[1]))]).buffer(RANHURA / 2, cap_style=1))
-        for (x, y) in pads_de[n]:
-            formas.append(Point(esp(x), Y3(y)).buffer(FURO_PAD / 2, resolution=24))
-    corte = unary_union(formas)
-    chapa2d = moldura2d.difference(corte).difference(ent)
+    abertura = unary_union([corte_de[n] for n in lista])
+    chapa2d = moldura2d.difference(abertura).difference(ent)
     # marcas do numero do gabarito: g+1 entalhes na borda de cima
     marcas = [Point(o + 6 + 4 * k, Y3(o)).buffer(1.0) for k in range(g + 1)]
     chapa2d = chapa2d.difference(unary_union(marcas))
@@ -160,9 +165,11 @@ for g, lista in enumerate(grupos):
         tx, ty = (min(xs) - 1.2, max(ys) + 2.5) if len(set(xs)) > 1 else (max(xs) + 1.5, min(ys) - 1.6)
         svg.append('<text x="%.1f" y="%.1f" font-size="1.3" fill="#fff" font-family="sans-serif">%s</text>' % (tx, ty, titulo))
     for n in lista:
-        for p in pcb.NETS[n]:
+        for p in pads_de[n]:
             x, y = esp(pcb.P[p][0]) + dx, pcb.P[p][1]
             svg.append('<text x="%.1f" y="%.1f" font-size="1.0" font-weight="bold" fill="#000" font-family="sans-serif">%s</text>' % (x + 1.1, y - 0.9, rot(p)))
+        if not pcb.segs(n):          # rede so de fio ou pad sem ligacao: nao tem trilha para rotular
+            continue
         # nome da rede no meio do segmento mais longo
         a, b = max(pcb.segs(n), key=lambda sg: math.dist(*sg))
         mx, my = (esp(a[0]) + esp(b[0])) / 2 + dx, (a[1] + b[1]) / 2

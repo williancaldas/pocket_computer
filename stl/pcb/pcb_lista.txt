@@ -20,6 +20,22 @@ COMPONENTES
   J5   barra 1x3 bateria, embaixo a direita: NTC(amarelo) BAT+(vermelho) BAT-(preto). BAT+ e NTC seguem por fio ate a chave e o R3a.
   R1, R2 100k (divisor da bateria -> D0)    R3 10k (pull-up do NTC -> D1)
   Opcional: C1 100-220 uF entre 3V3 e GND perto do XIAO (pads 3V3/GND das barras)
+  Pads reforcados: cada pad cresce o quanto a folga de 0.4 mm deixa (redondos de ate 2,5 mm ou ovais de ate
+  2,5 x 4,3 mm). Os da bateria, da chave, dos resistores e dos fios XB+/XB- sao ajustados primeiro.
+    BAT+   2.2 x 4.0 mm
+    BAT-   2.0 x 3.8 mm
+    NTC    2.0 x 3.8 mm
+    SW_IN  2.2 x 4.0 mm
+    SW_COM 2.0 x 3.8 mm
+    SW_NC  2.2 x 4.0 mm
+    XB+    2.5 x 4.3 mm
+    XB-    4.3 x 2.5 mm
+    R1a    4.0 x 2.2 mm
+    R1b    2.5 x 4.3 mm
+    R2a    2.5 x 4.3 mm
+    R3a    2.5 x 4.3 mm
+    R3b    2.5 x 4.3 mm
+  Prenda os fios da bateria e do XIAO com cola quente perto do pad: o fio nao pode puxar o cobre.
 
 JUMPERS (fio isolado no lado dos componentes)
   JP1  GND   GND -> LCD_GND : fio do pino GND do XIAO ao GND do J1 (leva o GND ao SD e a bateria)

@@ -513,6 +513,8 @@ Os arquivos ficam em [stl/gabaritos/](stl/gabaritos/) (`.stl` e `.3mf`, já cent
 
 </details>
 
+**Adendo: porta USB-C só para carga.** Uma placa USB-C fêmea de 4 pinos (V, D−, D+, G) presa na caixa, com a entrada para cima, carrega o Mirim com a caixa fechada. Ligue só **V → 5V** e **G → GND** do XIAO; D+ e D− ficam soltos. Essa porta não grava nem dá acesso ao REPL, a bateria só carrega com a chave ligada e os dois cabos (o dela e o do XIAO) não devem ser ligados juntos. Detalhes no [tutorial, seção 12](docs/mirim_tutorial_3ed.md#12-placa-de-circuito-impresso-50--50-mm-e-gabaritos-para-caneta).
+
 O processo completo (transferência térmica ou caneta, corrosão e solda) está em [12. Placa de circuito impresso](docs/mirim_tutorial_3ed.md#12-placa-de-circuito-impresso-50--50-mm-e-gabaritos-para-caneta).
 
 ## 📚 Documentação
