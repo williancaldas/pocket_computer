@@ -42,6 +42,19 @@ P['R1a'], P['R1b'] = (X(5.94), 9.5), (X(14.6), 9.5)    # 100k  BAT+ (apos a chav
 P['R2a'], P['XB-'] = (X(14.6), 12.3), (X(4.84), 12.3)  # 100k  VDIV -> GND (XB- = fio para o pad BAT- do XIAO)
 P['R3a'], P['R3b'] = (7.3, 23.5), (17.46, 23.5)        # 10k   NTC -> 3V3
 
+# ---------------- pads reforcados ----------------
+# Pad pequeno descola com facilidade, principalmente onde vai fio (bateria, chave, XIAO) ou resistor.
+# Todo pad cresce o quanto a folga deixa: forma = capsula (eixo de P+a ate P+b, raio r). O formato de
+# cada pad e escolhido mais adiante (ajustar_pads), depois das trilhas, do maior para o menor.
+PAD_FORMA = {}                         # nome -> (r, (ax, ay), (bx, by)); ausente = circulo de PAD_D
+PRIORIDADE = ['BAT+', 'BAT-', 'NTC', 'SW_IN', 'SW_COM', 'SW_NC', 'XB+', 'XB-', 'R1a', 'R1b', 'R2a', 'R3a', 'R3b']
+
+def pad_eixo(p):
+    """((x1, y1), (x2, y2), r): eixo e raio da capsula do pad (eixo de comprimento zero = circulo)."""
+    x, y = P[p]
+    r, (ax, ay), (bx, by) = PAD_FORMA.get(p, (PAD_D / 2, (0.0, 0.0), (0.0, 0.0)))
+    return (x + ax, y + ay), (x + bx, y + by), r
+
 NETS = {
     'GND':  ['GND', 'LCD_GND', 'SD_GND', 'I_GND1', 'I_GND2', 'BAT-'],
     'GNDX': ['XB-'],                                   # ilha: fio do BAT- do XIAO e o R2
@@ -97,6 +110,34 @@ JUMPERS = [('GND', 'GND', 'LCD_GND', 'fio do pino GND do XIAO ao GND do J1 (leva
            ('NTC', 'NTC', 'R3a', 'fio do NTC do J5 ao pad R3a (ou solde o fio amarelo da bateria direto no R3a)')]
 HOLES = []        # sem furos de fixacao: fixar com fita dupla-face / espacadores colados
 
+# ---------------- texto em cobre na faixa livre ----------------
+# Letras de traco simples (u = ao longo da leitura, v = altura), em mm. O texto e lido de baixo para cima
+# olhando o lado do COBRE: no desenho visto de cima ele aparece espelhado, e esta certo assim.
+TEXTO = 'MIRIM v0.2'
+TXT_H, TXT_W, TXT_ESP, TXT_TRACO = 2.8, 1.9, 0.75, 0.5     # altura, largura, espaco entre letras, traco
+_GLIFO = {
+    'M': [[(0, 0), (0, 1), (0.5, 0.5), (1, 1), (1, 0)]],
+    'I': [[(0.5, 0), (0.5, 1)], [(0.2, 0), (0.8, 0)], [(0.2, 1), (0.8, 1)]],
+    'R': [[(0, 0), (0, 1), (0.75, 1), (1, 0.85), (1, 0.65), (0.75, 0.5), (0, 0.5)], [(0.5, 0.5), (1, 0)]],
+    'v': [[(0.1, 0.65), (0.5, 0), (0.9, 0.65)]],
+    '0': [[(0.25, 0), (0.75, 0), (1, 0.2), (1, 0.8), (0.75, 1), (0.25, 1), (0, 0.8), (0, 0.2), (0.25, 0)]],
+    '.': [[(0.1, 0), (0.1, 0.02)]],
+    '2': [[(0, 0.8), (0.25, 1), (0.75, 1), (1, 0.8), (1, 0.6), (0, 0), (1, 0)]],
+    ' ': [],
+}
+def texto_cobre():
+    """Polilinhas do texto (coordenadas da placa vista de cima), centradas na faixa livre."""
+    larg = {c: (0.25 if c == '.' else 1.0) * TXT_W for c in TEXTO}
+    total = sum(larg[c] + TXT_ESP for c in TEXTO) - TXT_ESP
+    u0, x0 = (BOARD - total) / 2, (OX - TXT_H) / 2           # comeco do texto (em y) e base das letras (em x)
+    out = []
+    for c in TEXTO:
+        for poly in _GLIFO[c]:
+            # u cresce para cima na placa (y diminui); a altura v cresce para a direita (x), o que espelha a letra
+            out.append([(x0 + v * TXT_H, BOARD - u0 - u * TXT_W) for u, v in poly])
+        u0 += larg[c] + TXT_ESP
+    return out
+
 # ---------------- DRC ----------------
 def segs(net):
     out = []
@@ -120,17 +161,68 @@ def dist_seg_seg(a, b, c, d):
         return 0.0
     return min(dist_pt_seg(a, c, d), dist_pt_seg(b, c, d), dist_pt_seg(c, a, b), dist_pt_seg(d, a, b))
 
+# ---------------- crescimento dos pads ----------------
+def _candidatos():
+    c = []
+    for r in (1.25, 1.1, 1.05, 1.0):
+        for L in (1.8, 1.4, 1.0, 0.6, 0.0):
+            if L == 0:
+                c.append((r, (0, 0), (0, 0)))
+                continue
+            h = L / 2
+            c += [(r, (0, -h), (0, h)), (r, (-h, 0), (h, 0)),            # alongado nos dois sentidos
+                  (r, (0, -L), (0, 0)), (r, (0, 0), (0, L)),              # so para cima / para baixo
+                  (r, (-L, 0), (0, 0)), (r, (0, 0), (L, 0))]              # so para a esquerda / direita
+    area = lambda f: math.pi * f[0] ** 2 + 2 * f[0] * math.dist(f[1], f[2])
+    return sorted(c, key=area, reverse=True)
+
+def _cabe(p):
+    a, b, r = pad_eixo(p)
+    for (x, y) in (a, b):
+        if not (r + 0.5 <= x <= BOARD - r - 0.5 and r + 0.5 <= y <= BOARD - r - 0.5):
+            return False
+    for n in NETS:
+        if n == NET_OF.get(p):
+            continue
+        for c, d in segs(n):
+            if dist_seg_seg(a, b, c, d) - r - TW / 2 < CL - 1e-6:
+                return False
+    for q in P:
+        if q == p or (NET_OF.get(q) is not None and NET_OF.get(q) == NET_OF.get(p)):
+            continue
+        a2, b2, r2 = pad_eixo(q)
+        if dist_seg_seg(a, b, a2, b2) - r - r2 < CL - 1e-6:
+            return False
+    return True
+
+def ajustar_pads():
+    """Cada pad (os frageis primeiro) fica com o maior formato que respeita a folga CL."""
+    for p in PRIORIDADE + sorted(q for q in P if q not in PRIORIDADE):
+        for forma in _candidatos():
+            # J3/J4 (I2C) tem quatro redes lado a lado em duas fileiras: pads ovais ali obrigariam um
+            # quarto gabarito de caneta. Esses crescem so como circulo.
+            if p.startswith('I_') and forma[1] != forma[2]:
+                continue
+            PAD_FORMA[p] = forma
+            if _cabe(p):
+                break
+        else:
+            PAD_FORMA.pop(p)
+
+ajustar_pads()
+
 erros = []
 nets = list(NETS)
 for i, n1 in enumerate(nets):
     s1 = segs(n1)
-    for p, (x, y) in P.items():
+    for p in P:
         if NET_OF.get(p) == n1:
             continue
+        e1, e2, r = pad_eixo(p)
         for a, b in s1:
-            d = dist_pt_seg((x, y), a, b)
-            if d < PAD_D / 2 + TW / 2 + CL - 1e-6:
-                erros.append('%s cruza/encosta no pad %s (%.2f mm)' % (n1, p, d))
+            d = dist_seg_seg(e1, e2, a, b) - r - TW / 2
+            if d < CL - 1e-6:
+                erros.append('%s cruza/encosta no pad %s (folga %.2f mm)' % (n1, p, d))
     for n2 in nets[i + 1:]:
         for a, b in s1:
             for c, d_ in segs(n2):
@@ -140,8 +232,14 @@ for i, n1 in enumerate(nets):
 pl = list(P.items())
 for i, (p1, c1) in enumerate(pl):
     for p2, c2 in pl[i + 1:]:
-        if NET_OF.get(p1) != NET_OF.get(p2) and math.dist(c1, c2) < PAD_D + CL - 1e-6:
+        a1, b1, r1 = pad_eixo(p1); a2, b2, r2 = pad_eixo(p2)
+        if NET_OF.get(p1) != NET_OF.get(p2) and dist_seg_seg(a1, b1, a2, b2) - r1 - r2 < CL - 1e-6:
             erros.append('pads %s e %s muito proximos' % (p1, p2))
+for p in P:
+    a, b, r = pad_eixo(p)
+    for (x, y) in (a, b):
+        if not (r + 0.5 <= x <= BOARD - r - 0.5 and r + 0.5 <= y <= BOARD - r - 0.5):
+            erros.append('pad %s perto demais da borda' % p)
 for n in nets:
     for a, b in segs(n):
         for pt in (a, b):
@@ -157,6 +255,10 @@ for n, l in NETS.items():
     faltam = [p for p in l if p not in ligados and not any(p in (a, b) for _, a, b, _ in JUMPERS)]
     if faltam and len(l) > 1:
         erros.append('%s: pinos sem trilha nem jumper: %s' % (n, faltam))
+for poly in texto_cobre():
+    for (x, y) in poly:
+        if not (0.5 <= x <= OX - 0.3 and 0.5 <= y <= BOARD - 0.5):
+            erros.append('texto fora da faixa livre em (%.1f, %.1f)' % (x, y))
 print('DRC:', 'OK' if not erros else '%d problema(s)' % len(erros))
 for e in erros:
     print('  -', e)
@@ -172,11 +274,19 @@ def cabecalho(titulo, espelhar):
     return s
 
 def cobre(s, cor='black', pad='black'):
+    for poly in texto_cobre():
+        s.append('<polyline points="%s" fill="none" stroke="%s" stroke-width="%.2f" stroke-linecap="round" stroke-linejoin="round"/>'
+                 % (' '.join('%.2f,%.2f' % pt for pt in poly), cor, TXT_TRACO))
     for n in nets:
         for a, b in segs(n):
             s.append('<line x1="%.2f" y1="%.2f" x2="%.2f" y2="%.2f" stroke="%s" stroke-width="%.2f" stroke-linecap="round"/>' % (a[0], a[1], b[0], b[1], cor, TW))
     for p, (x, y) in P.items():
-        s.append('<circle cx="%.2f" cy="%.2f" r="%.2f" fill="%s"/><circle cx="%.2f" cy="%.2f" r="%.2f" fill="white"/>' % (x, y, PAD_D / 2, pad, x, y, HOLE_D / 2))
+        (x1, y1), (x2, y2), r = pad_eixo(p)
+        if (x1, y1) == (x2, y2):
+            s.append('<circle cx="%.2f" cy="%.2f" r="%.2f" fill="%s"/>' % (x, y, r, pad))
+        else:
+            s.append('<line x1="%.2f" y1="%.2f" x2="%.2f" y2="%.2f" stroke="%s" stroke-width="%.2f" stroke-linecap="round"/>' % (x1, y1, x2, y2, pad, 2 * r))
+        s.append('<circle cx="%.2f" cy="%.2f" r="%.2f" fill="white"/>' % (x, y, HOLE_D / 2))
 
 def componentes(s):
     az = '#06c'
@@ -267,7 +377,13 @@ with open('pcb_lista.txt', 'w') as f:
     f.write('  J3   barra 1x4 I2C CardKB:  SDA GND VCC SCL     J4  barra 1x4 I2C PN532: SDA GND VCC SCL\n')
     f.write('  J5   barra 1x3 bateria, embaixo a direita: NTC(amarelo) BAT+(vermelho) BAT-(preto). BAT+ e NTC seguem por fio ate a chave e o R3a.\n')
     f.write('  R1, R2 100k (divisor da bateria -> D0)    R3 10k (pull-up do NTC -> D1)\n')
-    f.write('  Opcional: C1 100-220 uF entre 3V3 e GND perto do XIAO (pads 3V3/GND das barras)\n\n')
+    f.write('  Opcional: C1 100-220 uF entre 3V3 e GND perto do XIAO (pads 3V3/GND das barras)\n')
+    f.write('  Pads reforcados: cada pad cresce o quanto a folga de %.1f mm deixa (redondos de ate 2,5 mm ou ovais de ate\n' % CL)
+    f.write('  2,5 x 4,3 mm). Os da bateria, da chave, dos resistores e dos fios XB+/XB- sao ajustados primeiro.\n')
+    for p in PRIORIDADE:
+        (x1, y1), (x2, y2), r = pad_eixo(p)
+        f.write('    %-6s %.1f x %.1f mm\n' % (p, 2 * r + abs(x2 - x1), 2 * r + abs(y2 - y1)))
+    f.write('  Prenda os fios da bateria e do XIAO com cola quente perto do pad: o fio nao pode puxar o cobre.\n\n')
     f.write('JUMPERS (fio isolado no lado dos componentes)\n')
     for i, (net, a, b, txt) in enumerate(JUMPERS):
         f.write('  JP%d  %-5s %s -> %s : %s\n' % (i + 1, net, a, b, txt))
