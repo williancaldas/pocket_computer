@@ -11,7 +11,7 @@ APP = 'Mirim'
 SYSTEM = ('boot.py', 'main.py', 'term.py', 'ui.py', 'edit.py', 'shell.py',
           'logo.py', 'sdcard.py', 'storage.py', 'icons.py', 'player.py', 'pn532.py', 'nfc.py', 'amiibo.py', 'amiitool.py',
           'web.py', 'microdot.py', 'bateria.py', 'canvas.py', 'tempo.py', 'tarefas.py', 'metricas.py',
-          'relogio.py', 'estudo.py')   # nao aparecem na lista nem podem ser sobrescritos
+          'relogio.py', 'estudo.py', 'gps.py')   # nao aparecem na lista nem podem ser sobrescritos
 
 FLASH, SD = '/', storage.MOUNT
 OCIOSO_MIN = 3        # minutos sem teclas no menu para abrir o app Tempo como protetor de tela (0 = nunca)
@@ -358,7 +358,8 @@ def main():
                                                ('Terminal', I('terminal')), ('Amiibo', I('nfc')),
                                                ('Web', I('web')), ('Tempo', I('tempo')),
                                                ('Tarefas', I('tarefas')), ('Metricas', I('metricas')),
-                                               ('Estudo', I('estudo')), ('Config', I('config'))], sel=sel,
+                                               ('Estudo', I('estudo')), ('GPS', I('gps')),
+                                               ('Config', I('config'))], sel=sel,
                              idle_ms=OCIOSO_MIN * 60_000 if OCIOSO_MIN else None, on_idle=protetor)
             if i is None:
                 continue
@@ -390,6 +391,9 @@ def main():
                 import estudo
                 estudo.run()
             elif i == 9:
+                import gps
+                gps.run()
+            elif i == 10:
                 config()
         except KeyboardInterrupt:      # Ctrl+C perdido (ex.: panico fora de hora) nao derruba o menu
             ui.flush_keys()
