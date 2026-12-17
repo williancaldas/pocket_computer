@@ -391,6 +391,8 @@ def main():
                 import estudo
                 estudo.run()
             elif i == 9:
+                for m in ('gps', 'gps_online', 'mapas', 'bussola'):   # abre sempre a versao gravada mais recente
+                    sys.modules.pop(m, None)
                 import gps
                 gps.run()
             elif i == 10:
