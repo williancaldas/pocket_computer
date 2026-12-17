@@ -324,17 +324,23 @@ def reiniciar():
 
 
 def config():
-    """Configuracoes: Info, Teclas, Cartao SD e Reiniciar num submenu de icones."""
+    """Configuracoes: Info, Metricas da IA, Terminal, Teclas, Cartao SD e Reiniciar num submenu de icones.
+    Devolve 'terminal' quando a pessoa escolhe o Terminal (o menu principal sai para o REPL)."""
     import icons
-    itens = [('Info', 'info', info), ('Teclas', 'teclas', keytest),
-             ('Cartao SD', 'cartao', sdcard_menu), ('Reiniciar', 'reiniciar', reiniciar)]
+    def metricas():
+        import metricas as m
+        m.run()
+    itens = [('Info', 'info', info), ('Metricas', 'metricas', metricas), ('Terminal', 'terminal', None),
+             ('Teclas', 'teclas', keytest), ('Cartao SD', 'cartao', sdcard_menu), ('Reiniciar', 'reiniciar', reiniciar)]
     sel = 0
     while True:
-        i = ui.icon_menu('Configuracoes' + sd_tag(), [(r, icons.ICONES[n]) for r, n, _ in itens],
+        i = ui.icon_menu('Configuracoes' + sd_tag(), [(r, icons.ICONES.get(n) or icons.ICONES['info']) for r, n, _ in itens],
                          sel=sel, foot='Setas movem  Enter abre  Esc volta')
         if i is None:
-            return
+            return None
         sel = i
+        if itens[i][2] is None:
+            return 'terminal'
         itens[i][2]()
 
 
@@ -354,48 +360,44 @@ def main():
             import icons
             def I(n):                                     # icone que faltar vira o generico
                 return icons.ICONES.get(n) or icons.ICONES['info']
-            i = ui.icon_menu(APP + sd_tag(), [('Arquivos', I('arquivos')), ('Novo', I('novo')),
-                                               ('Terminal', I('terminal')), ('Amiibo', I('nfc')),
-                                               ('Web', I('web')), ('Tempo', I('tempo')),
-                                               ('Tarefas', I('tarefas')), ('Metricas', I('metricas')),
-                                               ('Estudo', I('estudo')), ('GPS', I('gps')),
-                                               ('Config', I('config'))], sel=sel,
+            itens = ['Arquivos', 'Novo', 'Amiibo', 'Web', 'Tempo', 'Tarefas', 'Estudo', 'GPS', 'Config']
+            ic = {'Amiibo': 'nfc'}
+            i = ui.icon_menu(APP + sd_tag(), [(n, I(ic.get(n, n.lower()))) for n in itens], sel=sel,
                              idle_ms=OCIOSO_MIN * 60_000 if OCIOSO_MIN else None, on_idle=protetor)
             if i is None:
                 continue
             sel = i
-            if i == 0:
+            nome = itens[i]
+            if nome == 'Arquivos':
                 files()
-            elif i == 1:
+            elif nome == 'Novo':
                 new_program()
-            elif i == 2:
-                T.TERM.clear()
-                print('Terminal Python. menu() volta ao menu.')
-                return
-            elif i == 3:
+            elif nome == 'Amiibo':
                 import amiibo
                 amiibo.run()
-            elif i == 4:
+            elif nome == 'Web':
+                for m in [m for m in sys.modules if m == 'web' or m.startswith('web_')]:
+                    del sys.modules[m]            # abre sempre a versao gravada mais recente (paginas novas sem reiniciar)
                 import web
                 web.run()
-            elif i == 5:
+            elif nome == 'Tempo':
                 import tempo
                 tempo.run()
-            elif i == 6:
+            elif nome == 'Tarefas':
                 import tarefas
                 tarefas.run()
-            elif i == 7:
-                import metricas
-                metricas.run()
-            elif i == 8:
+            elif nome == 'Estudo':
                 import estudo
                 estudo.run()
-            elif i == 9:
+            elif nome == 'GPS':
                 for m in ('gps', 'gps_online', 'mapas', 'bussola'):   # abre sempre a versao gravada mais recente
                     sys.modules.pop(m, None)
                 import gps
                 gps.run()
-            elif i == 10:
-                config()
+            elif nome == 'Config':
+                if config() == 'terminal':                # Terminal fica dentro de Config
+                    T.TERM.clear()
+                    print('Terminal Python. menu() volta ao menu.')
+                    return
         except KeyboardInterrupt:      # Ctrl+C perdido (ex.: panico fora de hora) nao derruba o menu
             ui.flush_keys()
