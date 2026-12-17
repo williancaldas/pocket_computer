@@ -5,33 +5,126 @@
 #     VCC -> 3V3   GND -> GND   SDA -> D5   SCL -> D4  (mesmo barramento do CardKB, PN532 e RTC)
 #   UART: GY-GPS6MU2 (NEO-6M, 9600 baud), que so tem TX/RX nos pinos
 #     VCC -> 3V3   GND -> GND   TX -> D6 (GPIO43), com resistor de 1 kOhm em serie   RX -> nao liga
-# Ao abrir, o app procura 0x42 no I2C; se nao achar, le a UART.
+# Comunicacao (Config do app ou aba GPS do app Web): Automatico procura 0x42 no I2C e, se nao achar, le a UART;
+# I2C ou UART forcam um dos dois. Baud e pinos da UART tambem ficam no /gps.json.
 # A antena ceramica precisa ver o ceu; o primeiro fix leva de 30 s a alguns minutos (LED do modulo pisca).
 #
-# Mapa e rota sao gerados no PC:  python3 descktop/mapa_osm.py  e ficam em /sd/mapas/:
-#   brasilia.map         ruas em metros a partir do centro (binario, ~100 KB)
-#   brasilia_rota.json   rota de bicicleta com as curvas
+# Mapas e rotas ficam em /sd/mapas/ (mapas.py):
+#   <nome>.map           ruas em metros a partir do centro (binario, ~100 KB)
+#   <nome>.gra           grafo das ruas, para calcular rotas no app Web
+#   <rota>_rota.json     rota de bicicleta com as curvas
+# O mapa se baixa pelo proprio Mirim (menu "Baixar mapa", precisa do Wi-Fi), pela aba GPS do app Web
+# ou no PC (python3 descktop/mapa_osm.py). A rota se monta na aba GPS do app Web, clicando no mapa.
+# Os passeios com o GPS de verdade ficam gravados em /sd/gps/passeios/ (CSV + resumo; GPX pelo app Web).
 #
 # Telas: mapa a esquerda (a direcao da bike fica para cima), velocidade, distancia e media embaixo,
 # proxima curva e dados do GPS a direita.
 # Teclas: Esc sai   + - zoom   N norte para cima/rumo para cima   R zera a viagem
-#         Simulacao: Espaco pausa   setas cima/baixo mudam a velocidade (1x a 8x)
+#         D marca um ponto onde voce esta e pede um nome (/sd/gps/pontos.json; aparece no mapa e no app Web)
+#         setas movem o mapa (norte para cima); Enter volta a seguir a bike (sozinho apos 20 s, com GPS)
+#         Simulacao: Espaco pausa   < > (ou , .) mudam a velocidade (1x a 8x)
 
 import math, time, struct, json, framebuf
 from array import array
 import ui, storage, canvas
 import term as T
 
-GPS_RX = 43         # D6 do XIAO: recebe o TX do modulo
-GPS_TX = 42         # pad sem uso atras do XIAO (o RX do modulo fica solto; so declarado para a UART nao pegar o GPIO9)
-GPS_BAUD = 9600
 UART_ID = 1
-GPS_I2C = 0x42      # endereco DDC padrao dos modulos u-blox
 I2C_LOTE = 64       # bytes lidos por transacao I2C (curto, para nao segurar o teclado)
-MAPA = 'brasilia'
-FUSO_H = -3         # hora de Brasilia
+FUSO_H = -3         # hora de Brasilia (se o relogio nao disser outro)
+
+CFG = '/gps.json'
+PADRAO = {
+    'modo': 'auto',       # auto: I2C 0x42 e, sem ele, UART   i2c   uart
+    'i2c_end': 0x42,      # endereco DDC padrao dos modulos u-blox
+    'uart_rx': 43,        # D6 do XIAO: recebe o TX do modulo
+    'uart_tx': 42,        # pad MTMS (GPIO 42) atras do XIAO: o unico livre (D7 = MISO do SD, D0-D3 ocupados)
+    'tx_fio': False,      # True: o pad 42 esta ligado ao RX do modulo (A-GPS e 10 Hz pela UART)
+    'baud': 9600,
+    'mapa': 'brasilia',   # /sd/mapas/<mapa>.map
+    'rota': 'brasilia',   # /sd/mapas/<rota>_rota.json ('' = pedalar livre)
+    'zoom': 2,            # zoom inicial (0 perto .. 7 longe)
+    'norte': False,       # True: norte para cima; False: direcao da bike para cima
+    'gravar': True,       # grava os passeios no cartao
+    'raio_km': 2,         # tamanho do mapa baixado (meio lado do quadrado)
+    'perfil': 'bike',     # rota: bike (ciclovias e ruas calmas) ou curta
+    'agps': True,         # antes de navegar: manda hora/posicao (e AssistNow, com token) ao modulo
+    'chip': 'auto',       # auto: pelas frases ($GP = NEO-6, $GN = M8/M10)  u6: NEO-6M (AID)  m8: M8/M10, BZ-251 (MGA)
+    'agps_token': '',     # token AssistNow Online (portal Thingstream da u-blox); vazio = so hora e posicao
+    'hotspot_ssid': '',   # rede do celular (roteador movel); tentada antes do wifi.json
+    'hotspot_senha': '',
+    'recalcular': True,   # saiu da rota: calcula de novo ate o destino (precisa do .gra)
+    'ult_pos': None,      # [lat, lon] do ultimo fix: ajuda o A-GPS
+    'hz': 1,              # posicoes por segundo (M8/M10 com fio TX ou I2C: 1, 5 ou 10)
+    'bussola': True,      # usa a bussola QMC5883 (0x0D, no I2C do teclado) se existir
+    'bussola_cal': None,  # [ox, oy, sx, sy]: calibracao (Configurar > Calibrar a bussola)
+    'bussola_inv': False, # modulo de cabeca para baixo
+    'bussola_off': 0.0,   # angulo entre a bussola e a bike (aprende sozinho andando)
+    'declinacao': -22.0,  # declinacao magnetica (Brasilia ~ -22 graus)
+    'vento': True,        # busca vento e chuva (Open-Meteo) quando ja esta com internet; vale 3 h
+    'clima': None,        # o ultimo vento/chuva baixado
+}
+HZ = (1, 5, 10)
+CHIPS = (('auto', 'automatico'), ('u6', 'u-blox 6/7 (NEO-6M)'), ('m8', 'u-blox M8/M10 (BZ-251)'))
+
+BAUDS = (4800, 9600, 38400, 57600, 115200)
+PINOS_RX = ((43, 'D6'),)   # o resto ja tem dono: D7 = MISO do SD, D0/D1 bateria, D2/D3 display
+MODOS = (('auto', 'Automatico'), ('i2c', 'I2C'), ('uart', 'UART'))
+
+
+def ler_cfg():
+    c = dict(PADRAO)
+    try:
+        with open(CFG) as f:
+            c.update(json.load(f))
+    except (OSError, ValueError):
+        pass
+    if c['uart_rx'] not in [g for g, _ in PINOS_RX]:     # pinos antigos (D7 = MISO do SD!) voltam ao D6
+        c['uart_rx'] = 43
+    c['uart_tx'] = 42
+    return c
+
+
+def salvar_cfg(c):
+    with open(CFG, 'w') as f:
+        json.dump(c, f)
+
+
+PONTOS_MAX = 300
+
+
+def arq_pontos():
+    return storage.MOUNT + '/gps/pontos.json'
+
+
+def ler_pontos():
+    """Pontos marcados: [{'nome', 'lat', 'lon', 'quando', 'mapa'}]."""
+    try:
+        with open(arq_pontos()) as f:
+            v = json.load(f)
+        return v if isinstance(v, list) else []
+    except (OSError, ValueError):
+        return []
+
+
+def salvar_pontos(v):
+    import os
+    try:
+        os.mkdir(storage.MOUNT + '/gps')
+    except OSError:
+        pass
+    with open(arq_pontos(), 'w') as f:
+        json.dump(v[-PONTOS_MAX:], f)
+
+
+def pino_nome(n):
+    for g, d in PINOS_RX:
+        if g == n:
+            return d
+    return 'GPIO%d' % n
 
 W, H = canvas.W, canvas.H
+NOME_MAPA = ''
 rgb = canvas.rgb
 FUNDO = rgb(9, 17, 19)
 FUNDO_MAPA = rgb(6, 13, 15)
@@ -50,8 +143,8 @@ COR_VIA = (rgb(92, 118, 116), rgb(70, 94, 94), rgb(44, 64, 66), rgb(44, 96, 118)
 ORDEM = {2: 0, 3: 1, 1: 2, 0: 3}         # desenha as ruas pequenas primeiro e as grandes por cima
 
 MX, MY, MW, MH = 7, 29, 194, 134         # area do mapa na tela
-ZOOM = (2.0, 1.2, 0.7, 0.4, 0.22, 0.12, 0.06)   # pixels por metro
-ESCALA = (25, 50, 100, 200, 400, 500, 1000)     # barra de escala em metros para cada zoom
+ZOOM = (2.0, 1.2, 0.7, 0.4, 0.22, 0.12, 0.06, 0.03)   # pixels por metro
+ESCALA = (25, 50, 100, 200, 400, 500, 1000, 2000)     # barra de escala em metros para cada zoom
 VEL_SIM = (1, 2, 4, 8)
 
 c = None             # Canvas da tela inteira
@@ -130,6 +223,13 @@ class Rota:
                 s += math.sqrt((x - self.x[-1]) ** 2 + (y - self.y[-1]) ** 2)
             self.x.append(x); self.y.append(y); self.s.append(s)
         self.total = s
+        self.fim = tuple(dados['pontos'][-1]) if dados['pontos'] else None     # destino, para recalcular
+        alt, ad = dados.get('alt'), dados.get('alt_d')
+        self.alt = None
+        if alt and ad and len(alt) == len(ad) > 1 and ad[-1] > 0:
+            k = s / ad[-1]                                           # distancias do perfil na escala da rota
+            self.alt, self.alt_d = array('f', alt), array('f', [d * k for d in ad])
+        self.cols = None                                             # colunas do perfil na tela (cache)
         self.ruas = dados.get('ruas', [])
         self.curvas = [(self.s[k['i']], k['dir'], k.get('rua', '')) for k in dados.get('curvas', [])]
         self.k = 0                 # segmento onde a bike esta
@@ -164,6 +264,28 @@ class Rota:
         self.k = k
         return self.s[k] + (self.s[k + 1] - self.s[k]) * f, math.sqrt(d)
 
+    def alt_em(self, s):
+        a, d = self.alt, self.alt_d
+        if s <= d[0]:
+            return a[0]
+        for i in range(1, len(d)):
+            if d[i] >= s:
+                f = (s - d[i - 1]) / ((d[i] - d[i - 1]) or 1)
+                return a[i - 1] + (a[i] - a[i - 1]) * f
+        return a[-1]
+
+    def sobe(self, s, janela=500):
+        """Metros de subida nos proximos `janela` metros."""
+        tot, z, passo = 0.0, self.alt_em(s), 25
+        x = s
+        while x < min(self.total, s + janela):
+            x += passo
+            z2 = self.alt_em(x)
+            if z2 > z:
+                tot += z2 - z
+            z = z2
+        return tot
+
     def proxima(self, s):
         """(metros ate a proxima manobra, direcao, rua). No fim: 'chegada'."""
         for sc, dr, rua in self.curvas:
@@ -176,14 +298,14 @@ class Rota:
 
 
 # ---------------- GPS real (NMEA) ----------------
-def _i2c_gps():
-    """Barramento I2C do teclado, se houver um u-blox em 0x42 nele; senao None."""
+def _i2c_gps(end=0x42):
+    """Barramento I2C do teclado, se houver um u-blox em `end` nele; senao None."""
     i2c = T.KB.i2c if getattr(T, 'KB', None) else None
     if i2c is None:
         return None
     T.I2C_LOCK.acquire()
     try:
-        return i2c if GPS_I2C in i2c.scan() else None
+        return i2c if end in i2c.scan() else None
     except OSError:
         return None
     finally:
@@ -191,16 +313,28 @@ def _i2c_gps():
 
 
 class GPS:
-    def __init__(self, proj):
-        self.i2c = _i2c_gps()
+    def __init__(self, proj, cfg=None):
+        cfg = cfg or ler_cfg()
+        modo = cfg.get('modo', 'auto')
+        self.end = int(cfg.get('i2c_end', 0x42))
+        self.i2c = _i2c_gps(self.end) if modo in ('auto', 'i2c') else None
         self.u = None
+        self.tx, self.baud, self.tx_fio = 42, 9600, False
         if self.i2c:
-            self.modo, self.nome, self.desc = 'i2c', 'GPS u-blox', 'I2C 0x42'
+            self.modo, self.nome, self.desc = 'i2c', 'GPS u-blox', 'I2C 0x%02X' % self.end
+        elif modo == 'i2c':
+            raise OSError('nenhum GPS no I2C 0x%02X' % self.end)
         else:
             from machine import UART, Pin
-            self.u = UART(UART_ID, baudrate=GPS_BAUD, tx=Pin(GPS_TX), rx=Pin(GPS_RX), rxbuf=2048)
-            self.modo, self.nome, self.desc = 'uart', 'GY-GPS6MU2', 'UART D6 9600'
+            rx, tx, baud = int(cfg.get('uart_rx', 43)), int(cfg.get('uart_tx', 42)), int(cfg.get('baud', 9600))
+            self.u = UART(UART_ID, baudrate=baud, tx=Pin(tx), rx=Pin(rx), rxbuf=2048, txbuf=1024)
+            self.tx, self.baud = tx, baud
+            self.tx_fio = bool(cfg.get('tx_fio'))
+            self.modo, self.nome = 'uart', 'GPS UART'
+            self.desc = 'UART %s %d' % (pino_nome(rx), baud)
         self.proj = proj
+        self.data = None          # (ano, mes, dia) UTC, da frase RMC
+        self.hms = None           # (h, m, s) UTC
         self.buf = b''
         self.bytes = 0
         self.fix = False
@@ -221,11 +355,11 @@ class GPS:
         T.I2C_LOCK.acquire()
         try:
             for _ in range(8):                       # ate 8 lotes por chamada
-                n = self.i2c.readfrom_mem(GPS_I2C, 0xFD, 2)
+                n = self.i2c.readfrom_mem(self.end, 0xFD, 2)
                 n = (n[0] << 8) | n[1]
                 if n == 0 or n == 0xFFFF:
                     break
-                dados += self.i2c.readfrom_mem(GPS_I2C, 0xFF, min(n, I2C_LOTE))
+                dados += self.i2c.readfrom_mem(self.end, 0xFF, min(n, I2C_LOTE))
                 if n <= I2C_LOTE:
                     break
         except OSError:
@@ -267,6 +401,10 @@ class GPS:
         try:
             if tipo == 'RMC' and len(f) > 8:
                 self.hora = f[1][:2] + ':' + f[1][2:4] if len(f[1]) >= 4 else ''
+                if len(f[1]) >= 6:
+                    self.hms = (int(f[1][:2]), int(f[1][2:4]), int(f[1][4:6]))
+                if len(f) > 9 and len(f[9]) == 6:
+                    self.data = (2000 + int(f[9][4:6]), int(f[9][2:4]), int(f[9][:2]))
                 self.fix = f[2] == 'A'
                 if self.fix:
                     self.lat = _graus(f[3], f[4])
@@ -274,6 +412,8 @@ class GPS:
                     self.vel = float(f[7] or 0) * 1.852
                     if f[8] and self.vel > 3:                # parado, o rumo do GPS e ruido
                         self.rumo = float(f[8])
+                    if self.proj is None:                    # sem mapa: o centro e o primeiro fix
+                        self.proj = Proj(self.lat, self.lon)
                     self.x, self.y = self.proj.xy(self.lat, self.lon)
                     self.novo = True
             elif tipo == 'GGA' and len(f) > 9:
@@ -282,6 +422,40 @@ class GPS:
                 self.alt = float(f[9] or 0)
         except ValueError:
             pass
+
+    def chip(self, cfg, espera_ms=1500):
+        """'u6' (NEO-6: frases $GP...) ou 'm8' (M8/M10: frases $GN...). Le um pouco se ainda nao viu nada."""
+        c = cfg.get('chip', 'auto')
+        if c in ('u6', 'm8'):
+            return c
+        t = time.ticks_ms()
+        while not self.ultimas and time.ticks_diff(time.ticks_ms(), t) < espera_ms:
+            self.atualizar()
+            time.sleep_ms(50)
+        return 'm8' if any(f.startswith('$GN') for f in self.ultimas) else 'u6'
+
+    def enviar(self, msgs):
+        """Manda mensagens UBX ao modulo (A-GPS). Devolve quantas foram; 0 se nao ha fio TX."""
+        n = 0
+        if self.i2c:
+            for m in msgs:
+                i = 0
+                while i < len(m):                         # lotes de 32 bytes; o DDC quer 2 ou mais por escrita
+                    j = i + 32 if len(m) - i - 32 >= 2 else len(m)
+                    T.I2C_LOCK.acquire()
+                    try:
+                        self.i2c.writeto(self.end, m[i:j])
+                    finally:
+                        T.I2C_LOCK.release()
+                    i = j
+                n += 1
+                time.sleep_ms(3)
+        elif self.u and self.tx_fio:
+            for m in msgs:
+                self.u.write(m)
+                n += 1
+                time.sleep_ms(len(m) * 10000 // self.baud + 3)    # o tempo de sair pela serial + folga
+        return n
 
     def fechar(self):
         if self.u:
@@ -302,8 +476,9 @@ def _graus(v, hemis):
 class Simulacao:
     nome = 'PASSEIO TESTE'
 
-    def __init__(self, rota, proj):
+    def __init__(self, rota, proj, nome=''):
         self.rota, self.proj = rota, proj
+        self.rota_nome = nome
         self.s = 0.0
         self.fix = True
         self.vel = 0.0
@@ -337,6 +512,8 @@ class Simulacao:
         self.rumo = (self.rumo + max(-120 * dt, min(120 * dt, d))) % 360
         self.novo = True
         self.lat, self.lon = self.proj.latlon(x, y)
+        if self.rota.alt:
+            self.alt = self.rota.alt_em(self.s)                 # altitude do perfil da rota
 
     def fechar(self):
         pass
@@ -425,12 +602,13 @@ def desenhar_mapa(mapa, rota, trilha, est):
         for gy in range(8, MH, 16):
             fb.pixel(gx + 4, gy, GRADE)
     s = ZOOM[est['zoom']]
-    px, py = est['x'], est['y']
-    giro = 0.0 if est['norte'] else est['rumo']
+    centro = est.get('centro')                                          # "ver a rota": quadro fixo na rota toda
+    px, py = centro or (est['x'], est['y'])
+    giro = 0.0 if est['norte'] or centro else est['rumo']
     a = math.radians(giro)
     k1, k2 = math.cos(a) * s, math.sin(a) * s
     cx = MW // 2
-    cy = MH // 2 if est['norte'] else MH * 2 // 3
+    cy = MH // 2 if est['norte'] or centro else MH * 2 // 3
     r = (MW + MH) / s                                                   # raio visivel em metros (folgado)
     x0, x1, y0, y1 = px - r, px + r, py - r, py + r
 
@@ -469,6 +647,17 @@ def desenhar_mapa(mapa, rota, trilha, est):
         fx, fy = tela(rota.x[-1], rota.y[-1])                           # chegada
         fb.ellipse(fx, fy, 4, 4, LARANJA, True)
         fb.ellipse(fx, fy, 1, 1, FUNDO_MAPA, True)
+    for nome, lat, lon in est.get('pontos', ()):                         # pontos marcados (tecla D)
+        pj = est.get('proj')
+        if pj is None:
+            break
+        qx, qy = tela(*pj.xy(lat, lon))
+        if -10 < qx < MW + 10 and -10 < qy < MH + 10:
+            for d in range(4):
+                fb.hline(qx - d, qy - 3 + d, 2 * d + 1, LARANJA)
+                fb.hline(qx - d, qy + 3 - d, 2 * d + 1, LARANJA)
+            if s >= 0.4 and nome:
+                fb.text(nome[:8], qx + 6, qy - 3, LARANJA)
     if len(trilha) > 3:                                                 # caminho feito de verdade
         ax, ay = tela(trilha[0], trilha[1])
         for i in range(2, len(trilha), 2):
@@ -476,7 +665,10 @@ def desenhar_mapa(mapa, rota, trilha, est):
             fb.line(ax, ay, bx, by, BRANCO if not rota else VERDE_ESC)
             ax, ay = bx, by
     if est['fix']:
-        marcador(fb, cx, cy, est['rumo'] - giro, BRANCO)
+        if centro:
+            marcador(fb, *tela(est['x'], est['y']), est['rumo'] - giro, BRANCO)
+        else:
+            marcador(fb, cx, cy, est['rumo'] - giro, BRANCO)
     # norte e escala
     if not est['norte']:
         a = math.radians(-giro)
@@ -499,6 +691,20 @@ def desenhar_mapa(mapa, rota, trilha, est):
     c.blit(mfb, MX, MY)
 
 
+def perfil_rota(rota, s, x0=8, y0=200, w=150, h=18):
+    """Mini perfil de altitude: verde o que ja foi, cinza o que falta, branco onde a bike esta."""
+    if rota.cols is None:
+        zs = [rota.alt_em(rota.total * i / (w - 1)) for i in range(w)]
+        zmin, zmax = min(zs), max(zs)
+        rng = max(zmax - zmin, 15.0)                             # rota plana nao vira montanha
+        rota.cols = bytes(2 + int((z - zmin) / rng * (h - 3)) for z in zs)
+    agora = int(s / (rota.total or 1) * (w - 1))
+    for i in range(w):
+        hh = rota.cols[i]
+        c.vline(x0 + i, y0 + h - hh, hh, VERDE_ESC if i < agora else CINZA)
+    c.vline(x0 + agora, y0, h, BRANCO)
+
+
 def fmt_dist(m):
     if m >= 1000:
         return '%.1f km' % (m / 1000)
@@ -513,7 +719,7 @@ def desenhar(fonte, mapa, rota, trilha, est):
         dir_ = 'PAUSA' if fonte.pausa else 'SIMULACAO  %dx' % fonte.mult
         corr = LARANJA if fonte.pausa else VERDE
     elif fonte.fix:
-        dir_, corr = 'GPS . %d SAT' % fonte.sats, VERDE
+        dir_, corr = ('REC ' if est.get('rec') else '') + 'GPS . %d SAT' % fonte.sats, VERDE
     else:
         dir_, corr = 'BUSCANDO SAT', LARANJA
     c.text(dir_, W - 6 - len(dir_) * 8, 4, corr)
@@ -521,7 +727,7 @@ def desenhar(fonte, mapa, rota, trilha, est):
 
     # mapa
     espacado('MAPA', 8, 18, TXT)
-    c.text(MAPA.upper()[:10], 118, 18, DIM)
+    c.text((NOME_MAPA or 'sem mapa').upper()[:10], 118, 18, DIM)
     c.rect(MX - 1, MY - 1, MW + 2, MH + 2, LINHA)
     desenhar_mapa(mapa, rota, trilha, est)
     if not fonte.fix:
@@ -537,17 +743,22 @@ def desenhar(fonte, mapa, rota, trilha, est):
     digitos('%.1f' % min(99.9, est['dist'] / 1000) if est['dist'] < 9950 else '%d' % (est['dist'] // 1000),
             78, y + 11, BRANCO)
     digitos('%2d' % min(99, int(est['media'] + 0.5)), 140, y + 11, CINZA)
-    if rota:
+    if rota and rota.alt:                                        # perfil de subidas da rota
+        frac = est.get('s', 0) / (rota.total or 1)
+        perfil_rota(rota, est.get('s', 0))
+        sob = rota.sobe(est.get('s', 0))
+        c.text('+%dm' % sob, 164, 206, LARANJA if sob >= 20 else DIM)
+    elif rota:
         frac = est.get('s', 0) / (rota.total or 1)
         barra(8, 208, 150, frac, VERDE)
         c.text('%d%%' % int(frac * 100), 166, 206, DIM)
     else:
-        c.text('sem rota', 8, 206, DIM)
+        c.text(('para ' + est['destino'])[:18] if est.get('destino') else 'sem rota', 8, 206, DIM)
 
     # painel da direita
     px = 212
     c.text(fonte.nome, px, 18, VERDE)
-    c.text(fonte.desc if not isinstance(fonte, Simulacao) else 'Brasilia . DF', px, 27, DIM)
+    c.text((fonte.desc if not isinstance(fonte, Simulacao) else 'rota ' + fonte.rota_nome)[:13], px, 27, DIM)
     c.text('PROXIMA', px, 42, TXT)
     c.text('CURVA', px + 64, 42, DIM)
     if rota and fonte.fix:
@@ -565,6 +776,10 @@ def desenhar(fonte, mapa, rota, trilha, est):
             c.text('km' if falta >= 1000 else 'm', fim + 2, 70, DIM)
             c.text('> ' + dr.upper()[:11], px, 88, cor)
             c.text((rua_c or ' ')[:12], px, 98, DIM)
+    elif est.get('destino'):
+        c.text('DESTINO', px, 56, LARANJA)
+        c.text(est['destino'][:13], px, 68, TXT)
+        c.text('calculando...' if fonte.fix else 'esperando GPS', px, 82, DIM)
     else:
         c.text('sem rota' if fonte.fix else '--', px, 60, DIM)
 
@@ -573,17 +788,25 @@ def desenhar(fonte, mapa, rota, trilha, est):
     pontos = ('N', 'NE', 'L', 'SE', 'S', 'SO', 'O', 'NO')
     c.text('%s %03d' % (pontos[int((fonte.rumo + 22.5) // 45) % 8], int(fonte.rumo)), px + 48, y, VERDE)
     y += 14
-    c.text('SINAL', px, y, TXT)
-    q = 0.0 if not fonte.fix else max(0.05, min(1.0, (5 - fonte.hdop) / 4))
-    c.text('%.2f' % q, px + 70, y + 10, LARANJA if q < 0.5 else VERDE)
-    barra(px, y + 11, 64, q, LARANJA if q < 0.5 else VERDE)
+    cl = est.get('clima')
+    if cl:                                                       # vento em relacao a bike
+        lado, v = est['vrel'](cl, est['rumo'])
+        c.text('VENTO', px, y, TXT)
+        c.text('km/h', W - 6 - 32, y, DIM)
+        cor = LARANJA if lado == 'contra' and v >= 8 else VERDE if lado == 'favor' else TXT
+        c.text('%s %d' % ({'contra': 'contra', 'favor': 'a favor', 'lado': 'de lado'}[lado], v), px, y + 11, cor)
+    else:
+        c.text('SINAL', px, y, TXT)
+        q = 0.0 if not fonte.fix else max(0.05, min(1.0, (5 - fonte.hdop) / 4))
+        c.text('%.2f' % q, px + 70, y + 10, LARANJA if q < 0.5 else VERDE)
+        barra(px, y + 11, 64, q, LARANJA if q < 0.5 else VERDE)
     y += 24
     t = est['tempo'] // 1000
     linhas = (('TEMPO', '%d:%02d:%02d' % (t // 3600, t // 60 % 60, t % 60)),
               ('MAX KM/H', '%.1f' % est['max']),
               ('ALT', '%dm' % fonte.alt),
               ('SAT', '%d' % fonte.sats),
-              ('HDOP', '%.1f' % fonte.hdop))
+              ('CHUVA', '%dmin' % cl['chuva_min']) if cl and cl.get('chuva_min') is not None else ('HDOP', '%.1f' % fonte.hdop))
     for rot, val in linhas:
         c.text(rot, px, y, DIM)
         c.text(val, W - 6 - len(val) * 8, y, TXT)
@@ -593,8 +816,18 @@ def desenhar(fonte, mapa, rota, trilha, est):
     c.text('%s' % ('%d%%' % bat if bat is not None else '--'), W - 6 - 32, y + 4, LARANJA)
 
     # rodape
+    av = est.get('aviso')
+    if av and time.ticks_diff(av[1], time.ticks_ms()) > 0:
+        c.rect(MX + 6, MY + 4, MW - 12, 13, FUNDO, True)
+        c.rect(MX + 6, MY + 4, MW - 12, 13, LARANJA)
+        c.text(av[0][:(MW - 20) // 8], MX + 10, MY + 7, LARANJA)
     c.hline(4, 224, W - 8, LINHA)
-    rod = 'ESC sai  +/- zoom  N mapa' + ('  ESP pausa' if isinstance(fonte, Simulacao) else '')
+    if est.get('centro'):
+        rod = 'setas movem +/- zoom Enter volta'
+    elif isinstance(fonte, Simulacao):
+        rod = 'ESC +/- setas D  ESP pausa <>vel'
+    else:
+        rod = 'ESC +/- setas N mapa  D ponto'
     c.text(rod, 6, 229, DIM)
     tm = time.localtime()
     c.text('%02d:%02d' % (tm[3], tm[4]), W - 46, 229, DIM)
@@ -603,39 +836,196 @@ def desenhar(fonte, mapa, rota, trilha, est):
 
 # ---------------- arquivos ----------------
 def pasta():
+    """Pasta dos mapas: /sd/mapas com o cartao, senao /mapas na flash."""
+    import os
     for p in ((storage.MOUNT + '/mapas') if storage.mounted() else None, '/mapas'):
         if p:
             try:
-                import os
-                os.stat(p + '/' + MAPA + '.map')
+                os.stat(p)
                 return p
             except OSError:
                 pass
-    return None
+    return (storage.MOUNT + '/mapas') if storage.mounted() else None
 
 
-def carregar():
+ERRO_ROTA = ''
+
+
+def carregar(cfg):
+    """(mapa, rota) da configuracao; qualquer um pode ser None. Se a rota nao abrir, o motivo fica em ERRO_ROTA."""
+    global ERRO_ROTA
+    ERRO_ROTA = ''
     p = pasta()
-    if not p:
+    if not p or not cfg.get('mapa'):
         return None, None
-    mapa = Mapa(p + '/' + MAPA + '.map')
-    rota = None
     try:
-        with open(p + '/' + MAPA + '_rota.json') as f:
-            rota = Rota(json.load(f), mapa.proj)
-    except (OSError, ValueError, KeyError):
-        pass
+        mapa = Mapa(p + '/' + cfg['mapa'] + '.map')
+    except OSError:
+        return None, None
+    rota = None
+    if cfg.get('rota'):
+        try:
+            with open(p + '/' + cfg['rota'] + '_rota.json') as f:
+                dados = json.load(f)
+            rota = Rota(dados, mapa.proj)
+            if len(rota.x) < 2:
+                rota, ERRO_ROTA = None, 'a rota nao tem pontos'
+        except OSError:
+            ERRO_ROTA = 'arquivo %s_rota.json nao encontrado' % cfg['rota']
+        except (ValueError, KeyError, IndexError, TypeError) as e:
+            ERRO_ROTA = 'arquivo da rota com erro: %s' % e
     return mapa, rota
 
 
+# ---------------- passeios gravados ----------------
+class Gravador:
+    """Grava o passeio em /sd/gps/passeios/AAAAMMDD_HHMMSS.csv (um ponto a cada 3 s andando)
+    e, ao sair, o resumo em .json. O app Web mostra no mapa e exporta em GPX."""
+    PASTA = '/gps/passeios'
+
+    def __init__(self):
+        self.nome = None
+        self.t = 0
+        self.ult = None
+        self.n = 0
+        self.ok = storage.mounted()
+        self.erro = ''
+        self.inicio = ''
+
+    def _local(self, fonte):
+        """(ano, mes, dia, h, m, s) na hora local: do relogio, se confiavel, senao do GPS."""
+        try:
+            import relogio
+            if relogio.confiavel():
+                return time.localtime()[:6]
+            fuso = relogio.fuso()
+        except Exception:
+            fuso = FUSO_H
+        if fonte.data and fonte.hms:
+            a, m, d = fonte.data
+            h, mi, s = fonte.hms
+            dia = _dias(a, m, d)
+            seg = h * 3600 + mi * 60 + s + int(fuso * 3600)
+            dia += seg // 86400
+            seg %= 86400
+            a, m, d = _civil(dia)
+            return a, m, d, seg // 3600, seg // 60 % 60, seg % 60
+        return time.localtime()[:6]
+
+    def ponto(self, fonte, est):
+        if not self.ok or not fonte.fix or fonte.lat is None:
+            return
+        t = time.ticks_ms()
+        if self.ult is not None and time.ticks_diff(t, self.t) < 3000:
+            return
+        if self.ult is not None and fonte.vel < 2 and time.ticks_diff(t, self.t) < 30000:
+            return                                         # parado: um ponto a cada 30 s
+        self.t = t
+        lt = self._local(fonte)
+        try:
+            if self.nome is None:
+                import os
+                base = storage.MOUNT + '/gps'
+                for d in (base, base + '/passeios'):
+                    try:
+                        os.mkdir(d)
+                    except OSError:
+                        pass
+                self.nome = storage.MOUNT + self.PASTA + '/%04d%02d%02d_%02d%02d%02d' % lt
+                self.inicio = '%04d-%02d-%02d %02d:%02d:%02d' % lt
+                with open(self.nome + '.csv', 'w') as f:
+                    f.write('hora,lat,lon,kmh,alt\n')
+            with open(self.nome + '.csv', 'a') as f:
+                f.write('%02d:%02d:%02d,%.6f,%.6f,%.1f,%d\n' % (lt[3], lt[4], lt[5], fonte.lat, fonte.lon,
+                                                               fonte.vel, int(fonte.alt)))
+            self.ult = (fonte.lat, fonte.lon)
+            self.n += 1
+            est['rec'] = True
+        except OSError as e:
+            self.ok = False
+            self.erro = str(e)
+            est['rec'] = False
+
+    def fechar(self, est, cfg):
+        if not self.nome or self.n < 2:
+            if self.nome:
+                try:
+                    import os
+                    os.remove(self.nome + '.csv')
+                except OSError:
+                    pass
+            return None
+        r = {'inicio': self.inicio, 'pontos': self.n, 'metros': int(est['dist']),
+             'tempo_s': est['tempo'] // 1000, 'mov_s': est['mov'] // 1000,
+             'media': round(est['media'], 1), 'max': round(est['max'], 1),
+             'mapa': cfg.get('mapa', ''), 'rota': cfg.get('rota', '')}
+        try:
+            with open(self.nome + '.json', 'w') as f:
+                json.dump(r, f)
+        except OSError:
+            pass
+        return self.nome
+
+
+def _dias(a, m, d):
+    """Dias desde 1970-01-01 (algoritmo days_from_civil)."""
+    a -= m <= 2
+    era = (a if a >= 0 else a - 399) // 400
+    ae = a - era * 400
+    dd = (153 * (m + (-3 if m > 2 else 9)) + 2) // 5 + d - 1
+    de = ae * 365 + ae // 4 - ae // 100 + dd
+    return era * 146097 + de - 719468
+
+
+def _civil(z):
+    z += 719468
+    era = (z if z >= 0 else z - 146096) // 146097
+    de = z - era * 146097
+    ae = (de - de // 1460 + de // 36524 - de // 146096) // 365
+    a = ae + era * 400
+    dd = de - (365 * ae + ae // 4 - ae // 100)
+    mp = (5 * dd + 2) // 153
+    d = dd - (153 * mp + 2) // 5 + 1
+    m = mp + (3 if mp < 10 else -9)
+    return a + (m <= 2), m, d
+
+
 # ---------------- laco principal ----------------
-def navegar(fonte, mapa, rota):
+def navegar(fonte, mapa, rota, cfg=None, gravar=False, destino=None):
+    """destino: (nome, lat, lon) para ir sem rota pronta: a rota sai do .gra no primeiro fix.
+    Com GPS de verdade e o .gra do mapa, sair da rota faz calcular de novo ate o fim dela."""
     global c, mfb
+    cfg = cfg or ler_cfg()
+    real = not isinstance(fonte, Simulacao)
+    alvo = None
+    if destino:
+        alvo = (destino[1], destino[2])
+    elif rota and real and cfg.get('recalcular', True):
+        alvo = rota.fim
+    grafo = [None]                                   # carregado so quando precisar
+    t_calc = None
+    import gps_online as O
+    clima = O.clima_valido(cfg)
+    bus = None
+    if real:
+        try:
+            import bussola
+            bus = bussola.abrir(cfg)
+        except ImportError:
+            pass
     c = canvas.Canvas()
     mfb = framebuf.FrameBuffer(bytearray(MW * MH * 2), MW, MH, framebuf.RGB565)
-    est = {'x': fonte.x, 'y': fonte.y, 'rumo': fonte.rumo, 'zoom': 2, 'norte': False, 'fix': fonte.fix,
-           'dist': 0.0, 'media': 0.0, 'max': 0.0, 'tempo': 0, 'mov': 0, 's': 0.0, 'fora': 0, 'rua': ''}
+    est = {'x': fonte.x, 'y': fonte.y, 'rumo': fonte.rumo, 'zoom': max(0, min(len(ZOOM) - 1, int(cfg.get('zoom', 2)))),
+           'norte': bool(cfg.get('norte')), 'fix': fonte.fix,
+           'dist': 0.0, 'media': 0.0, 'max': 0.0, 'tempo': 0, 'mov': 0, 's': 0.0, 'fora': 0, 'rua': '', 'rec': False,
+           'centro': cfg.get('_centro'), 'fora_t': 0, 'destino': destino[0] if destino else '',
+           'clima': clima, 'vrel': O.vento_relativo}
+    if clima and clima.get('chuva_min') is not None:
+        est['aviso'] = ('chuva em ~%d min' % clima['chuva_min'], time.ticks_add(time.ticks_ms(), 6000))
     trilha = array('f')
+    est['pontos'] = [(p.get('nome', ''), p['lat'], p['lon']) for p in ler_pontos() if 'lat' in p]
+    est['proj'] = mapa.proj if mapa else getattr(fonte, 'proj', None)
+    grav = Gravador() if gravar else None
     ant = None
     t0 = time.ticks_ms()
     t_rua = 0
@@ -653,21 +1043,45 @@ def navegar(fonte, mapa, rota):
             elif k in ('r', 'R'):
                 est.update(dist=0.0, media=0.0, max=0.0, tempo=0, mov=0)
                 trilha = array('f')
+            elif k in ('d', 'D'):
+                marcar(fonte, est, cfg)
+                t0 = time.ticks_ms()                  # o tempo no campo de texto nao vira um salto da simulacao
+            elif k in ('up', 'down', 'left', 'right'):        # passear pelo mapa
+                passo = (MW / 4) / ZOOM[est['zoom']]          # um quarto da tela, em metros
+                cx, cy = est['centro'] or (est['x'], est['y'])
+                dx, dy = {'up': (0, 1), 'down': (0, -1), 'left': (-1, 0), 'right': (1, 0)}[k]
+                est['centro'] = (cx + dx * passo, cy + dy * passo)
+                est['t_pan'] = time.ticks_ms()
+            elif k == 'enter':
+                est['centro'] = None                          # volta a seguir a bike
             elif isinstance(fonte, Simulacao):
                 if k == ' ':
                     fonte.pausa = not fonte.pausa
-                elif k in ('up', 'right'):
+                    est['centro'] = None              # andou: o mapa volta a seguir a bike
+                elif k in ('>', '.'):
                     fonte.mult = VEL_SIM[min(len(VEL_SIM) - 1, VEL_SIM.index(fonte.mult) + 1)]
-                elif k in ('down', 'left'):
+                elif k in ('<', ','):
                     fonte.mult = VEL_SIM[max(0, VEL_SIM.index(fonte.mult) - 1)]
+            if real and est['centro'] and est.get('t_pan') is not None and \
+                    time.ticks_diff(time.ticks_ms(), est['t_pan']) > 20000:
+                est['centro'] = None                          # andando: depois de 20 s o mapa volta para a bike
+                est['t_pan'] = None
 
             t = time.ticks_ms()
             dt = time.ticks_diff(t, t0)
             t0 = t
             fonte.atualizar(dt)
+            if est['proj'] is None:
+                est['proj'] = getattr(fonte, 'proj', None)      # sem mapa: nasce no primeiro fix
             est['fix'] = fonte.fix
             if fonte.fix:
                 est['x'], est['y'], est['rumo'] = fonte.x, fonte.y, fonte.rumo
+            if bus:                                                  # bussola: rumo parado / devagar
+                rb = bus.ler()
+                if fonte.fix and fonte.novo and fonte.vel > 12:
+                    bus.aprender(fonte.rumo)
+                if rb is not None and (not fonte.fix or fonte.vel < 6):
+                    est['rumo'] = rb
             if fonte.fix and fonte.novo:
                 fonte.novo = False
                 if ant is not None:
@@ -679,6 +1093,8 @@ def navegar(fonte, mapa, rota):
                 if not rota or est.get('fora', 0) > 40 or not isinstance(fonte, Simulacao):
                     if len(trilha) < 4000:
                         trilha.append(fonte.x); trilha.append(fonte.y)
+                if grav:
+                    grav.ponto(fonte, est)
             mult = getattr(fonte, 'mult', 1)
             if fonte.fix and not getattr(fonte, 'pausa', False):
                 est['tempo'] += dt * mult
@@ -692,6 +1108,18 @@ def navegar(fonte, mapa, rota):
                 else:
                     s, fora = rota.localizar(fonte.x, fonte.y)
                     est['s'], est['fora'] = s, int(fora)
+            if alvo and mapa and real and fonte.fix:                 # rota ate o destino / recalculo
+                longe = rota is None or est['fora'] > 40
+                est['fora_t'] = est['fora_t'] + dt if longe else 0
+                pronto = t_calc is None or time.ticks_diff(t, t_calc) > 15000
+                if longe and pronto and (rota is None or est['fora_t'] > 6000):
+                    t_calc = t
+                    nova, msg = calcular(grafo, fonte, alvo, mapa, cfg)
+                    if nova:
+                        rota = nova
+                        est['fora'], est['fora_t'], est['s'] = 0, 0, 0.0
+                    est['aviso'] = (msg, time.ticks_add(time.ticks_ms(), 3500))
+                    t0 = time.ticks_ms()
             if time.ticks_diff(t, t_rua) > 1500 and fonte.fix:      # nome da rua, 1 vez a cada 1,5 s
                 t_rua = t
                 est['rua'] = (rota.rua() if rota and est['fora'] < 30 else '') or \
@@ -703,15 +1131,81 @@ def navegar(fonte, mapa, rota):
         fonte.fechar()
         c = None
         mfb = None
+        grafo[0] = None
+        if real and ((fonte.fix and fonte.lat is not None) or (bus and bus.aprendeu > 30)):
+            cfg2 = ler_cfg()
+            if fonte.fix and fonte.lat is not None:                  # o A-GPS da proxima vez parte daqui
+                cfg2['ult_pos'] = [round(fonte.lat, 5), round(fonte.lon, 5)]
+            if bus and bus.aprendeu > 30:                            # angulo da bussola aprendido andando
+                cfg2['bussola_off'] = round(bus.off, 1)
+            try:
+                salvar_cfg(cfg2)
+            except OSError:
+                pass
         ui.flush_keys()
+        if grav:
+            nome = grav.fechar(est, cfg)
+            if nome:
+                ui.message('GPS', ['Passeio gravado:', nome[len(storage.MOUNT):] + '.csv', '',
+                                   '%.2f km em %d min' % (est['dist'] / 1000, est['tempo'] // 60000),
+                                   'media %.1f km/h  max %.1f' % (est['media'], est['max']), '',
+                                   'Veja no app Web, aba GPS.'])
+            elif grav.erro:
+                ui.message('GPS', ['Nao gravou o passeio:', grav.erro[:30]])
 
 
-def diagnostico(proj):
+def calcular(grafo, fonte, alvo, mapa, cfg):
+    """Rota da posicao atual ate `alvo` (lat, lon). Devolve (Rota ou None, texto do aviso)."""
+    import mapas as M
+    import gc
+    try:
+        if grafo[0] is None:
+            gc.collect()
+            grafo[0] = M.Grafo(pasta() + '/' + NOME_MAPA + '.gra')
+        d = grafo[0].rota([(fonte.lat, fonte.lon), alvo], cfg.get('perfil', 'bike'), NOME_MAPA)
+        return Rota(d, mapa.proj), 'rota nova: %.1f km' % (d['metros'] / 1000)
+    except OSError:
+        return None, 'mapa sem .gra: baixe de novo'
+    except ValueError as e:
+        return None, str(e)[:30]
+    except MemoryError:
+        grafo[0] = None
+        return None, 'sem memoria para a rota'
+
+
+def marcar(fonte, est, cfg):
+    """Tecla D: guarda a posicao atual com um nome em /sd/gps/pontos.json."""
+    if not fonte.fix or fonte.lat is None:
+        est['aviso'] = ('sem fix: nada marcado', time.ticks_add(time.ticks_ms(), 2500))
+        return
+    if not storage.mounted():
+        est['aviso'] = ('sem cartao SD', time.ticks_add(time.ticks_ms(), 2500))
+        return
+    lat, lon = fonte.lat, fonte.lon                   # a posicao do aperto, nao a de depois do nome
+    pts = ler_pontos()
+    nome = ui.prompt('Marcar ponto %.5f, %.5f' % (lat, lon), 'Nome (Enter vazio = ponto %d):' % (len(pts) + 1), '')
+    ui.flush_keys()
+    if nome is None:
+        est['aviso'] = ('ponto cancelado', time.ticks_add(time.ticks_ms(), 1500))
+        return
+    nome = (ui.sem_acento(nome).strip() or 'ponto %d' % (len(pts) + 1))[:24]
+    try:
+        t = time.localtime()
+        pts.append({'nome': nome, 'lat': round(lat, 6), 'lon': round(lon, 6),
+                    'quando': '%04d-%02d-%02d %02d:%02d' % t[:5], 'mapa': cfg.get('mapa', '')})
+        salvar_pontos(pts)
+        est['pontos'].append((nome, lat, lon))
+        est['aviso'] = ('salvo: ' + nome, time.ticks_add(time.ticks_ms(), 2500))
+    except OSError as e:
+        est['aviso'] = ('nao salvou: ' + str(e)[:14], time.ticks_add(time.ticks_ms(), 3000))
+
+
+def diagnostico(proj, cfg=None):
     """Mostra as frases NMEA que chegam: serve para conferir a ligacao do modulo."""
     try:
-        g = GPS(proj)
+        g = GPS(proj, cfg)
     except Exception as e:
-        ui.message('GPS', ['Nao abri a UART:', str(e)])
+        ui.message('GPS', ['Nao abri o GPS:', str(e)[:36], '', 'Confira a comunicacao em', 'Configurar o modulo GPS.'])
         return
     ui.screen('GPS: diagnostico', 'Esc volta', right=g.desc)
     try:
@@ -728,45 +1222,513 @@ def diagnostico(proj):
                 s = g.ultimas[i] if i < len(g.ultimas) else ''
                 ui.text(0, 3 + i * 2, ui.pad(s, ui.COLS), ui.DIM if i < len(g.ultimas) - 1 else ui.FG)
             if not g.bytes:
-                ui.text(0, 24, ui.pad('nada chegando: confira ' + ('SDA/SCL' if g.i2c else 'TX -> D6'), ui.COLS))
+                ui.text(0, 24, ui.pad('nada chegando: confira ' + ('SDA/SCL' if g.i2c else 'TX -> ' + g.desc.split()[1]),
+                                      ui.COLS))
             time.sleep_ms(300)
     finally:
         g.fechar()
 
 
-def run():
-    ui.screen('GPS', 'aguarde')
-    ui.text(0, 1, 'Carregando mapa de ' + MAPA + '...')
+# ---------------- preparo do modulo ----------------
+def taxa(g, cfg):
+    """Posicoes por segundo (cfg['hz']). Devolve o texto do que fez ou ''."""
+    hz = int(cfg.get('hz', 1))
+    if hz <= 1 and not cfg.get('_hz_mudou'):
+        return ''
+    if g.u and not g.tx_fio:
+        return ''
+    if g.u and g.baud < 38400 and hz > 1:
+        return '%d Hz precisa de 38400 baud' % hz
+    import gps_online as O
+    if g.chip(cfg) == 'u6':
+        hz = min(hz, 5)                                    # o NEO-6 vai ate 5 Hz
+    ms = 1000 // max(1, hz)
+    if g.chip(cfg) == 'u6':
+        m = O._ubx(0x06, 0x08, struct.pack('<HHH', ms, 1, 1))                         # UBX-CFG-RATE
+    else:
+        m = O._ubx(0x06, 0x8A, struct.pack('<BBxxIH', 0, 1, 0x30210001, ms))           # CFG-VALSET RATE-MEAS (RAM)
+    return '%d Hz' % hz if g.enviar([m]) else ''
+
+
+def preparar(g, cfg, mapa):
+    """Antes de navegar com o GPS: A-GPS (se ligado) e a taxa de posicoes. Esc pula."""
+    import gps_online as O
+    quer_vento = cfg.get('vento', True) and not O.clima_valido(cfg)
+    if not cfg.get('agps', True) and int(cfg.get('hz', 1)) <= 1 and not quer_vento:
+        return
+    ui.screen('GPS: preparando o modulo', 'Esc pula')
+    lin = [1]
+
+    def aviso(s):
+        ui.text(0, lin[0], ui.pad(s[:ui.COLS], ui.COLS), ui.DIM)
+        lin[0] = min(lin[0] + 1, 20)
+
+    g.atualizar()
+    if cfg.get('agps', True) and not g.fix:
+        try:
+            aviso('A-GPS: ' + O.agps(g, cfg, mapa.proj if mapa else None, aviso))
+        except Exception as e:
+            aviso('A-GPS falhou: ' + str(e)[:24])
+    if cfg.get('vento', True) and not O.clima_valido(cfg):
+        pos = cfg.get('ult_pos') or ((mapa.proj.lat0, mapa.proj.lon0) if mapa else None)
+        try:
+            O.atualizar_clima(cfg, pos, aviso)
+        except Exception as e:
+            aviso('vento: ' + str(e)[:28])
+    cl = O.clima_valido(cfg)
+    if cl:
+        aviso('vento %d km/h (rajada %d)' % (cl['v'], cl['raj']) +
+              ('  chuva em %d min' % cl['chuva_min'] if cl.get('chuva_min') is not None else ''))
+    t = taxa(g, cfg)
+    if t:
+        aviso('taxa: ' + t)
+    time.sleep_ms(600)
+    ui.flush_keys()
+
+
+def detectar_baud(cfg):
+    """Le a UART em cada baud ate achar frases NMEA validas; salva o que achou."""
+    ui.screen('GPS: detectar o baud', 'Esc cancela')
+    for i, b in enumerate(BAUDS):
+        c2 = dict(cfg)
+        c2.update(modo='uart', baud=b)
+        ui.text(0, 1 + i, ui.pad('%6d ...' % b, ui.COLS))
+        try:
+            g = GPS(None, c2)
+        except Exception as e:
+            ui.message('GPS', ['Nao abri a UART:', str(e)[:36]])
+            return
+        try:
+            t = time.ticks_ms()
+            while time.ticks_diff(time.ticks_ms(), t) < 1800:
+                g.atualizar()
+                time.sleep_ms(40)
+                if ui.key_available() and ui.getkey() == 'esc':
+                    return
+        finally:
+            g.fechar()
+        ok = len(g.ultimas)
+        ui.text(0, 1 + i, ui.pad('%6d  %s' % (b, ('%d frases validas' % ok) if ok else
+                                               ('%d bytes, nada valido' % g.bytes) if g.bytes else 'nada'), ui.COLS))
+        if ok >= 2:
+            cfg['baud'] = b
+            if cfg['modo'] == 'i2c':
+                cfg['modo'] = 'auto'
+            salvar_cfg(cfg)
+            ui.message('GPS', ['Modulo na UART a %d baud.' % b, '', 'Configuracao salva.'])
+            return
+    ui.message('GPS', ['Nada valido em nenhum baud.', '', 'Confira: TX do modulo no D6,', 'GND comum e 5V no VCC.'])
+
+
+def testar_agps(cfg):
+    """Faz o A-GPS e conta quanto tempo o modulo leva para o fix."""
     try:
-        mapa, rota = carregar()
+        g = GPS(None, cfg)
     except Exception as e:
-        ui.message('GPS', ['Erro lendo o mapa:', str(e)])
+        ui.message('GPS', ['Nao abri o GPS:', str(e)[:36]])
         return
+    import gps_online as O
+    ui.screen('Testar o A-GPS', 'Esc volta', right=g.desc)
+    lin = [1]
+
+    def aviso(s):
+        ui.text(0, lin[0], ui.pad(s[:ui.COLS], ui.COLS), ui.DIM)
+        lin[0] = min(lin[0] + 1, 14)
+
+    try:
+        g.atualizar()
+        if g.fix:
+            aviso('o modulo ja tem fix: desligue-o por')
+            aviso('uns minutos para o teste valer.')
+        try:
+            aviso('resultado: ' + O.agps(g, cfg, None, aviso))
+        except Exception as e:
+            aviso('falhou: ' + str(e)[:28])
+        t0 = time.ticks_ms()
+        while True:
+            if ui.key_available() and ui.getkey() == 'esc':
+                return
+            g.atualizar()
+            seg = time.ticks_diff(time.ticks_ms(), t0) // 1000
+            if g.fix:
+                ui.text(0, 16, ui.pad('FIX em %d s  (%d satelites)' % (seg, g.sats), ui.COLS), ui.FG)
+            else:
+                ui.text(0, 16, ui.pad('esperando o fix: %d s  sat %d' % (seg, g.sats), ui.COLS))
+            time.sleep_ms(200)
+    finally:
+        g.fechar()
+
+
+# ---------------- menus ----------------
+def ir_para(cfg, mapa):
+    """Busca um destino e navega ate ele: a rota sai de onde a bike estiver, no primeiro fix."""
     if not mapa:
-        ui.message('GPS', ['Nao achei /sd/mapas/' + MAPA + '.map', '',
-                           'No computador, rode:', 'python3 descktop/mapa_osm.py', '',
-                           'e copie a pasta mapas/ para', 'o cartao SD.'])
+        ui.message('Ir para...', ['Precisa de um mapa carregado.', '', 'Use "Baixar mapa" ou "Mapa e rota".'])
         return
+    import gps_online as O
+    perto = tuple(cfg['ult_pos']) if cfg.get('ult_pos') else None
+    d = O.buscar(cfg, pasta(), mapa, perto)
+    salvar_cfg(cfg)                                    # guarda a ultima busca
+    if not d:
+        return
+    x, y = mapa.proj.xy(d[1], d[2])
+    if max(abs(x), abs(y)) > 1000 * (cfg.get('raio_km') or 2) + 4500:
+        ui.message('Ir para...', [d[0][:36], 'fica fora do mapa ' + cfg['mapa'] + '.', '',
+                                  'Baixe um mapa dessa regiao.'])
+        return
+    k = ui.menu('Ir para ' + d[0][:28], ['Navegar ate la (GPS)', 'Marcar como ponto', 'Voltar'], spacing=2,
+                header='%.5f, %.5f' % (d[1], d[2]))
+    if k == 1:
+        pts = ler_pontos()
+        pts.append({'nome': d[0][:24], 'lat': round(d[1], 6), 'lon': round(d[2], 6), 'mapa': cfg.get('mapa', '')})
+        try:
+            salvar_pontos(pts)
+            ui.message('Ir para...', ['Ponto salvo: ' + d[0][:24]])
+        except OSError as e:
+            ui.message('Ir para...', ['Nao salvou:', str(e)[:36]])
+        return
+    if k != 0:
+        return
+    g = GPS(mapa.proj, cfg)
+    preparar(g, cfg, mapa)
+    navegar(g, mapa, None, cfg, gravar=cfg.get('gravar'), destino=d)
+
+
+def escolher(cfg):
+    """Escolhe o mapa e a rota (ou pedalar livre). Devolve True se mudou."""
+    import mapas as M
+    p = pasta()
+    mps, rts = M.lista(p) if p else ([], [])
+    if not mps:
+        ui.message('GPS', ['Nenhum mapa em /sd/mapas.', '', 'Use "Baixar mapa" ou a aba GPS', 'do app Web.'])
+        return False
+    nomes = [m['nome'] for m in mps]
+    sel = nomes.index(cfg['mapa']) if cfg.get('mapa') in nomes else 0
+    i = ui.menu('Escolha o mapa', ['%s  (%d vias)' % (m['nome'], m.get('vias', 0)) if m.get('vias') else m['nome']
+                                   for m in mps], sel=sel)
+    if i is None:
+        return False
+    mapa = nomes[i]
+    minhas = [r for r in rts if r['mapa'] == mapa]
+    itens = ['Pedalar livre (sem rota)'] + ['%s  %.1f km' % (r['nome'], r['metros'] / 1000) for r in minhas]
+    sel = 0
+    for j, r in enumerate(minhas):
+        if r['nome'] == cfg.get('rota'):
+            sel = j + 1
+    j = ui.menu('Rota em ' + mapa, itens, sel=sel,
+                header='Rotas novas: aba GPS do app Web' if not minhas else None)
+    if j is None:
+        return False
+    cfg['mapa'] = mapa
+    cfg['rota'] = minhas[j - 1]['nome'] if j else ''
+    salvar_cfg(cfg)
+    return 'rota' if j else True
+
+
+def ver_rota(rota, mapa, cfg):
+    """Mostra a rota inteira no mapa, parada no inicio (Espaco anda, +/- zoom, Esc volta)."""
+    rota.k = 0
+    sim = Simulacao(rota, mapa.proj, cfg.get('rota', ''))
+    sim.pausa = True
+    x0, x1, y0, y1 = min(rota.x), max(rota.x), min(rota.y), max(rota.y)
+    z = len(ZOOM) - 1
+    for i, sz in enumerate(ZOOM):                     # o zoom mais perto em que a rota inteira cabe
+        if (x1 - x0) * sz <= MW - 40 and (y1 - y0) * sz <= MH - 40:
+            z = i
+            break
+    c2 = dict(cfg)
+    c2['zoom'], c2['_centro'] = z, ((x0 + x1) / 2, (y0 + y1) / 2)
+    navegar(sim, mapa, rota, c2)
+
+
+def abrir_rota(rota, mapa, cfg):
+    """Depois de escolher a rota: ja abre o mapa com ela do jeito que a pessoa quiser."""
+    k = ui.menu('Rota %s  %.1f km' % (cfg.get('rota', ''), rota.total / 1000),
+                ['Navegar com o GPS', 'Simular a rota', 'Ver a rota no mapa', 'Voltar'], spacing=2,
+                header=('%d curvas  |  mapa %s' % (len(rota.curvas), cfg.get('mapa', '')))[:ui.COLS])
+    rota.k = 0
+    if k == 0:
+        g = GPS(mapa.proj, cfg)
+        preparar(g, cfg, mapa)
+        navegar(g, mapa, rota, cfg, gravar=cfg.get('gravar'))
+    elif k == 1:
+        navegar(Simulacao(rota, mapa.proj, cfg['rota']), mapa, rota, cfg)
+    elif k == 2:
+        ver_rota(rota, mapa, cfg)
+
+
+def _numero(t, rot, ini=''):
+    s = ui.prompt(t, rot, ini)
+    if s is None:
+        return None
+    try:
+        return [float(v) for v in s.replace(';', ',').split(',')]
+    except ValueError:
+        ui.message(t, ['Nao entendi: ' + s[:24], '', 'Use o formato', '-15.7942, -47.8822'])
+        return None
+
+
+def _posicao_gps(cfg):
+    """Espera ate 2 min por um fix e devolve (lat, lon) ou None."""
+    try:
+        g = GPS(None, cfg)
+    except Exception as e:
+        ui.message('GPS', ['Nao abri o GPS:', str(e)[:36]])
+        return None
+    ui.screen('GPS: onde estou', 'Esc cancela', right=g.desc)
+    t0 = time.ticks_ms()
+    try:
+        while time.ticks_diff(time.ticks_ms(), t0) < 120_000:
+            if ui.key_available() and ui.getkey() == 'esc':
+                return None
+            g.atualizar()
+            if g.fix and g.lat is not None:
+                return g.lat, g.lon
+            ui.text(0, 2, ui.pad('Esperando satelites... %d s' % (time.ticks_diff(time.ticks_ms(), t0) // 1000), ui.COLS))
+            ui.text(0, 4, ui.pad('sat %d  bytes %d' % (g.sats, g.bytes), ui.COLS), ui.DIM)
+            time.sleep_ms(250)
+    finally:
+        g.fechar()
+    ui.message('GPS', ['Sem fix em 2 minutos.', 'Va para um lugar com ceu aberto', 'ou digite as coordenadas.'])
+    return None
+
+
+def baixar_mapa(cfg, mapa):
+    import mapas as M
+    if not storage.mounted():
+        ui.message('GPS', ['Precisa do cartao SD para', 'guardar o mapa.'])
+        return False
+    itens = ['Onde estou (GPS)', 'Digitar latitude, longitude']
+    if mapa:
+        itens.insert(1, 'Centro do mapa atual (' + cfg['mapa'] + ')')
+    i = ui.menu('Baixar mapa: centro', itens, header='Precisa do Wi-Fi com internet')
+    if i is None:
+        return False
+    op = itens[i]
+    if op.startswith('Onde'):
+        pos = _posicao_gps(cfg)
+    elif op.startswith('Centro'):
+        pos = (mapa.proj.lat0, mapa.proj.lon0)
+    else:
+        v = _numero('Baixar mapa', 'Centro (lat, lon), ex. -15.79, -47.88:')
+        pos = tuple(v) if v and len(v) == 2 else None
+    if not pos:
+        return False
+    raios = (1, 2, 3, 4)
+    atual = int(cfg.get('raio_km', 2))
+    r = ui.menu('Tamanho do mapa', ['%d km para cada lado (%dx%d km)' % (k, 2 * k, 2 * k) for k in raios],
+                sel=raios.index(atual) if atual in raios else 1, header='Maior = mais tempo e memoria')
+    if r is None:
+        return False
+    raio = raios[r]
+    nome = ui.prompt('Baixar mapa', 'Nome do mapa (letras, numeros, - e _):', 'mapa%d' % (time.ticks_ms() % 1000))
+    if not nome:
+        return False
+    if not M.nome_valido(nome):
+        ui.message('GPS', ['Nome invalido: ' + nome[:20], 'Use letras sem acento, numeros, - e _.'])
+        return False
+    ui.screen('GPS: baixando mapa', 'Esc cancela')
+    ui.text(0, 1, ui.pad('%s  %.4f, %.4f  %d km' % (nome, pos[0], pos[1], raio), ui.COLS))
+    linha = [3]
+
+    def aviso(s):
+        ui.text(0, linha[0], ui.pad(s[:ui.COLS], ui.COLS), ui.FG)
+        linha[0] = 3 + (linha[0] - 2) % 18
+
+    def parar():
+        return ui.key_available() and ui.getkey() == 'esc'
+
+    import gps_online as O
+    erro = O.rede(cfg, aviso)
+    if erro:
+        ui.message('GPS', ['Sem internet:', erro[:36], '', 'Configure o Wi-Fi no app Web', 'ou o hotspot em Configurar o GPS.'])
+        return False
+    try:
+        import gc
+        gc.collect()
+        info = M.baixar(pasta(), nome, pos[0], pos[1], raio * 1000, aviso, parar)
+    except MemoryError:
+        ui.message('GPS', ['Sem memoria para esse mapa.', 'Tente um tamanho menor.'])
+        return False
+    except Exception as e:
+        ui.message('GPS', ['Nao baixou o mapa:', str(e)[:36], str(e)[36:72]])
+        return False
+    cfg['mapa'], cfg['rota'], cfg['raio_km'] = nome, '', raio
+    salvar_cfg(cfg)
+    ui.message('GPS', ['Mapa ' + nome + ' pronto:', '%d vias, %d KB' % (info['vias'], info['kb']),
+                       '%d cruzamentos para rotas' % info['vertices'], '',
+                       'Para montar uma rota, abra o', 'app Web: aba GPS > ' + nome + '.'])
+    return True
+
+
+def configurar(cfg):
     sel = 0
     while True:
-        itens = ['Simular passeio (' + MAPA + ')', 'Navegar com o GPS', 'Diagnostico do modulo', 'Voltar']
-        i = ui.menu('GPS Bike', itens, sel=sel, spacing=2,
-                    header='%d vias%s' % (len(mapa.vias), ', rota %.1f km' % (rota.total / 1000) if rota else ''))
-        if i is None or i == 3:
+        modo = dict(MODOS).get(cfg['modo'], cfg['modo'])
+        itens = ['Comunicacao: ' + modo,
+                 'Baud da UART: %d' % cfg['baud'],
+                 'Pino RX da UART: %s' % pino_nome(cfg['uart_rx']),
+                 'Endereco I2C: 0x%02X' % cfg['i2c_end'],
+                 'Mapa abre com: ' + ('norte para cima' if cfg['norte'] else 'rumo para cima'),
+                 'Zoom inicial: %d (0 perto, 7 longe)' % cfg['zoom'],
+                 'Gravar passeios: ' + ('sim' if cfg['gravar'] else 'nao'),
+                 'Recalcular ao sair da rota: ' + ('sim' if cfg.get('recalcular', True) else 'nao'),
+                 'A-GPS ao navegar: ' + ('sim' if cfg.get('agps', True) else 'nao'),
+                 'Chip: ' + dict(CHIPS).get(cfg.get('chip', 'auto'), '?'),
+                 'Fio pad 42 -> RX do modulo: ' + ('ligado' if cfg.get('tx_fio') else 'nao'),
+                 'Posicoes por segundo: %d Hz' % cfg.get('hz', 1),
+                 'Bussola: ' + ('usar' if cfg.get('bussola', True) else 'nao usar'),
+                 'Calibrar a bussola',
+                 'Detectar o baud do modulo',
+                 'Token AssistNow: ' + ('salvo' if cfg.get('agps_token') else 'nenhum'),
+                 'Hotspot do celular: ' + (cfg.get('hotspot_ssid') or 'nenhum')[:16],
+                 'Testar o modulo agora',
+                 'Testar o A-GPS agora',
+                 'Voltar']
+        i = ui.menu('Configurar o GPS', itens, sel=sel, header='Enter muda o valor; salva na hora')
+        if i is None or i == len(itens) - 1:
             return
         sel = i
-        try:
-            if i == 0:
-                if not rota:
-                    ui.message('GPS', ['A simulacao precisa da rota:', MAPA + '_rota.json'])
+        if i == 0:
+            ks = [k for k, _ in MODOS]
+            cfg['modo'] = ks[(ks.index(cfg['modo']) + 1) % len(ks)] if cfg['modo'] in ks else 'auto'
+        elif i == 1:
+            cfg['baud'] = BAUDS[(BAUDS.index(cfg['baud']) + 1) % len(BAUDS)] if cfg['baud'] in BAUDS else 9600
+        elif i == 2:
+            ps = [g for g, _ in PINOS_RX]
+            cfg['uart_rx'] = ps[(ps.index(cfg['uart_rx']) + 1) % len(ps)] if cfg['uart_rx'] in ps else 43
+        elif i == 3:
+            cfg['i2c_end'] = 0x42 if cfg['i2c_end'] != 0x42 else 0x43
+        elif i == 4:
+            cfg['norte'] = not cfg['norte']
+        elif i == 5:
+            cfg['zoom'] = (int(cfg['zoom']) + 1) % len(ZOOM)
+        elif i == 6:
+            cfg['gravar'] = not cfg['gravar']
+        elif i == 7:
+            cfg['recalcular'] = not cfg.get('recalcular', True)
+        elif i == 8:
+            cfg['agps'] = not cfg.get('agps', True)
+        elif i == 9:
+            ks = [k for k, _ in CHIPS]
+            cfg['chip'] = ks[(ks.index(cfg.get('chip', 'auto')) + 1) % len(ks)] if cfg.get('chip') in ks else 'auto'
+        elif i == 10:
+            cfg['tx_fio'] = not cfg.get('tx_fio')
+        elif i == 11:
+            cfg['hz'] = HZ[(HZ.index(cfg.get('hz', 1)) + 1) % len(HZ)] if cfg.get('hz', 1) in HZ else 1
+        elif i == 12:
+            cfg['bussola'] = not cfg.get('bussola', True)
+        elif i == 13:
+            import bussola
+            bussola.calibrar(cfg)
+            continue
+        elif i == 14:
+            detectar_baud(cfg)
+            continue
+        elif i == 15:
+            t = ui.prompt('A-GPS', 'Token AssistNow (vazio apaga):', cfg.get('agps_token', ''))
+            if t is None:
+                continue
+            cfg['agps_token'] = t.strip()
+        elif i == 16:
+            n = ui.prompt('Hotspot do celular', 'Nome da rede (vazio apaga):', cfg.get('hotspot_ssid', ''))
+            if n is None:
+                continue
+            cfg['hotspot_ssid'] = n.strip()
+            if n.strip():
+                sh = ui.prompt('Hotspot do celular', 'Senha da rede:', cfg.get('hotspot_senha', ''))
+                if sh is None:
                     continue
-                rota.k = 0
-                navegar(Simulacao(rota, mapa.proj), mapa, rota)
-            elif i == 1:
+                cfg['hotspot_senha'] = sh
+            else:
+                cfg['hotspot_senha'] = ''
+        elif i == 17:
+            diagnostico(None, cfg)
+            continue
+        elif i == 18:
+            testar_agps(cfg)
+            continue
+        salvar_cfg(cfg)
+
+
+def run():
+    global NOME_MAPA
+    cfg = ler_cfg()
+    sel = 0
+    recarregar = True
+    mapa = rota = None
+    while True:
+        abrir = recarregar == 'rota'
+        if recarregar:
+            recarregar = False
+            ui.screen('GPS', 'aguarde')
+            ui.text(0, 1, 'Carregando o mapa ' + (cfg.get('mapa') or '') + '...')
+            try:
+                import gc
+                mapa = rota = None
+                gc.collect()
+                mapa, rota = carregar(cfg)
+            except MemoryError:
+                ui.message('GPS', ['Sem memoria para o mapa', cfg.get('mapa', ''), 'Baixe um mapa menor.'])
+                mapa = rota = None
+            except Exception as e:
+                ui.message('GPS', ['Erro lendo o mapa:', str(e)[:36]])
+                mapa = rota = None
+            NOME_MAPA = cfg.get('mapa', '') if mapa else ''
+            if cfg.get('rota') and mapa and not rota:
+                ui.message('GPS', ['Nao consegui abrir a rota', cfg['rota'], '', ERRO_ROTA[:36], ERRO_ROTA[36:72],
+                                   '', 'Monte de novo na aba GPS do app Web.'])
+            elif abrir and rota:
+                try:
+                    abrir_rota(rota, mapa, cfg)
+                except OSError as e:
+                    ui.message('GPS', ['Erro no GPS:', str(e)[:36], '', 'Confira a comunicacao em', 'Configurar o GPS.'])
+        cab = ('Mapa ' + cfg['mapa'] + (' (%d vias)' % len(mapa.vias)) if mapa else 'Sem mapa carregado')
+        cab += ' | ' + (('rota %s %.1f km' % (cfg['rota'], rota.total / 1000)) if rota else 'sem rota')
+        itens = ['Navegar com o GPS' + ('' if rota else ' (livre)'),
+                 'Ir para... (buscar destino)',
+                 'Simular a rota',
+                 'Mapa e rota',
+                 'Receber rota do celular',
+                 'Baixar mapa (Wi-Fi)',
+                 'Configurar o GPS',
+                 'Diagnostico do modulo',
+                 'Voltar']
+        i = ui.menu('GPS Bike', itens, sel=sel, spacing=2, header=cab[:ui.COLS])
+        if i is None or itens[i] == 'Voltar':
+            return
+        sel = i
+        op = itens[i]
+        try:
+            if op.startswith('Navegar'):
                 if rota:
                     rota.k = 0
-                navegar(GPS(mapa.proj), mapa, rota)
-            elif i == 2:
-                diagnostico(mapa.proj)
+                g = GPS(mapa.proj if mapa else None, cfg)
+                preparar(g, cfg, mapa)
+                navegar(g, mapa, rota, cfg, gravar=cfg.get('gravar'))
+            elif op.startswith('Ir para'):
+                ir_para(cfg, mapa)
+            elif op.startswith('Simular'):
+                if not rota:
+                    ui.message('GPS', ['A simulacao precisa de uma rota.', '', 'Escolha em "Mapa e rota" ou monte',
+                                       'uma na aba GPS do app Web.'])
+                    continue
+                rota.k = 0
+                navegar(Simulacao(rota, mapa.proj, cfg['rota']), mapa, rota, cfg)
+            elif op.startswith('Mapa e'):
+                recarregar = escolher(cfg)
+            elif op.startswith('Receber'):
+                import gps_online as O
+                if O.receber(cfg):
+                    cfg = ler_cfg()
+                    recarregar = 'rota'
+            elif op.startswith('Baixar'):
+                recarregar = baixar_mapa(cfg, mapa)
+            elif op.startswith('Configurar'):
+                configurar(cfg)
+            elif op.startswith('Diagnostico'):
+                diagnostico(mapa.proj if mapa else None, cfg)
         except MemoryError:
-            ui.message('GPS', ['Sem memoria para o mapa.', 'Gere um mapa menor (--bbox).'])
+            ui.message('GPS', ['Sem memoria.', 'Baixe um mapa menor.'])
+        except OSError as e:
+            ui.message('GPS', ['Erro no GPS:', str(e)[:36], '', 'Confira a comunicacao em', 'Configurar o GPS.'])

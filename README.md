@@ -432,12 +432,17 @@ pocket_computer/
 │   ├── relogio.py           # data e hora: RTC PCF8563, NTP e flash
 │   ├── player.py            # tocador WAV via I²S (legado da 2ª edição)
 │   ├── metricas.py          # painel de uso do Claude Code
+│   ├── gps.py, mapas.py     # GPS de bicicleta: mapa offline, rotas, curvas e passeios gravados
+│   ├── gps_online.py        # A-GPS (AssistNow), busca de destino e rota enviada pelo celular
+│   ├── bussola.py           # bússola QMC5883 (módulos como o BZ-251): rumo certo mesmo parado
+│   ├── web_gps.py           # aba GPS do app Web: baixar mapas, montar rotas, configurar o módulo
 │   └── icons.py, logo.py    # bitmaps 1 bpp
 ├── sd/                      # exemplos para o cartão microSD
 │   ├── clima_local.py, matrix.py, locomotiva.py, sol.py
 │   ├── estudo/              # exercícios de Python (um JSON por nível) e suas respostas
+│   ├── mapas/               # mapa de exemplo de Brasília (.map, .gra) e a rota de bicicleta
 │   └── wifi.example.json    # modelo de configuração do Wi-Fi
-├── descktop/                # scripts do PC: atualizar pela rede, métricas do Claude Code
+├── descktop/                # scripts do PC: atualizar pela rede, métricas do Claude Code, mapas do GPS
 ├── stl/gabaritos/           # gabaritos 3D (STL / 3MF) + gerador
 ├── docs/                    # tutorial completo (MD e PDF) e notas técnicas
 └── images/                  # logo, fotos, telas, esquemas e placa
@@ -571,6 +576,10 @@ Lista completa em [8. Problemas encontrados e soluções](docs/mirim_tutorial_3e
 - [x] Tempo, Tarefas e Canvas (3ª edição)
 - [x] Placa de circuito impresso e gabaritos 3D
 - [x] Data e hora preservadas ao desligar (RTC PCF8563 + NTP)
+- [x] App GPS Bike: mapa offline, rotas com curvas, A-GPS, busca de destino, recálculo, vento e subidas
+- [ ] GPS: mapa sob demanda (baixar a próxima região perto da borda do mapa e ao longo da rota)
+- [ ] GPS: localização ao vivo para a família e alerta de possível queda (liga e desliga)
+- [ ] GPS: passeio sincronizado ao chegar (PC, servidor próprio ou Strava)
 - [ ] Pasta `apps/` no cartão, lida pelo menu
 - [ ] Temas de cores e teclas Fn do CardKB
 - [ ] Caixa impressa em 3D
