@@ -21,7 +21,8 @@
 # proxima curva e dados do GPS a direita.
 # Teclas: Esc sai   + - zoom   N norte para cima/rumo para cima   R zera a viagem
 #         D marca um ponto onde voce esta e pede um nome (/sd/gps/pontos.json; aparece no mapa e no app Web)
-#         Simulacao: Espaco pausa   setas cima/baixo mudam a velocidade (1x a 8x)
+#         setas movem o mapa (norte para cima); Enter volta a seguir a bike (sozinho apos 20 s, com GPS)
+#         Simulacao: Espaco pausa   < > (ou , .) mudam a velocidade (1x a 8x)
 
 import math, time, struct, json, framebuf
 from array import array
@@ -821,7 +822,12 @@ def desenhar(fonte, mapa, rota, trilha, est):
         c.rect(MX + 6, MY + 4, MW - 12, 13, LARANJA)
         c.text(av[0][:(MW - 20) // 8], MX + 10, MY + 7, LARANJA)
     c.hline(4, 224, W - 8, LINHA)
-    rod = 'ESC +/- N  D ponto  ESP pausa' if isinstance(fonte, Simulacao) else 'ESC sai +/- zoom N mapa D ponto'
+    if est.get('centro'):
+        rod = 'setas movem +/- zoom Enter volta'
+    elif isinstance(fonte, Simulacao):
+        rod = 'ESC +/- setas D  ESP pausa <>vel'
+    else:
+        rod = 'ESC +/- setas N mapa  D ponto'
     c.text(rod, 6, 229, DIM)
     tm = time.localtime()
     c.text('%02d:%02d' % (tm[3], tm[4]), W - 46, 229, DIM)
@@ -1040,14 +1046,26 @@ def navegar(fonte, mapa, rota, cfg=None, gravar=False, destino=None):
             elif k in ('d', 'D'):
                 marcar(fonte, est, cfg)
                 t0 = time.ticks_ms()                  # o tempo no campo de texto nao vira um salto da simulacao
+            elif k in ('up', 'down', 'left', 'right'):        # passear pelo mapa
+                passo = (MW / 4) / ZOOM[est['zoom']]          # um quarto da tela, em metros
+                cx, cy = est['centro'] or (est['x'], est['y'])
+                dx, dy = {'up': (0, 1), 'down': (0, -1), 'left': (-1, 0), 'right': (1, 0)}[k]
+                est['centro'] = (cx + dx * passo, cy + dy * passo)
+                est['t_pan'] = time.ticks_ms()
+            elif k == 'enter':
+                est['centro'] = None                          # volta a seguir a bike
             elif isinstance(fonte, Simulacao):
                 if k == ' ':
                     fonte.pausa = not fonte.pausa
                     est['centro'] = None              # andou: o mapa volta a seguir a bike
-                elif k in ('up', 'right'):
+                elif k in ('>', '.'):
                     fonte.mult = VEL_SIM[min(len(VEL_SIM) - 1, VEL_SIM.index(fonte.mult) + 1)]
-                elif k in ('down', 'left'):
+                elif k in ('<', ','):
                     fonte.mult = VEL_SIM[max(0, VEL_SIM.index(fonte.mult) - 1)]
+            if real and est['centro'] and est.get('t_pan') is not None and \
+                    time.ticks_diff(time.ticks_ms(), est['t_pan']) > 20000:
+                est['centro'] = None                          # andando: depois de 20 s o mapa volta para a bike
+                est['t_pan'] = None
 
             t = time.ticks_ms()
             dt = time.ticks_diff(t, t0)
