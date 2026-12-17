@@ -395,14 +395,15 @@ Em todas as telas: **setas** movem, **Enter** escolhe, **Esc** volta. Num progra
 | --- | --- |
 | Arquivos | Lista os `.py` da flash e do cartão: editar, executar, renomear, apagar, copiar |
 | Novo | Cria um arquivo e abre o editor |
-| Terminal | REPL em tela cheia: `menu()`, `ed("x.py")`, `ls()` |
 | Tempo | Relógio e previsão (**C** cidade, **R** atualiza) |
 | Tarefas | Calendário e agenda (**N** nova, **D** concluída, **T** apaga) |
 | Estudo | 30 exercícios de Python em 3 níveis (Iniciante, Intermediário, Avançado). Leia o enunciado no app Web (**Estudo**), digite a função no Mirim e rode os testes |
 | Amiibo | Ler, diagnosticar, gravar, verificar e selar tags |
 | Web | Escolha entre **conectar na rede** salva ou o **modo offline**, em que o Mirim cria a rede própria `Mirim` (IP `192.168.4.1`). A tela mostra o endereço para abrir no navegador e, no modo offline, a rede e a senha |
-| Config | Submenu de configurações com **Info**, **Teclas**, **Cartão SD** e **Reiniciar** |
+| Config | Submenu de configurações com **Info**, **Métricas**, **Terminal**, **Teclas**, **Cartão SD** e **Reiniciar** |
 | Config → Info | Dados do sistema no estilo do *neofetch*, incluindo a fonte da hora (RTC, NTP ou aprox.) |
+| Config → Métricas | Uso da IA: tokens, sessões e custo estimado (dados enviados do computador) |
+| Config → Terminal | REPL em tela cheia: `menu()`, `ed("x.py")`, `ls()` |
 | Config → Teclas | Mostra o código de cada tecla do CardKB |
 | Config → Cartão SD | Montar ou desmontar antes de retirar |
 | Config → Reiniciar | Reinicia a placa (salva a hora antes) |
