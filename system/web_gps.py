@@ -5,7 +5,8 @@
 #           /gps/mapa?m=      o mapa no navegador: clique para marcar partida, paradas e chegada; calcula a rota
 #                             (no Mirim, sobre o grafo <mapa>.gra), mostra as curvas e salva <nome>_rota.json
 #           /gps/config       comunicacao do modulo (Automatico, I2C ou UART), baud, pino, zoom, gravar passeios
-#           /gps/passeio?p=   um passeio gravado: trajeto no mapa, velocidade, GPX
+#           /gps/passeio?p=   um passeio gravado: trajeto no mapa, velocidade, tempos por trecho da rota, GPX
+#           /gps/voltas?r=    as voltas numa rota: tempo de cada uma, recorde, velocidade por trecho, mapa pintado
 #           /gps/gpx?p= ?r= ?w=1  GPX do passeio, da rota ou dos pontos marcados (Strava, Komoot, OsmAnd...)
 # Pontos marcados com a tecla D na navegacao (/sd/gps/pontos.json): lista, apagar, GPX e partida/chegada de rotas.
 #           /api/gps          estado em JSON
@@ -57,8 +58,27 @@ def _quando(n):
 
 
 def _dur(s):
-    s = int(s)
+    s = int(s + 0.5)
     return '%d:%02d:%02d' % (s // 3600, s // 60 % 60, s % 60) if s >= 3600 else '%d:%02d' % (s // 60, s % 60)
+
+
+def _voltas_resumo(pss):
+    """{rota: (passeios nela, melhor tempo completo ou None)} a partir dos resumos ja lidos."""
+    out = {}
+    for _, r in pss:
+        rt = r.get('rota')
+        if not rt:
+            continue
+        q, rec = out.get(rt, (0, None))
+        dp = r.get('desempenho') or {}
+        if dp.get('completo') and (rec is None or dp['tempo_s'] < rec):
+            rec = dp['tempo_s']
+        out[rt] = (q + 1, rec)
+    return out
+
+
+def _nome_ok(n):
+    return 0 < len(n) <= 40 and all(c.isalpha() or c.isdigit() or c in '-_' for c in n)
 
 
 def _apagar(*arqs):
@@ -333,6 +353,84 @@ const $=id=>document.getElementById(id);
 </script>'''
 
 
+# comparacao das voltas numa rota: tempos, velocidade por trecho e mapa pintado pelo trecho
+JS_VOLTAS = r'''<script>
+const $=id=>document.getElementById(id);
+const CORES=['#3edc8c','#5ab0e0','#f0b050','#e06ad0','#e0e05a','#ff7a5c','#8f9bff','#59d8d0'];
+const fmtT=s=>{s=Math.round(s);return s>=3600?`${s/3600|0}:${String((s/60|0)%60).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`:`${s/60|0}:${String(s%60).padStart(2,'0')}`};
+const dataC=h=>h.inicio.slice(8,10)+'/'+h.inicio.slice(5,7)+' '+h.inicio.slice(11,16);
+const dif=d=>(d>=0?'+':'-')+fmtT(Math.abs(d));
+// cor de uma velocidade entre a mais lenta (laranja) e a mais rapida (verde)
+const corV=(v,a,b)=>`hsl(${30+(b>a?(v-a)/(b-a):1)*120},80%,55%)`;
+const ordem=H.slice().reverse();                                  // da mais velha para a mais nova
+let sel=0;                                                        // indice em H (0 = mais nova)
+function tempos(){const W=640,Hh=190,X0=44,GW=W-X0-10,GH=Hh-44;
+ const cs=ordem.filter(h=>h.desempenho.completo);if(!cs.length){$('gt').innerHTML='<text x="10" y="30" fill="#7fa68a" font-size="13">Nenhuma volta completa ainda.</text>';return}
+ const ts=cs.map(h=>h.desempenho.tempo_s),mx=Math.max(...ts)*1.08,mn=Math.min(...ts),bw=Math.min(46,GW/cs.length*0.7),
+  sx=i=>X0+GW*(i+0.5)/cs.length,sy=t=>10+GH-t/mx*GH;let s='';
+ for(let k=0;k<=4;k++){const t=mx*k/4,y=sy(t);s+=`<line x1="${X0}" x2="${W-6}" y1="${y}" y2="${y}" stroke="#1f3a26"/><text x="${X0-5}" y="${y+4}" fill="#7fa68a" font-size="11" text-anchor="end">${fmtT(t)}</text>`}
+ cs.forEach((h,i)=>{const t=h.desempenho.tempo_s,x=sx(i),y=sy(t),rec=t==mn,e=H.indexOf(h)==sel;
+  s+=`<rect x="${x-bw/2}" y="${y}" width="${bw}" height="${sy(0)-y}" rx="4" fill="${rec?'#3edc8c':'#2f6e4a'}" stroke="${e?'#fff':'none'}" stroke-width="2" style="cursor:pointer" onclick="escolhe(${H.indexOf(h)})"/>`;
+  s+=`<text x="${x}" y="${y-5}" fill="${rec?'#3edc8c':'#d8f5dc'}" font-size="11" text-anchor="middle">${fmtT(t)}</text>`;
+  s+=`<text x="${x}" y="${Hh-18}" fill="#7fa68a" font-size="10.5" text-anchor="middle">${h.inicio.slice(8,10)}/${h.inicio.slice(5,7)}</text>`;
+  s+=`<text x="${x}" y="${Hh-5}" fill="#7fa68a" font-size="10.5" text-anchor="middle">${h.desempenho.media} km/h</text>`});
+ $('gt').innerHTML=s}
+function trechos(){const W=640,Hh=220,X0=36,GW=W-X0-12,GH=Hh-40;const vs=H.flatMap(h=>h.desempenho.kmh.filter(v=>v!=null));
+ const mx=Math.max(5,...vs)*1.1,sx=i=>X0+(N<2?GW/2:GW*i/(N-1)),sy=v=>8+GH-v/mx*GH;let s='';
+ for(let k=0;k<=4;k++){const v=mx*k/4,y=sy(v);s+=`<line x1="${X0}" x2="${W-6}" y1="${y}" y2="${y}" stroke="#1f3a26"/><text x="${X0-5}" y="${y+4}" fill="#7fa68a" font-size="11" text-anchor="end">${Math.round(v)}</text>`}
+ for(let i=0;i<N;i++)s+=`<text x="${sx(i)}" y="${Hh-14}" fill="#7fa68a" font-size="11" text-anchor="middle">${i+1}</text>`;
+ s+=`<text x="${X0+GW/2}" y="${Hh-1}" fill="#7fa68a" font-size="11" text-anchor="middle">trecho (${Math.round(LT)} m cada)</text>`;
+ const lin=(h,cor,larg,tr)=>{const v=h.desempenho.kmh;let d='',p=false;v.forEach((x,i)=>{if(x==null){p=false;return}d+=(p?'L':'M')+sx(i)+','+sy(x);p=true});
+  return `<path d="${d}" fill="none" stroke="${cor}" stroke-width="${larg}" ${tr?'stroke-dasharray="5 4"':''} stroke-linejoin="round"/>`};
+ const vis=[...document.querySelectorAll('#leg input')].filter(c=>c.checked).map(c=>+c.value);
+ if(BEST.some(b=>b)){let d='',p=false;BEST.forEach((t,i)=>{if(!t){p=false;return}d+=(p?'L':'M')+sx(i)+','+sy(LT/t*3.6);p=true});
+  s+=`<path d="${d}" fill="none" stroke="#ffffff55" stroke-width="2" stroke-dasharray="2 4"/>`}
+ vis.forEach(k=>{const h=H[k];if(h.desempenho.n==N)s+=lin(h,CORES[k%CORES.length],k==sel?3.2:1.6,false)});
+ const h=H[sel];if(h.desempenho.n==N)h.desempenho.kmh.forEach((v,i)=>{if(v==null)return;const r=i==h.desempenho.rapido,l=i==h.desempenho.lento;
+  if(r||l)s+=`<circle cx="${sx(i)}" cy="${sy(v)}" r="6" fill="${r?'#3edc8c':'#f0b050'}" stroke="#060d0f" stroke-width="2"/>`});
+ $('gv').innerHTML=s}
+function legenda(){$('leg').innerHTML=H.map((h,k)=>`<label style="display:inline-flex;gap:5px;align-items:center;margin:0 12px 6px 0">`+
+  `<input type="checkbox" value="${k}" ${k<4?'checked':''} onchange="trechos()"><i style="display:inline-block;width:16px;height:3px;background:${CORES[k%CORES.length]}"></i>${dataC(h)}</label>`).join('')+
+  '<span class="k" style="font-size:12px">pontilhado branco: melhor tempo de cada trecho</span>'}
+function matriz(){const cols=H.slice(0,8);let s='<table><tr><th>Trecho</th><th>Rua</th><th>Melhor</th>'+cols.map((h,k)=>`<th style="cursor:pointer;${H.indexOf(h)==sel?'color:#fff':''}" onclick="escolhe(${k})">${dataC(h)}</th>`).join('')+'</tr>';
+ for(let i=0;i<N;i++){s+=`<tr><td>${i+1}</td><td class="k" style="max-width:170px;overflow:hidden;text-overflow:ellipsis">${E(RUAS[i]||'')}</td><td class="vd">${BEST[i]?fmtT(BEST[i])+' <span class="k">'+(LT/BEST[i]*3.6).toFixed(1)+'</span>':'-'}</td>`;
+  for(const h of cols){const d=h.desempenho;if(d.n!=N||d.t[i]==null){s+='<td class="k">-</td>';continue}
+   const t=d.t[i],b=BEST[i],x=b?t-b:0,mk=i==d.rapido?' &#9650;':i==d.lento?' &#9660;':'';
+   s+=`<td style="background:${x<0.5?'#16301f':x<10?'#1d2a17':x<30?'#2c2614':'#33180f'}">${fmtT(t)} <span class="k">${d.kmh[i]}</span>${mk}`+
+    (x>=0.5?` <span class="am" style="font-size:12px">+${Math.round(x)}s</span>`:' <span class="vd" style="font-size:12px">&#9733;</span>')+'</td>'}
+  s+='</tr>'}
+ const tot=cols.map(h=>h.desempenho.completo?`<td><b>${fmtT(h.desempenho.tempo_s)}</b></td>`:'<td class="k">incompleta</td>').join('');
+ s+=`<tr><td colspan="2"><b>Total</b></td><td class="vd"><b>${REC?fmtT(REC):'-'}</b></td>${tot}</tr></table>`;
+ $('mz').innerHTML=s+'<p class="k" style="margin:6px 0 0;font-size:12px">&#9650; trecho mais rapido da volta &middot; &#9660; mais lento &middot; &#9733; melhor tempo do trecho &middot; '+
+  'cor: quanto perdeu para o melhor tempo do trecho. Clique na data para ver a volta no mapa.</p>'}
+let V=null,XS=[],SS=[];
+function pintar(g,v){const h=H[sel].desempenho;if(!XS.length)return;const vs=h.kmh.filter(x=>x!=null),a=Math.min(...vs),b=Math.max(...vs);
+ linha(g,v,XS,'#22302a',9);
+ for(let i=0;i<N;i++){const p=[];for(let k=0;k<XS.length;k++){if(SS[k]>=i*LT&&SS[k]<=(i+1)*LT)p.push(XS[k])}
+  const ini=pontoEm(i*LT),fim=pontoEm((i+1)*LT);const seg=[ini,...p,fim];
+  linha(g,v,seg,h.kmh[i]==null?'#4d6a6c':corV(h.kmh[i],a,b),i==h.rapido||i==h.lento?7:5)}
+ for(let i=0;i<N;i++){const m=pontoEm((i+0.5)*LT),[x,y]=v.tela(m[0],m[1]);g.fillStyle='#060d0fcc';g.beginPath();g.arc(x,y,9,0,7);g.fill();
+  g.fillStyle=i==h.rapido?'#3edc8c':i==h.lento?'#f0b050':'#d8f5dc';g.font='bold 11px system-ui';g.textAlign='center';g.fillText(i+1,x,y+4);g.textAlign='left'}
+ pino(g,v,XS[0],'#48d696','A');pino(g,v,XS[XS.length-1],'#f0b65c','B')}
+function pontoEm(s){let k=0;while(k<SS.length-2&&SS[k+1]<s)k++;const f=Math.max(0,Math.min(1,(s-SS[k])/((SS[k+1]-SS[k])||1)));
+ return [XS[k][0]+(XS[k+1][0]-XS[k][0])*f,XS[k][1]+(XS[k+1][1]-XS[k][1])*f]}
+function resumo(){const h=H[sel],d=h.desempenho,r=d.rapido,l=d.lento;
+ $('sel').innerHTML=`<b>${dataC(h)}</b> &middot; ${d.completo?fmtT(d.tempo_s)+' &middot; '+d.media+' km/h'+(REC&&d.tempo_s>REC+0.5?' &middot; <span class="am">'+dif(d.tempo_s-REC)+' do recorde</span>':' &middot; <span class="vd">recorde</span>'):'<span class="am">incompleta: '+d.feitos+' de '+d.n+' trechos</span>'}`+
+  (r!=null?`<br><span class="vd">&#9650; mais rapido: trecho ${r+1} &middot; ${d.kmh[r]} km/h &middot; ${E(d.ruas[r]||'')}</span><br><span class="am">&#9660; mais lento: trecho ${l+1} &middot; ${d.kmh[l]} km/h &middot; ${E(d.ruas[l]||'')}</span>`:'')+
+  ` &middot; <a href="/gps/passeio?p=${h.arquivo}">abrir o passeio</a>`}
+function escolhe(k){sel=k;$('qual').value=k;tempos();trechos();matriz();resumo();if(V)V.desenha()}
+(async()=>{if(!H.length)return;$('qual').innerHTML=H.map((h,k)=>`<option value="${k}">${dataC(h)} ${h.desempenho.completo?fmtT(h.desempenho.tempo_s):'(incompleta)'}</option>`).join('');
+ $('qual').onchange=e=>escolhe(+e.target.value);legenda();escolhe(0);
+ let M=null;if(MAPA){try{M=lerMapa(await (await fetch('/baixar?f='+encodeURIComponent(PASTA+'/'+MAPA+'.map'))).arrayBuffer())}catch(e){}}
+ const R=await (await fetch('/baixar?f='+encodeURIComponent(PASTA+'/'+ROTA+'_rota.json'))).json();
+ if(!M){const la=R.pontos[0][0],lo=R.pontos[0][1];M={lat0:la,lon0:lo,kx:111320*Math.cos(la*Math.PI/180),ky:110540,vias:[],caixa:[0,0,1,1]}}
+ XS=R.pontos.map(p=>projXY(M,p[0],p[1]));SS=[0];for(let k=1;k<XS.length;k++)SS.push(SS[k-1]+Math.hypot(XS[k][0]-XS[k-1][0],XS[k][1]-XS[k-1][1]));
+ const f=TOTAL/SS[SS.length-1];SS=SS.map(s=>s*f);
+ V=new Visor($('cv'),M,pintar,null);V.enquadra([Math.min(...XS.map(p=>p[0]))-60,Math.min(...XS.map(p=>p[1]))-60,Math.max(...XS.map(p=>p[0]))+60,Math.max(...XS.map(p=>p[1]))+60]);
+ $('zi').onclick=()=>V.zoom(1.5);$('zo').onclick=()=>V.zoom(1/1.5)})();
+</script>'''
+
+
 def registrar(web):
     app, pagina, esc, msg_html, redirect = web.app, web.pagina, web.esc, web.msg_html, web.redirect
     Response = web.Response
@@ -421,14 +519,17 @@ def registrar(web):
         # rotas
         corpo += '<h2>Rotas</h2><div class="card tbl">'
         if rts:
-            corpo += '<table><tr><th>Rota</th><th>Mapa</th><th>Distancia</th><th>Curvas</th><th>Subida</th><th></th></tr>'
+            corpo += '<table><tr><th>Rota</th><th>Mapa</th><th>Distancia</th><th>Curvas</th><th>Subida</th><th>Voltas</th><th></th></tr>'
+            vt = _voltas_resumo(pss)
             for r in rts:
                 n = r['nome']
+                q, rec = vt.get(n, (0, None))
+                cel_v = ('<a href="/gps/voltas?r=%s">%d%s</a>' % (esc(n), q, (' &middot; ' + _dur(rec)) if rec else '')) if q else '<span class="k">-</span>'
                 corpo += ('<tr><td><a href="/gps/mapa?m=%s&r=%s"><b>%s</b></a>%s</td><td class="k">%s</td><td>%.2f km</td><td>%d</td>'
-                          '<td>%s</td><td><a class="s" href="/gps/gpx?r=%s">GPX</a> %s %s</td></tr>' % (
+                          '<td>%s</td><td>%s</td><td><a class="s" href="/gps/gpx?r=%s">GPX</a> %s %s</td></tr>' % (
                               esc(r['mapa']), esc(n), esc(n), '<span class="ativo">no Mirim</span>' if n == cfg.get('rota') else '',
                               esc(r['mapa']), r['metros'] / 1000, r['curvas'],
-                              ('+%d m' % r['sobe']) if r.get('sobe') is not None else '<span class="k">-</span>', esc(n),
+                              ('+%d m' % r['sobe']) if r.get('sobe') is not None else '<span class="k">-</span>', cel_v, esc(n),
                               form_acao('usar_rota', n, 'usar') if n != cfg.get('rota') else form_acao('usar_rota', '', 'livre'),
                               form_acao('apagar_rota', n, 'apagar', 's d', 'Apagar a rota %s?' % n)))
             corpo += '</table>'
@@ -459,11 +560,15 @@ def registrar(web):
         # passeios
         corpo += '<h2>Passeios gravados</h2><div class="card tbl">'
         if pss:
-            corpo += '<table><tr><th>Quando</th><th>Distancia</th><th>Tempo</th><th>Media</th><th>Max</th><th></th></tr>'
+            corpo += '<table><tr><th>Quando</th><th>Rota</th><th>Distancia</th><th>Tempo</th><th>Media</th><th>Max</th><th></th></tr>'
             for n, r in pss[:60]:
-                corpo += ('<tr><td><a href="/gps/passeio?p=%s">%s</a></td><td>%s</td><td class="k">%s</td><td>%s</td><td class="am">%s</td>'
+                rt = r.get('rota') or ''
+                dp = r.get('desempenho') or {}
+                cel_r = ('<a href="/gps/voltas?r=%s">%s</a>%s' % (esc(rt), esc(rt), (' <span class="k">%s</span>' % _dur(dp['tempo_s']))
+                         if dp.get('completo') else '')) if rt else '<span class="k">livre</span>'
+                corpo += ('<tr><td><a href="/gps/passeio?p=%s">%s</a></td><td>%s</td><td>%s</td><td class="k">%s</td><td>%s</td><td class="am">%s</td>'
                           '<td><a class="s" href="/gps/gpx?p=%s">GPX</a> %s</td></tr>' % (
-                              n, _quando(n), ('%.2f km' % (r['metros'] / 1000)) if r else '-', _dur(r['tempo_s']) if r else '-',
+                              n, _quando(n), cel_r, ('%.2f km' % (r['metros'] / 1000)) if r else '-', _dur(r['tempo_s']) if r else '-',
                               ('%.1f' % r['media']) if r else '-', ('%.1f' % r['max']) if r else '-', n,
                               form_acao('apagar_passeio', n, 'apagar', 's d', 'Apagar o passeio de %s?' % _quando(n))))
             corpo += '</table>'
@@ -858,6 +963,75 @@ b.onclick=async()=>{b.disabled=true;o.style.display='block';o.textContent='lendo
         return {'desc': g.desc, 'bytes': g.bytes, 'frases': frases[0], 'fix': g.fix, 'sats': g.sats, 'hdop': g.hdop,
                 'lat': g.lat, 'lon': g.lon, 'vel': g.vel, 'ultimas': g.ultimas, 'dica': dica}
 
+    @app.route('/gps/voltas')
+    def gps_voltas(req):
+        import mapas as M
+        nome = req.args.get('r', '')
+        if not _nome_ok(nome):
+            return redirect('/gps')
+        try:
+            with open(_pasta() + '/' + nome + '_rota.json') as f:
+                rj = json.load(f)
+        except (OSError, ValueError):
+            return redirect('/gps?msg=' + _q('A rota %s nao esta mais no cartao.' % nome))
+        tr = M.Trilho(rj)
+        n, L = M.trechos(tr.total)
+        hist = M.historico(storage.MOUNT + PASSEIOS, nome, rj)
+        best, rec = M.melhores(hist, n)
+        ruas = tr.rua_de_cada(n, L)
+        mapa = rj.get('mapa', '')
+        try:
+            os.stat(_pasta() + '/' + mapa + '.map')
+        except OSError:
+            mapa = ''
+        corpo = CSS + '<p class="crumb"><a href="/gps">GPS</a> / <b>voltas na rota %s</b></p>' % esc(nome)
+        comp = [h for h in hist if h['desempenho'].get('completo')]
+        if not hist:
+            corpo += ('<div class="card"><p style="margin:0">Nenhuma volta gravada nesta rota ainda.</p><p class="k" style="margin:6px 0 0">'
+                      'No Mirim: GPS &rarr; Mapa e rota &rarr; escolha <b>%s</b> &rarr; <b>Pedalar e cronometrar</b>. A rota e dividida em '
+                      '%d trechos de %d m e o Mirim marca o tempo de cada um. Passeios antigos feitos com esta rota escolhida '
+                      'tambem aparecem aqui.</p></div>' % (esc(nome), n, L))
+            return pagina('Voltas', corpo, '/gps')
+        ult = hist[0]['desempenho']
+        sub_ult = ''
+        if ult.get('completo') and rec:
+            sub_ult = 'recorde!' if ult['tempo_s'] <= rec + 0.5 else '+%s do recorde' % _dur(ult['tempo_s'] - rec)
+        vs = [h['desempenho']['kmh'] for h in hist if h['desempenho'].get('n') == n]
+        med_tr = []
+        for i in range(n):
+            xs = [v[i] for v in vs if v[i] is not None]
+            med_tr.append(sum(xs) / len(xs) if xs else None)
+        ok = [i for i in range(n) if med_tr[i] is not None]
+        dificil = min(ok, key=lambda i: med_tr[i]) if ok else None
+        facil = max(ok, key=lambda i: med_tr[i]) if ok else None
+        dh = lambda h: h['inicio'][8:10] + '/' + h['inicio'][5:7]
+        corpo += '<div class="g-k">%s%s%s%s%s</div>' % (
+            cartao('voltas', '%d' % len(hist), '', '%d completas &middot; %.2f km' % (len(comp), tr.total / 1000)),
+            cartao('recorde', _dur(rec) if rec else '-', 'vd', ('%.1f km/h &middot; %s' % (
+                min(comp, key=lambda h: h['desempenho']['tempo_s'])['desempenho']['media'],
+                dh(min(comp, key=lambda h: h['desempenho']['tempo_s'])))) if comp else ''),
+            cartao('ultima', _dur(ult['tempo_s']) if ult.get('completo') else 'incompleta', 'am' if sub_ult.startswith('+') else 'vd', sub_ult),
+            cartao('trecho mais lento', ('%d' % (dificil + 1)) if dificil is not None else '-', 'am',
+                   ('%.1f km/h em media &middot; %s' % (med_tr[dificil], esc(ruas[dificil] or ''))) if dificil is not None else ''),
+            cartao('trecho mais rapido', ('%d' % (facil + 1)) if facil is not None else '-', 'vd',
+                   ('%.1f km/h em media &middot; %s' % (med_tr[facil], esc(ruas[facil] or ''))) if facil is not None else ''))
+        corpo += ('<div class="card"><b>Tempo de cada volta</b> <span class="k" style="font-size:13px">(completas; clique numa barra)</span>'
+                  '<svg id="gt" viewBox="0 0 640 190" style="width:100%%;display:block;margin-top:6px"></svg></div>'
+                  '<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><b>Volta no mapa</b>'
+                  '<select id="qual"></select></div><p id="sel" style="margin:6px 0 8px"></p>'
+                  '<div class="mapa-wrap"><canvas id="cv" style="cursor:grab"></canvas>'
+                  '<div class="zoom"><button id="zi">+</button><button id="zo">&minus;</button></div></div>'
+                  '<p class="dica" style="margin:6px 0 0">Cada trecho pintado pela velocidade da volta: laranja o mais lento, verde o mais rapido.</p></div>'
+                  '<div class="card"><b>Velocidade por trecho (km/h)</b><div id="leg" style="margin-top:8px;font-size:13px"></div>'
+                  '<svg id="gv" viewBox="0 0 640 220" style="width:100%%;display:block"></svg></div>'
+                  '<h2>Trecho a trecho</h2><div class="card tbl" id="mz"></div>'
+                  '<p class="k">%d trechos de %d m. Um trecho so conta quando a bike passa pelo comeco e pelo fim dele na rota; '
+                  'se sair da rota, aquele trecho fica sem tempo.</p>' % (n, L))
+        dados = '<script>const H=%s,BEST=%s,REC=%s,RUAS=%s,N=%d,LT=%.2f,TOTAL=%.1f,MAPA=%s,PASTA=%s,ROTA=%s;</script>' % (
+            json.dumps(hist), json.dumps(best), json.dumps(rec), json.dumps(ruas), n, L, tr.total,
+            json.dumps(mapa), json.dumps(_pasta()), json.dumps(nome))
+        return pagina('Voltas', corpo, '/gps', dados + JS_MAPA + JS_VOLTAS)
+
     @app.route('/gps/passeio')
     def gps_passeio(req):
         n = req.args.get('p', '')
@@ -882,6 +1056,24 @@ b.onclick=async()=>{b.disabled=true;o.style.display='block';o.textContent='lendo
                 cartao('tempo', _dur(r.get('tempo_s', 0)), '', 'pedalando ' + _dur(r.get('mov_s', 0))),
                 cartao('media', '%.1f km/h' % r.get('media', 0)), cartao('maxima', '%.1f km/h' % r.get('max', 0), 'am'),
                 cartao('rota', r.get('rota') or 'livre', 'k'))
+        dp = r.get('desempenho') or {}
+        if dp.get('feitos'):
+            ruas = dp.get('ruas') or [''] * dp['n']
+            linhas = ''
+            for i in range(dp['n']):
+                t = dp['t'][i]
+                mk = ' <span class="vd">&#9650; mais rapido</span>' if i == dp.get('rapido') else (
+                    ' <span class="am">&#9660; mais lento</span>' if i == dp.get('lento') else '')
+                linhas += '<tr><td>%d</td><td class="k">%s</td><td>%s</td><td>%s</td><td>%s</td></tr>' % (
+                    i + 1, esc(ruas[i] if i < len(ruas) else ''), _dur(t) if t is not None else '-',
+                    ('%.1f km/h' % dp['kmh'][i]) if dp['kmh'][i] is not None else '-', mk)
+            corpo += ('<div class="card tbl"><div class="row" style="justify-content:space-between"><b>Trechos da rota %s</b>'
+                      '<a href="/gps/voltas?r=%s">comparar com as outras voltas &rarr;</a></div>'
+                      '<p class="k" style="margin:4px 0">%s &middot; %d trechos de %d m</p>'
+                      '<table><tr><th>#</th><th>Rua</th><th>Tempo</th><th>Velocidade</th><th></th></tr>%s</table></div>') % (
+                esc(r.get('rota', '')), esc(r.get('rota', '')),
+                ('volta completa em %s, media %.1f km/h' % (_dur(dp['tempo_s']), dp['media'])) if dp.get('completo')
+                else 'volta incompleta: %d de %d trechos' % (dp['feitos'], dp['n']), dp['n'], dp['L'], linhas)
         corpo += ('<div class="card" style="padding:10px"><div class="mapa-wrap"><canvas id="cv" style="cursor:grab"></canvas>'
                   '<div class="zoom"><button id="zi">+</button><button id="zo">&minus;</button></div></div>'
                   '<p class="dica" style="margin:6px 0 0">Cor da linha: laranja devagar, verde rapido.</p></div>'

@@ -771,6 +771,222 @@ class Grafo:
                 'pontos': pts, 'ruas': ruas, 'curvas': curvas(xs, ys, ruas)}
 
 
+# ---------------- desempenho numa rota (cronometro por trechos) ----------------
+def trechos(total_m):
+    """(n, comprimento): trechos iguais de ~250 m (~500 m em rotas acima de 3 km)."""
+    alvo = 250 if total_m <= 3000 else 500
+    n = max(1, int(total_m / alvo + 0.5))
+    return n, total_m / n
+
+
+class Cronometro:
+    """Tempo de passagem por cada limite de trecho. s = metros ao longo da rota; t = segundos de passeio."""
+    FIM_M = 15                       # chegar a 15 m do fim ja conta como chegada
+
+    def __init__(self, total_m):
+        self.total = total_m
+        self.n, self.L = trechos(total_m)
+        self.cruz = [None] * (self.n + 1)
+        self.vmax = [0.0] * self.n
+        self.s_ant = self.t_ant = None
+
+    def passo(self, s, t, fora=0, kmh=0.0):
+        """Devolve o indice do trecho que acabou de fechar, ou None."""
+        if fora > 50:                                   # fora da rota: nao conta
+            self.s_ant = None
+            return None
+        if self.s_ant is None:
+            if self.cruz[0] is None and s < self.L * 0.5:
+                self.cruz[0] = t                        # largada
+            self.s_ant, self.t_ant = s, t
+            return None
+        fechou = None
+        if self.s_ant < s < self.s_ant + 300:           # andando para a frente, sem pulo
+            k = int(self.s_ant // self.L) + 1
+            while k <= self.n:
+                b = self.total - self.FIM_M if k == self.n else k * self.L
+                if b > s:
+                    break
+                if self.cruz[k] is None and self.cruz[k - 1] is not None:
+                    f = (b - self.s_ant) / (s - self.s_ant)
+                    self.cruz[k] = self.t_ant + (t - self.t_ant) * max(0.0, min(1.0, f))
+                    fechou = k - 1
+                k += 1
+        i = min(self.n - 1, int(s // self.L))
+        if kmh > self.vmax[i]:
+            self.vmax[i] = kmh
+        self.s_ant, self.t_ant = s, t
+        return fechou
+
+    def tempo(self, i):
+        a, b = self.cruz[i], self.cruz[i + 1]
+        return None if a is None or b is None else b - a
+
+    def resultado(self, ruas=None):
+        """Dict guardado no resumo do passeio ('desempenho')."""
+        ts, vs = [], []
+        for i in range(self.n):
+            t = self.tempo(i)
+            ts.append(None if t is None else round(t, 1))
+            vs.append(None if not t else round(self.L / t * 3.6, 1))
+        ok = [i for i in range(self.n) if vs[i] is not None]
+        r = {'n': self.n, 'L': round(self.L, 1), 'total': int(self.total), 't': ts, 'kmh': vs,
+             'vmax': [round(v, 1) for v in self.vmax], 'ruas': ruas or [],
+             'completo': len(ok) == self.n, 'feitos': len(ok)}
+        if ok:
+            r['rapido'] = max(ok, key=lambda i: vs[i])
+            r['lento'] = min(ok, key=lambda i: vs[i])
+        if r['completo']:
+            r['tempo_s'] = round(self.cruz[self.n] - self.cruz[0], 1)
+            r['media'] = round(self.total / r['tempo_s'] * 3.6, 1) if r['tempo_s'] else 0
+        return r
+
+
+class Trilho:
+    """A rota (dict com 'pontos') em metros, para saber onde um ponto cai nela."""
+    def __init__(self, rota):
+        p = rota['pontos']
+        self.proj = Proj(p[0][0], p[0][1])
+        self.x, self.y, self.s = [], [], []
+        acc = 0.0
+        for la, lo in p:
+            x, y = self.proj.xy(la, lo)
+            if self.x:
+                acc += math.sqrt((x - self.x[-1]) ** 2 + (y - self.y[-1]) ** 2)
+            self.x.append(x); self.y.append(y); self.s.append(acc)
+        self.total = acc
+        self.ruas = rota.get('ruas') or []
+        self.k = 0
+
+    def localizar(self, lat, lon):
+        """(metros ao longo da rota, metros fora dela); procura perto da ultima posicao e, perdido, na rota toda."""
+        x, y = self.proj.xy(lat, lon)
+        n = len(self.x) - 1
+
+        def busca(a, b):
+            m = (1e18, 0, 0.0)
+            for k in range(a, b):
+                ax, ay = self.x[k], self.y[k]
+                dx, dy = self.x[k + 1] - ax, self.y[k + 1] - ay
+                L = dx * dx + dy * dy
+                f = 0.0 if L == 0 else max(0.0, min(1.0, ((x - ax) * dx + (y - ay) * dy) / L))
+                d = (ax + dx * f - x) ** 2 + (ay + dy * f - y) ** 2
+                if d < m[0]:
+                    m = (d, k, f)
+            return m
+
+        d, k, f = busca(max(0, self.k - 3), min(n, self.k + 30))
+        if d > 60 * 60:
+            d, k, f = busca(0, n)
+        self.k = k
+        return self.s[k] + (self.s[k + 1] - self.s[k]) * f, math.sqrt(d)
+
+    def rua_de_cada(self, n, L):
+        """Nome da rua no meio de cada trecho."""
+        out = []
+        k = 0
+        for i in range(n):
+            meio = (i + 0.5) * L
+            while k < len(self.s) - 1 and self.s[k + 1] < meio:
+                k += 1
+            out.append(rua_perto(self.ruas, k + 1))
+        return out
+
+
+def rua_perto(ruas, k):
+    """Nome da rua no ponto k da rota; sem nome ali, o mais proximo antes ou depois."""
+    n = len(ruas)
+    for d in range(n):
+        for j in (k - d, k + d):
+            if 0 <= j < n and ruas[j]:
+                return ruas[j]
+    return ''
+
+
+def _seg(hora):
+    h, m, s = hora.split(':')
+    return int(h) * 3600 + int(m) * 60 + int(s)
+
+
+def desempenho_csv(rota, linhas):
+    """Desempenho de um passeio ja gravado (linhas do CSV hora,lat,lon,kmh,alt) numa rota."""
+    tr = Trilho(rota)
+    cr = Cronometro(tr.total)
+    t0 = ant = None
+    dia = 0
+    for ln in linhas:
+        c = ln.strip().split(',')
+        if len(c) < 4 or c[0] == 'hora':
+            continue
+        try:
+            t = _seg(c[0])
+            la, lo, v = float(c[1]), float(c[2]), float(c[3])
+        except (ValueError, IndexError):
+            continue
+        if ant is not None and t + dia < ant - 43200:
+            dia += 86400                                 # passou da meia-noite
+        t += dia
+        ant = t
+        if t0 is None:
+            t0 = t
+        s, fora = tr.localizar(la, lo)
+        cr.passo(s, t - t0, fora, v)
+    return cr.resultado(tr.rua_de_cada(cr.n, cr.L))
+
+
+def historico(pasta_passeios, rota_nome, rota=None, gravar=True):
+    """Execucoes de uma rota: [{'arquivo', 'inicio', 'metros', 'media', 'max', 'desempenho'}], da mais nova
+    para a mais velha. Passeios antigos sem 'desempenho' sao calculados pelo CSV (e guardados) se a rota vier."""
+    out = []
+    try:
+        nomes = sorted(os.listdir(pasta_passeios), reverse=True)
+    except OSError:
+        return out
+    for f in nomes:
+        if not f.endswith('.json'):
+            continue
+        cam = pasta_passeios + '/' + f
+        try:
+            with open(cam) as fh:
+                d = json.load(fh)
+        except (OSError, ValueError):
+            continue
+        if d.get('rota') != rota_nome:
+            continue
+        dp = d.get('desempenho')
+        if dp is None and rota:
+            try:
+                with open(cam[:-5] + '.csv') as fh:
+                    dp = desempenho_csv(rota, fh)
+                if dp.get('feitos'):
+                    d['desempenho'] = dp
+                    if gravar:
+                        with open(cam, 'w') as fh:
+                            json.dump(d, fh)
+            except (OSError, ValueError, ZeroDivisionError):
+                dp = None
+        if dp and dp.get('feitos'):
+            out.append({'arquivo': f[:-5], 'inicio': d.get('inicio', ''), 'metros': d.get('metros', 0),
+                        'media': d.get('media', 0), 'max': d.get('max', 0), 'desempenho': dp})
+    return out
+
+
+def melhores(hist, n):
+    """Melhor tempo de cada trecho e o melhor tempo total, entre as execucoes com o mesmo numero de trechos."""
+    best = [None] * n
+    total = None
+    for h in hist:
+        dp = h['desempenho']
+        if dp.get('n') != n:
+            continue
+        for i, t in enumerate(dp.get('t') or []):
+            if t and (best[i] is None or t < best[i]):
+                best[i] = t
+        if dp.get('completo') and (total is None or dp['tempo_s'] < total):
+            total = dp['tempo_s']
+    return best, total
+
+
 # ---------------- arquivos ----------------
 def lista(pasta):
     """(mapas, rotas): mapas = [info], rotas = [{'arquivo', 'nome', 'mapa', 'metros', 'curvas'}]."""

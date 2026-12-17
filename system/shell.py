@@ -376,6 +376,8 @@ def main():
                 import amiibo
                 amiibo.run()
             elif i == 4:
+                for m in [m for m in sys.modules if m == 'web' or m.startswith('web_')]:
+                    del sys.modules[m]            # abre sempre a versao gravada mais recente (paginas novas sem reiniciar)
                 import web
                 web.run()
             elif i == 5:

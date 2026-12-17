@@ -577,6 +577,7 @@ Lista completa em [8. Problemas encontrados e soluções](docs/mirim_tutorial_3e
 - [x] Placa de circuito impresso e gabaritos 3D
 - [x] Data e hora preservadas ao desligar (RTC PCF8563 + NTP)
 - [x] App GPS Bike: mapa offline, rotas com curvas, A-GPS, busca de destino, recálculo, vento e subidas
+- [x] GPS: voltas cronometradas por trecho na rota, recorde e comparação das voltas no app Web
 - [ ] GPS: mapa sob demanda (baixar a próxima região perto da borda do mapa e ao longo da rota)
 - [ ] GPS: localização ao vivo para a família e alerta de possível queda (liga e desliga)
 - [ ] GPS: passeio sincronizado ao chegar (PC, servidor próprio ou Strava)

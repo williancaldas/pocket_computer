@@ -959,6 +959,8 @@ class Gravador:
              'tempo_s': est['tempo'] // 1000, 'mov_s': est['mov'] // 1000,
              'media': round(est['media'], 1), 'max': round(est['max'], 1),
              'mapa': cfg.get('mapa', ''), 'rota': cfg.get('rota', '')}
+        if est.get('desempenho'):
+            r['desempenho'] = est['desempenho']
         try:
             with open(self.nome + '.json', 'w') as f:
                 json.dump(r, f)
@@ -1026,6 +1028,17 @@ def navegar(fonte, mapa, rota, cfg=None, gravar=False, destino=None):
     est['pontos'] = [(p.get('nome', ''), p['lat'], p['lon']) for p in ler_pontos() if 'lat' in p]
     est['proj'] = mapa.proj if mapa else getattr(fonte, 'proj', None)
     grav = Gravador() if gravar else None
+    crono = orig = None
+    best, best_total = [], None
+    if grav and rota and real and cfg.get('rota'):                  # cronometro por trechos da rota
+        import mapas as M
+        orig = rota
+        crono = M.Cronometro(rota.total)
+        try:
+            best, best_total = M.melhores(M.historico(storage.MOUNT + Gravador.PASTA, cfg['rota']), crono.n)
+        except Exception:
+            best, best_total = [None] * crono.n, None
+        est['crono'] = crono
     ant = None
     t0 = time.ticks_ms()
     t_rua = 0
@@ -1082,7 +1095,8 @@ def navegar(fonte, mapa, rota, cfg=None, gravar=False, destino=None):
                     bus.aprender(fonte.rumo)
                 if rb is not None and (not fonte.fix or fonte.vel < 6):
                     est['rumo'] = rb
-            if fonte.fix and fonte.novo:
+            novo_fix = fonte.fix and fonte.novo
+            if novo_fix:
                 fonte.novo = False
                 if ant is not None:
                     d = math.sqrt((fonte.x - ant[0]) ** 2 + (fonte.y - ant[1]) ** 2)
@@ -1108,6 +1122,19 @@ def navegar(fonte, mapa, rota, cfg=None, gravar=False, destino=None):
                 else:
                     s, fora = rota.localizar(fonte.x, fonte.y)
                     est['s'], est['fora'] = s, int(fora)
+            if crono and novo_fix:
+                if rota is orig:
+                    sm, fm = est['s'], est['fora']
+                else:                                                # recalculou: mede na rota original
+                    sm, fm = orig.localizar(fonte.x, fonte.y)
+                i = crono.passo(sm, est['tempo'] / 1000, fm, fonte.vel)
+                if i is not None:
+                    tt = crono.tempo(i)
+                    msg = 'trecho %d: %s' % (i + 1, fmt_t(tt))
+                    if i < len(best) and best[i]:
+                        d = tt - best[i]
+                        msg += ' %s%ds' % ('+' if d >= 0 else '-', abs(int(d)))
+                    est['aviso'] = (msg, time.ticks_add(time.ticks_ms(), 4000))
             if alvo and mapa and real and fonte.fix:                 # rota ate o destino / recalculo
                 longe = rota is None or est['fora'] > 40
                 est['fora_t'] = est['fora_t'] + dt if longe else 0
@@ -1144,14 +1171,60 @@ def navegar(fonte, mapa, rota, cfg=None, gravar=False, destino=None):
                 pass
         ui.flush_keys()
         if grav:
+            dp = None
+            if crono:
+                dp = crono.resultado(ruas_trechos(orig, crono.n, crono.L))
+                est['desempenho'] = dp if dp.get('feitos') else None
             nome = grav.fechar(est, cfg)
-            if nome:
+            if nome and dp and dp.get('feitos'):
+                resultado_rota(cfg.get('rota', ''), dp, best_total)
+            elif nome:
                 ui.message('GPS', ['Passeio gravado:', nome[len(storage.MOUNT):] + '.csv', '',
                                    '%.2f km em %d min' % (est['dist'] / 1000, est['tempo'] // 60000),
                                    'media %.1f km/h  max %.1f' % (est['media'], est['max']), '',
                                    'Veja no app Web, aba GPS.'])
             elif grav.erro:
                 ui.message('GPS', ['Nao gravou o passeio:', grav.erro[:30]])
+
+
+def fmt_t(seg):
+    seg = int(seg + 0.5)
+    return '%d:%02d:%02d' % (seg // 3600, seg // 60 % 60, seg % 60) if seg >= 3600 else '%d:%02d' % (seg // 60, seg % 60)
+
+
+def ruas_trechos(rota, n, L):
+    """Nome da rua no meio de cada trecho."""
+    import mapas as M
+    out, k = [], 0
+    for i in range(n):
+        meio = (i + 0.5) * L
+        while k < len(rota.s) - 1 and rota.s[k + 1] < meio:
+            k += 1
+        out.append(M.rua_perto(rota.ruas, k + 1))
+    return out
+
+
+def resultado_rota(nome, dp, best_total):
+    """Tela do fim de um passeio cronometrado."""
+    def tr(i):
+        rua = dp['ruas'][i] if i < len(dp.get('ruas', [])) and dp['ruas'][i] else ''
+        return ('trecho %d  %.1f km/h  %s' % (i + 1, dp['kmh'][i], rua))[:ui.COLS - 1]
+    ls = []
+    if dp.get('completo'):
+        ls.append('Tempo: %s   media %.1f km/h' % (fmt_t(dp['tempo_s']), dp['media']))
+        if best_total is None:
+            ls.append('Primeira volta completa nesta rota!')
+        elif dp['tempo_s'] < best_total:
+            ls.append('RECORDE! %d s melhor que %s' % (int(best_total - dp['tempo_s']), fmt_t(best_total)))
+        else:
+            ls.append('Recorde: %s (+%d s)' % (fmt_t(best_total), int(dp['tempo_s'] - best_total)))
+    else:
+        ls.append('Rota incompleta: %d de %d trechos' % (dp['feitos'], dp['n']))
+    ls.append('')
+    if 'rapido' in dp:
+        ls += ['Mais rapido:', ' ' + tr(dp['rapido']), 'Mais lento:', ' ' + tr(dp['lento'])]
+    ls += ['', 'Compare na aba GPS do app Web.']
+    ui.message('Rota ' + nome[:20], ls)
 
 
 def calcular(grafo, fonte, alvo, mapa, cfg):
@@ -1443,9 +1516,20 @@ def ver_rota(rota, mapa, cfg):
 
 def abrir_rota(rota, mapa, cfg):
     """Depois de escolher a rota: ja abre o mapa com ela do jeito que a pessoa quiser."""
+    import mapas as M
+    try:
+        hist = M.historico(storage.MOUNT + Gravador.PASTA, cfg.get('rota', ''))
+    except Exception:
+        hist = []
+    n, _ = M.trechos(rota.total)
+    _, recorde = M.melhores(hist, n)
+    cab = '%d curvas  |  mapa %s' % (len(rota.curvas), cfg.get('mapa', ''))
+    if recorde:
+        cab = 'recorde %s  |  %d voltas' % (fmt_t(recorde), len(hist))
     k = ui.menu('Rota %s  %.1f km' % (cfg.get('rota', ''), rota.total / 1000),
-                ['Navegar com o GPS', 'Simular a rota', 'Ver a rota no mapa', 'Voltar'], spacing=2,
-                header=('%d curvas  |  mapa %s' % (len(rota.curvas), cfg.get('mapa', '')))[:ui.COLS])
+                ['Pedalar e cronometrar' if cfg.get('gravar') else 'Navegar com o GPS', 'Simular a rota',
+                 'Ver a rota no mapa', 'Minhas voltas (%d)' % len(hist), 'Voltar'], spacing=2,
+                header=cab[:ui.COLS])
     rota.k = 0
     if k == 0:
         g = GPS(mapa.proj, cfg)
@@ -1455,6 +1539,49 @@ def abrir_rota(rota, mapa, cfg):
         navegar(Simulacao(rota, mapa.proj, cfg['rota']), mapa, rota, cfg)
     elif k == 2:
         ver_rota(rota, mapa, cfg)
+    elif k == 3:
+        voltas(cfg.get('rota', ''), hist, n)
+
+
+def voltas(nome, hist, n):
+    """As vezes que a rota foi pedalada: tempo, media e diferenca para o recorde; Enter abre os trechos."""
+    import mapas as M
+    if not hist:
+        ui.message('Rota ' + nome[:20], ['Nenhuma volta gravada nesta rota.', '',
+                                         'Escolha "Pedalar e cronometrar"', 'com o GPS ligado.'])
+        return
+    best, recorde = M.melhores(hist, n)
+    sel = 0
+    while True:
+        itens = []
+        for h in hist:
+            dp = h['desempenho']
+            data = h['inicio'][8:10] + '/' + h['inicio'][5:7] + ' ' + h['inicio'][11:16]
+            if dp.get('completo'):
+                dif = dp['tempo_s'] - recorde if recorde else 0
+                itens.append('%s %s %4.1f %s' % (data, fmt_t(dp['tempo_s']), dp['media'],
+                                                 'REC' if dif < 0.5 else '+%ds' % dif))
+            else:
+                itens.append('%s incompleta %d/%d' % (data, dp['feitos'], dp['n']))
+        i = ui.menu('Voltas: ' + nome[:20], itens, sel=sel, header='data  tempo  km/h  recorde'[:ui.COLS])
+        if i is None:
+            return
+        sel = i
+        dp = hist[i]['desempenho']
+        ls = []
+        for j in range(dp['n']):
+            t = dp['t'][j]
+            if t is None:
+                ls.append('%d  --' % (j + 1))
+                continue
+            m = '*' if j == dp.get('rapido') else ('-' if j == dp.get('lento') else ' ')
+            dif = ''
+            if dp['n'] == n and best[j] and t > best[j] + 0.5:
+                dif = '+%ds' % (t - best[j])
+            ls.append(('%d%s %s %4.1fkm/h %s %s' % (j + 1, m, fmt_t(t), dp['kmh'][j], dif,
+                                                    (dp.get('ruas') or [''] * dp['n'])[j]))[:ui.COLS])
+        ls.append('* mais rapido  - mais lento')
+        ui.message(hist[i]['inicio'][:16], ls)
 
 
 def _numero(t, rot, ini=''):
