@@ -422,6 +422,8 @@ def buscar(cfg, pasta, mapa, perto_ll=None):
     res = locais(q, cfg, pasta, perto)
     online_feito = False
     while True:
+        import telas as TL
+        cores = {'ponto': TL.T_VERDE, 'rua': TL.T_LARANJA, 'web': TL.T_AMARELO}
         itens = []
         for tipo, nome, la, lo in res:
             dist = ''
@@ -429,38 +431,39 @@ def buscar(cfg, pasta, mapa, perto_ll=None):
                 x, y = mapa.proj.xy(la, lo)
                 bx, by = perto or (0.0, 0.0)
                 m = ((x - bx) ** 2 + (y - by) ** 2) ** 0.5
-                dist = '  %.1f km' % (m / 1000) if m >= 1000 else '  %d m' % m
-            itens.append(('%s %s' % ({'ponto': '*', 'rua': '=', 'web': '@'}[tipo], nome))[:ui.COLS - 9] + dist)
+                dist = '%.1f km' % (m / 1000) if m >= 1000 else '%d m' % m
+            seg = [(0, {'ponto': '*', 'rua': '=', 'web': '@'}[tipo], cores[tipo]),
+                   (2, TL.txt(nome)[:ui.COLS - 3 - (len(dist) + 1 if dist else 0)], TL.T_BRANCO)]
+            if dist:
+                seg.append((ui.COLS - 1 - len(dist), dist, TL.T_CINZA))
+            itens.append([seg])
         if not online_feito:
-            itens.append('@ Buscar "%s" na internet' % q[:18])
-        itens.append('Nova busca')
-        i = ui.menu('Destino: ' + q[:24], itens, header='* ponto   = rua do mapa   @ OpenStreetMap')
+            itens.append([[(0, '@', TL.T_AMARELO), (2, 'Buscar "%s" na internet' % q[:18], TL.T_CLARO)]])
+        itens.append([[(2, 'Nova busca', TL.T_CLARO)]])
+        i = TL.escolher('Destino: ' + q[:24], itens,
+                        cab=[('* ponto  = rua do mapa  @ internet', TL.T_CINZA)] if res else
+                        [('Nada no mapa com "%s"' % q[:20], TL.T_AMARELO)])
         if i is None:
             return None
-        if itens[i] == 'Nova busca':
+        if i == len(itens) - 1:
             return buscar(cfg, pasta, mapa, perto_ll)
         if i < len(res):
             return res[i][1], res[i][2], res[i][3]
         online_feito = True                                 # "buscar na internet"
-        ui.screen('Ir para...', 'Esc cancela')
-        lin = [1]
-
-        def aviso(s):
-            ui.text(0, lin[0], ui.pad(s[:ui.COLS], ui.COLS))
-            lin[0] = min(lin[0] + 1, 20)
-
+        aviso = TL.Painel('Ir para...', 'Esc cancela').escreve
         e = rede(cfg, aviso, 10)
         if e:
-            ui.message('Ir para...', ['Sem internet:', e[:36], '', 'Salve o hotspot do celular em', 'Configurar o GPS.'])
+            TL.erro('Ir para...', 'Sem internet', e, ['Salve o hotspot do celular em "Configurar o GPS".'])
             continue
-        aviso('perguntando ao OpenStreetMap...')
+        aviso('perguntando ao OpenStreetMap...', TL.T_BRANCO)
         try:
             web = nominatim(q, _caixa(cfg, pasta))
         except Exception as ex:
-            ui.message('Ir para...', ['A busca falhou:', str(ex)[:36]])
+            TL.erro('Ir para...', 'A busca falhou', ex)
             continue
         if not web:
-            ui.message('Ir para...', ['Nada com "%s"' % q[:24], 'dentro do mapa ' + cfg.get('mapa', '') + '.'])
+            TL.aviso('Ir para...', [('Nada com "%s"' % q[:24], TL.T_AMARELO),
+                                    'dentro do mapa ' + cfg.get('mapa', '') + '.'])
         res = [('web', n, la, lo) for n, la, lo in web] + res
 
 
@@ -469,12 +472,8 @@ def receber(cfg):
     """Liga o servidor web ate o celular salvar uma rota com "usar no Mirim". Devolve o nome dela ou None."""
     import network
     import asyncio
-    ui.screen('Receber rota do celular', 'Esc cancela')
-    lin = [1]
-
-    def aviso(s):
-        ui.text(0, lin[0], ui.pad(s[:ui.COLS], ui.COLS), ui.DIM)
-        lin[0] = min(lin[0] + 1, 6)
+    import telas as TL
+    aviso = TL.Painel('Receber rota do celular', 'Esc cancela').escreve
 
     import web
     e = rede(cfg, aviso, 12) if redes(cfg) else 'sem rede salva'
@@ -496,15 +495,15 @@ def receber(cfg):
     web_gps.AO_SALVAR = lambda nome: recebida.__setitem__(0, nome)
     ui.screen('Receber rota do celular', 'Esc cancela')
     url = 'http://%s/gps/mapa?m=%s' % (ip, cfg.get('mapa', ''))
-    ui.text(0, 1, 'No celular, entre em:', ui.DIM)
-    ui.text(0, 2, ui.pad(como[:ui.COLS], ui.COLS))
-    ui.text(0, 4, 'e abra no navegador:', ui.DIM)
-    ui.text(0, 5, ui.pad(url[:ui.COLS], ui.COLS), ui.FG)
+    TL.linha(0, '1. No celular, entre em', TL.T_CINZA)
+    TL.linha(1, como, TL.T_BRANCO)
+    TL.linha(3, '2. Abra no navegador', TL.T_CINZA)
+    TL.linha(4, url[:ui.COLS], TL.T_AMARELO)
     if len(url) > ui.COLS:
-        ui.text(0, 6, ui.pad(url[ui.COLS:], ui.COLS), ui.FG)
-    ui.text(0, 8, 'Toque o destino no mapa (ou busque),', ui.DIM)
-    ui.text(0, 9, 'marque "usar no Mirim" e salve.', ui.DIM)
-    ui.text(0, 10, 'A rota abre aqui sozinha.', ui.DIM)
+        TL.linha(5, url[ui.COLS:], TL.T_AMARELO)
+    TL.linha(7, '3. Toque o destino no mapa (ou busque),', TL.T_CINZA)
+    TL.linha(8, '   marque "usar no Mirim" e salve.', TL.T_CINZA)
+    TL.linha(10, 'A rota abre aqui sozinha.', TL.T_VERDE)
 
     async def vigia():
         while True:
@@ -527,7 +526,7 @@ def receber(cfg):
     try:
         asyncio.run(principal())
     except Exception as ex:
-        ui.message('GPS', ['Erro no servidor:', str(ex)[:36]])
+        TL.erro('Receber rota do celular', 'Erro no servidor', ex)
     finally:
         web_gps.AO_SALVAR = None
         try:

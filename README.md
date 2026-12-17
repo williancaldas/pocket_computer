@@ -441,6 +441,7 @@ pocket_computer/
 │   ├── onibus.py            # app Ônibus: linhas do DF, horários, paradas, acompanhar a viagem com o GPS
 │   ├── onibus_dados.py      # download dos dados abertos da Semob-DF e consultas (linhas, paradas, horários)
 │   ├── web_onibus.py        # aba Ônibus do app Web: busca, mapa da linha, horários e ônibus ao vivo
+│   ├── telas.py             # listas, avisos e cores do texto usados pelos apps GPS e Ônibus
 │   └── icons.py, logo.py    # bitmaps 1 bpp
 ├── sd/                      # exemplos para o cartão microSD
 │   ├── clima_local.py, matrix.py, locomotiva.py, sol.py

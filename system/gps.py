@@ -28,6 +28,8 @@ import math, time, struct, json, framebuf
 from array import array
 import ui, storage, canvas
 import term as T
+import telas as TL
+from telas import T_BRANCO, T_CLARO, T_CINZA, T_LARANJA, T_AMARELO, T_VERDE, T_VERMELHO
 
 UART_ID = 1
 I2C_LOTE = 64       # bytes lidos por transacao I2C (curto, para nao segurar o teclado)
@@ -774,8 +776,8 @@ def desenhar(fonte, mapa, rota, trilha, est):
                 dd = '%.1f' % (falta / 1000)
             fim = digitos(dd, px + 36, 60, BRANCO, 3)
             c.text('km' if falta >= 1000 else 'm', fim + 2, 70, DIM)
-            c.text('> ' + dr.upper()[:11], px, 88, cor)
-            c.text((rua_c or ' ')[:12], px, 98, DIM)
+            c.text(dr.upper()[:13], px, 88, cor)                # a seta ja mostra o lado: o texto cabe inteiro
+            c.text((rua_c or ' ')[:13], px, 98, TXT)
     elif est.get('destino'):
         c.text('DESTINO', px, 56, LARANJA)
         c.text(est['destino'][:13], px, 68, TXT)
@@ -1179,12 +1181,14 @@ def navegar(fonte, mapa, rota, cfg=None, gravar=False, destino=None):
             if nome and dp and dp.get('feitos'):
                 resultado_rota(cfg.get('rota', ''), dp, best_total)
             elif nome:
-                ui.message('GPS', ['Passeio gravado:', nome[len(storage.MOUNT):] + '.csv', '',
-                                   '%.2f km em %d min' % (est['dist'] / 1000, est['tempo'] // 60000),
-                                   'media %.1f km/h  max %.1f' % (est['media'], est['max']), '',
-                                   'Veja no app Web, aba GPS.'])
+                TL.aviso('Passeio gravado', [('%.2f km em %d min' % (est['dist'] / 1000, est['tempo'] // 60000),
+                                              T_AMARELO),
+                                             ('media %.1f km/h   max %.1f km/h' % (est['media'], est['max']),
+                                              T_BRANCO), '',
+                                             ('arquivo', T_CINZA), (nome[len(storage.MOUNT):] + '.csv', T_CLARO),
+                                             '', 'Veja no app Web, aba GPS.'])
             elif grav.erro:
-                ui.message('GPS', ['Nao gravou o passeio:', grav.erro[:30]])
+                TL.erro('GPS', 'Nao gravou o passeio', grav.erro)
 
 
 def fmt_t(seg):
@@ -1208,23 +1212,23 @@ def resultado_rota(nome, dp, best_total):
     """Tela do fim de um passeio cronometrado."""
     def tr(i):
         rua = dp['ruas'][i] if i < len(dp.get('ruas', [])) and dp['ruas'][i] else ''
-        return ('trecho %d  %.1f km/h  %s' % (i + 1, dp['kmh'][i], rua))[:ui.COLS - 1]
+        return 'trecho %d  %.1f km/h  %s' % (i + 1, dp['kmh'][i], rua)
     ls = []
     if dp.get('completo'):
-        ls.append('Tempo: %s   media %.1f km/h' % (fmt_t(dp['tempo_s']), dp['media']))
+        ls.append(('Tempo %s   media %.1f km/h' % (fmt_t(dp['tempo_s']), dp['media']), T_AMARELO))
         if best_total is None:
-            ls.append('Primeira volta completa nesta rota!')
+            ls.append(('Primeira volta completa nesta rota!', T_VERDE))
         elif dp['tempo_s'] < best_total:
-            ls.append('RECORDE! %d s melhor que %s' % (int(best_total - dp['tempo_s']), fmt_t(best_total)))
+            ls.append(('RECORDE! %d s melhor que %s' % (int(best_total - dp['tempo_s']), fmt_t(best_total)), T_VERDE))
         else:
-            ls.append('Recorde: %s (+%d s)' % (fmt_t(best_total), int(dp['tempo_s'] - best_total)))
+            ls.append(('recorde %s  (+%d s)' % (fmt_t(best_total), int(dp['tempo_s'] - best_total)), T_LARANJA))
     else:
-        ls.append('Rota incompleta: %d de %d trechos' % (dp['feitos'], dp['n']))
-    ls.append('')
+        ls.append(('Rota incompleta: %d de %d trechos' % (dp['feitos'], dp['n']), T_LARANJA))
     if 'rapido' in dp:
-        ls += ['Mais rapido:', ' ' + tr(dp['rapido']), 'Mais lento:', ' ' + tr(dp['lento'])]
-    ls += ['', 'Compare na aba GPS do app Web.']
-    ui.message('Rota ' + nome[:20], ls)
+        ls += ['', ('Mais rapido', T_VERDE), (tr(dp['rapido']), T_BRANCO),
+               ('Mais lento', T_LARANJA), (tr(dp['lento']), T_BRANCO)]
+    ls += ['', ('Compare na aba GPS do app Web.', T_CINZA)]
+    TL.aviso('Rota ' + nome[:20], ls)
 
 
 def calcular(grafo, fonte, alvo, mapa, cfg):
@@ -1278,25 +1282,25 @@ def diagnostico(proj, cfg=None):
     try:
         g = GPS(proj, cfg)
     except Exception as e:
-        ui.message('GPS', ['Nao abri o GPS:', str(e)[:36], '', 'Confira a comunicacao em', 'Configurar o modulo GPS.'])
+        TL.erro('GPS', 'Nao abri o GPS', e, ['Confira a comunicacao em "Configurar o GPS".'])
         return
-    ui.screen('GPS: diagnostico', 'Esc volta', right=g.desc)
+    ui.screen('Diagnostico do modulo', 'Esc volta', right=g.desc)
+    TL.separador(ui.Y0 + 3 + 2 * TL.LH + 1)
     try:
         while True:
             if ui.key_available() and ui.getkey() == 'esc':
                 return
             g.atualizar()
-            ui.text(0, 0, ui.pad('bytes %d  fix %s  sat %d  hdop %.1f' % (g.bytes, 'sim' if g.fix else 'nao',
-                                                                          g.sats, g.hdop), ui.COLS))
-            ui.text(0, 1, ui.pad('lat %s  lon %s' % ('%.5f' % g.lat if g.lat else '--',
-                                                     '%.5f' % g.lon if g.lon else '--'), ui.COLS))
-            ui.hline(1)
-            for i in range(12):
+            TL.linha(0, 'fix ' + ('sim' if g.fix else 'nao'), T_VERDE if g.fix else T_LARANJA)
+            TL.linha(0, 'sat %-2d  hdop %.1f  bytes %d' % (g.sats, g.hdop, g.bytes), T_BRANCO, col=9)
+            TL.linha(1, 'lat %s  lon %s' % ('%.5f' % g.lat if g.lat else '--', '%.5f' % g.lon if g.lon else '--'),
+                     T_AMARELO if g.lat else T_CINZA)
+            for i in range(13):
                 s = g.ultimas[i] if i < len(g.ultimas) else ''
-                ui.text(0, 3 + i * 2, ui.pad(s, ui.COLS), ui.DIM if i < len(g.ultimas) - 1 else ui.FG)
+                TL.linha(3 + i, s, T_CINZA if i < len(g.ultimas) - 1 else T_CLARO)
             if not g.bytes:
-                ui.text(0, 24, ui.pad('nada chegando: confira ' + ('SDA/SCL' if g.i2c else 'TX -> ' + g.desc.split()[1]),
-                                      ui.COLS))
+                TL.linha(16, 'nada chegando: confira ' + ('SDA/SCL' if g.i2c else 'TX -> ' + g.desc.split()[1]),
+                         T_VERMELHO)
             time.sleep_ms(300)
     finally:
         g.fechar()
@@ -1329,47 +1333,44 @@ def preparar(g, cfg, mapa):
     quer_vento = cfg.get('vento', True) and not O.clima_valido(cfg)
     if not cfg.get('agps', True) and int(cfg.get('hz', 1)) <= 1 and not quer_vento:
         return
-    ui.screen('GPS: preparando o modulo', 'Esc pula')
-    lin = [1]
-
-    def aviso(s):
-        ui.text(0, lin[0], ui.pad(s[:ui.COLS], ui.COLS), ui.DIM)
-        lin[0] = min(lin[0] + 1, 20)
+    pn = TL.Painel('Preparando o GPS', 'Esc pula')
+    aviso = pn.escreve
 
     g.atualizar()
     if cfg.get('agps', True) and not g.fix:
         try:
-            aviso('A-GPS: ' + O.agps(g, cfg, mapa.proj if mapa else None, aviso))
+            aviso('A-GPS: ' + O.agps(g, cfg, mapa.proj if mapa else None, aviso), T_BRANCO)
         except Exception as e:
-            aviso('A-GPS falhou: ' + str(e)[:24])
+            aviso('A-GPS falhou: ' + str(e)[:24], T_VERMELHO)
     if cfg.get('vento', True) and not O.clima_valido(cfg):
         pos = cfg.get('ult_pos') or ((mapa.proj.lat0, mapa.proj.lon0) if mapa else None)
         try:
             O.atualizar_clima(cfg, pos, aviso)
         except Exception as e:
-            aviso('vento: ' + str(e)[:28])
+            aviso('vento: ' + str(e)[:28], T_VERMELHO)
     cl = O.clima_valido(cfg)
     if cl:
         aviso('vento %d km/h (rajada %d)' % (cl['v'], cl['raj']) +
-              ('  chuva em %d min' % cl['chuva_min'] if cl.get('chuva_min') is not None else ''))
+              ('  chuva em %d min' % cl['chuva_min'] if cl.get('chuva_min') is not None else ''), T_AMARELO)
     t = taxa(g, cfg)
     if t:
-        aviso('taxa: ' + t)
+        aviso('taxa: ' + t, T_BRANCO)
     time.sleep_ms(600)
     ui.flush_keys()
 
 
 def detectar_baud(cfg):
     """Le a UART em cada baud ate achar frases NMEA validas; salva o que achou."""
-    ui.screen('GPS: detectar o baud', 'Esc cancela')
+    ui.screen('Detectar o baud', 'Esc cancela')
+    TL.linha(0, 'Ouvindo a UART em cada velocidade:', T_CINZA)
     for i, b in enumerate(BAUDS):
         c2 = dict(cfg)
         c2.update(modo='uart', baud=b)
-        ui.text(0, 1 + i, ui.pad('%6d ...' % b, ui.COLS))
+        TL.linha(2 + i, '%6d  ouvindo...' % b, T_BRANCO)
         try:
             g = GPS(None, c2)
         except Exception as e:
-            ui.message('GPS', ['Nao abri a UART:', str(e)[:36]])
+            TL.erro('Detectar o baud', 'Nao abri a UART', e)
             return
         try:
             t = time.ticks_ms()
@@ -1381,16 +1382,18 @@ def detectar_baud(cfg):
         finally:
             g.fechar()
         ok = len(g.ultimas)
-        ui.text(0, 1 + i, ui.pad('%6d  %s' % (b, ('%d frases validas' % ok) if ok else
-                                               ('%d bytes, nada valido' % g.bytes) if g.bytes else 'nada'), ui.COLS))
+        TL.linha(2 + i, '%6d  %s' % (b, ('%d frases validas' % ok) if ok else
+                                     ('%d bytes, nada valido' % g.bytes) if g.bytes else 'nada'),
+                 T_VERDE if ok >= 2 else T_CINZA)
         if ok >= 2:
             cfg['baud'] = b
             if cfg['modo'] == 'i2c':
                 cfg['modo'] = 'auto'
             salvar_cfg(cfg)
-            ui.message('GPS', ['Modulo na UART a %d baud.' % b, '', 'Configuracao salva.'])
+            TL.aviso('Detectar o baud', [('Modulo na UART a %d baud.' % b, T_VERDE), '', 'Configuracao salva.'])
             return
-    ui.message('GPS', ['Nada valido em nenhum baud.', '', 'Confira: TX do modulo no D6,', 'GND comum e 5V no VCC.'])
+    TL.aviso('Detectar o baud', [('Nada valido em nenhum baud.', T_VERMELHO), '', 'Confira:',
+                                 ('TX do modulo no D6', T_BRANCO), ('GND comum e 5V no VCC', T_BRANCO)])
 
 
 def testar_agps(cfg):
@@ -1398,25 +1401,20 @@ def testar_agps(cfg):
     try:
         g = GPS(None, cfg)
     except Exception as e:
-        ui.message('GPS', ['Nao abri o GPS:', str(e)[:36]])
+        TL.erro('Testar o A-GPS', 'Nao abri o GPS', e)
         return
     import gps_online as O
-    ui.screen('Testar o A-GPS', 'Esc volta', right=g.desc)
-    lin = [1]
-
-    def aviso(s):
-        ui.text(0, lin[0], ui.pad(s[:ui.COLS], ui.COLS), ui.DIM)
-        lin[0] = min(lin[0] + 1, 14)
+    pn = TL.Painel('Testar o A-GPS', 'Esc volta', right=g.desc, ate=TL.LINHAS - 3)
+    aviso = pn.escreve
 
     try:
         g.atualizar()
         if g.fix:
-            aviso('o modulo ja tem fix: desligue-o por')
-            aviso('uns minutos para o teste valer.')
+            aviso('O modulo ja tem fix: desligue-o por uns minutos para o teste valer.', T_AMARELO)
         try:
-            aviso('resultado: ' + O.agps(g, cfg, None, aviso))
+            aviso('resultado: ' + O.agps(g, cfg, None, aviso), T_BRANCO)
         except Exception as e:
-            aviso('falhou: ' + str(e)[:28])
+            aviso('falhou: ' + str(e)[:28], T_VERMELHO)
         t0 = time.ticks_ms()
         while True:
             if ui.key_available() and ui.getkey() == 'esc':
@@ -1424,9 +1422,9 @@ def testar_agps(cfg):
             g.atualizar()
             seg = time.ticks_diff(time.ticks_ms(), t0) // 1000
             if g.fix:
-                ui.text(0, 16, ui.pad('FIX em %d s  (%d satelites)' % (seg, g.sats), ui.COLS), ui.FG)
+                TL.linha(TL.LINHAS - 1, 'FIX em %d s  (%d satelites)' % (seg, g.sats), T_VERDE)
             else:
-                ui.text(0, 16, ui.pad('esperando o fix: %d s  sat %d' % (seg, g.sats), ui.COLS))
+                TL.linha(TL.LINHAS - 1, 'esperando o fix: %d s   sat %d' % (seg, g.sats), T_AMARELO)
             time.sleep_ms(200)
     finally:
         g.fechar()
@@ -1436,7 +1434,8 @@ def testar_agps(cfg):
 def ir_para(cfg, mapa):
     """Busca um destino e navega ate ele: a rota sai de onde a bike estiver, no primeiro fix."""
     if not mapa:
-        ui.message('Ir para...', ['Precisa de um mapa carregado.', '', 'Use "Baixar mapa" ou "Mapa e rota".'])
+        TL.aviso('Ir para...', [('Precisa de um mapa carregado.', T_AMARELO), '',
+                                'Use "Baixar mapa" ou "Mapa e rota".'])
         return
     import gps_online as O
     perto = tuple(cfg['ult_pos']) if cfg.get('ult_pos') else None
@@ -1446,19 +1445,20 @@ def ir_para(cfg, mapa):
         return
     x, y = mapa.proj.xy(d[1], d[2])
     if max(abs(x), abs(y)) > 1000 * (cfg.get('raio_km') or 2) + 4500:
-        ui.message('Ir para...', [d[0][:36], 'fica fora do mapa ' + cfg['mapa'] + '.', '',
-                                  'Baixe um mapa dessa regiao.'])
+        TL.aviso('Ir para...', [(d[0], T_BRANCO), ('fica fora do mapa ' + cfg['mapa'] + '.', T_AMARELO), '',
+                                'Baixe um mapa dessa regiao.'])
         return
-    k = ui.menu('Ir para ' + d[0][:28], ['Navegar ate la (GPS)', 'Marcar como ponto', 'Voltar'], spacing=2,
-                header='%.5f, %.5f' % (d[1], d[2]))
+    k = TL.escolher('Ir para...', [('Navegar ate la', 'a rota sai de onde voce estiver (GPS)'),
+                                   ('Marcar como ponto', 'para buscar depois'), 'Voltar'],
+                    cab=[(d[0][:ui.COLS], T_LARANJA), ('%.5f, %.5f' % (d[1], d[2]), T_CINZA)])
     if k == 1:
         pts = ler_pontos()
         pts.append({'nome': d[0][:24], 'lat': round(d[1], 6), 'lon': round(d[2], 6), 'mapa': cfg.get('mapa', '')})
         try:
             salvar_pontos(pts)
-            ui.message('Ir para...', ['Ponto salvo: ' + d[0][:24]])
+            TL.aviso('Ir para...', [('Ponto salvo', T_VERDE), (d[0], T_BRANCO)])
         except OSError as e:
-            ui.message('Ir para...', ['Nao salvou:', str(e)[:36]])
+            TL.erro('Ir para...', 'Nao salvou', e)
         return
     if k != 0:
         return
@@ -1473,23 +1473,24 @@ def escolher(cfg):
     p = pasta()
     mps, rts = M.lista(p) if p else ([], [])
     if not mps:
-        ui.message('GPS', ['Nenhum mapa em /sd/mapas.', '', 'Use "Baixar mapa" ou a aba GPS', 'do app Web.'])
+        TL.aviso('Mapa e rota', [('Nenhum mapa em /sd/mapas.', T_AMARELO), '',
+                                 'Use "Baixar mapa" ou a aba GPS do app Web.'])
         return False
     nomes = [m['nome'] for m in mps]
     sel = nomes.index(cfg['mapa']) if cfg.get('mapa') in nomes else 0
-    i = ui.menu('Escolha o mapa', ['%s  (%d vias)' % (m['nome'], m.get('vias', 0)) if m.get('vias') else m['nome']
-                                   for m in mps], sel=sel)
+    i = TL.escolher('Escolha o mapa', [TL.par(m['nome'], '%d vias' % m['vias'] if m.get('vias') else '', T_CINZA)
+                                       for m in mps], sel)
     if i is None:
         return False
     mapa = nomes[i]
     minhas = [r for r in rts if r['mapa'] == mapa]
-    itens = ['Pedalar livre (sem rota)'] + ['%s  %.1f km' % (r['nome'], r['metros'] / 1000) for r in minhas]
+    itens = [('Pedalar livre', 'sem rota')] + [TL.par(r['nome'], '%.1f km' % (r['metros'] / 1000)) for r in minhas]
     sel = 0
     for j, r in enumerate(minhas):
         if r['nome'] == cfg.get('rota'):
             sel = j + 1
-    j = ui.menu('Rota em ' + mapa, itens, sel=sel,
-                header='Rotas novas: aba GPS do app Web' if not minhas else None)
+    j = TL.escolher('Rota em ' + mapa, itens, sel,
+                    cab=[('Rotas novas: aba GPS do app Web', T_CINZA)] if not minhas else None)
     if j is None:
         return False
     cfg['mapa'] = mapa
@@ -1523,13 +1524,17 @@ def abrir_rota(rota, mapa, cfg):
         hist = []
     n, _ = M.trechos(rota.total)
     _, recorde = M.melhores(hist, n)
-    cab = '%d curvas  |  mapa %s' % (len(rota.curvas), cfg.get('mapa', ''))
+    cab = [('%.1f km  %d curvas  mapa %s' % (rota.total / 1000, len(rota.curvas), cfg.get('mapa', '')), T_AMARELO)]
     if recorde:
-        cab = 'recorde %s  |  %d voltas' % (fmt_t(recorde), len(hist))
-    k = ui.menu('Rota %s  %.1f km' % (cfg.get('rota', ''), rota.total / 1000),
-                ['Pedalar e cronometrar' if cfg.get('gravar') else 'Navegar com o GPS', 'Simular a rota',
-                 'Ver a rota no mapa', 'Minhas voltas (%d)' % len(hist), 'Voltar'], spacing=2,
-                header=cab[:ui.COLS])
+        cab.append(('recorde %s em %d volta%s' % (fmt_t(recorde), len(hist), '' if len(hist) == 1 else 's'), T_VERDE))
+    nv = len(hist)
+    k = TL.escolher('Rota ' + cfg.get('rota', ''),
+                    [('Pedalar e cronometrar', 'grava o tempo de cada trecho') if cfg.get('gravar') else
+                     ('Navegar com o GPS', 'segue a rota com a sua posicao'),
+                     ('Simular a rota', 'anda sozinho pela rota, sem GPS'),
+                     ('Ver a rota no mapa', 'inteira; Espaco anda, + - zoom'),
+                     ('Minhas voltas', ('%d gravada%s' % (nv, '' if nv == 1 else 's')) if nv else 'nenhuma ainda'),
+                     'Voltar'], cab=cab)
     rota.k = 0
     if k == 0:
         g = GPS(mapa.proj, cfg)
@@ -1547,8 +1552,8 @@ def voltas(nome, hist, n):
     """As vezes que a rota foi pedalada: tempo, media e diferenca para o recorde; Enter abre os trechos."""
     import mapas as M
     if not hist:
-        ui.message('Rota ' + nome[:20], ['Nenhuma volta gravada nesta rota.', '',
-                                         'Escolha "Pedalar e cronometrar"', 'com o GPS ligado.'])
+        TL.aviso('Rota ' + nome[:20], [('Nenhuma volta gravada nesta rota.', T_AMARELO), '',
+                                       'Escolha "Pedalar e cronometrar" com o GPS ligado.'])
         return
     best, recorde = M.melhores(hist, n)
     sel = 0
@@ -1557,31 +1562,38 @@ def voltas(nome, hist, n):
         for h in hist:
             dp = h['desempenho']
             data = h['inicio'][8:10] + '/' + h['inicio'][5:7] + ' ' + h['inicio'][11:16]
+            seg = [(0, data, T_CLARO)]
             if dp.get('completo'):
                 dif = dp['tempo_s'] - recorde if recorde else 0
-                itens.append('%s %s %4.1f %s' % (data, fmt_t(dp['tempo_s']), dp['media'],
-                                                 'REC' if dif < 0.5 else '+%ds' % dif))
+                seg += [(13, fmt_t(dp['tempo_s']), T_BRANCO), (21, '%4.1f' % dp['media'], T_CLARO),
+                        (28, 'REC', T_VERDE) if dif < 0.5 else (28, '+%ds' % dif, T_LARANJA)]
             else:
-                itens.append('%s incompleta %d/%d' % (data, dp['feitos'], dp['n']))
-        i = ui.menu('Voltas: ' + nome[:20], itens, sel=sel, header='data  tempo  km/h  recorde'[:ui.COLS])
+                seg.append((13, 'incompleta %d/%d' % (dp['feitos'], dp['n']), T_CINZA))
+            itens.append([seg])
+        i = TL.escolher('Voltas: ' + nome[:20], itens, sel,
+                        cab=[('data         tempo   km/h   recorde', T_CINZA)])
         if i is None:
             return
         sel = i
         dp = hist[i]['desempenho']
         ls = []
+        ruas = dp.get('ruas') or [''] * dp['n']
         for j in range(dp['n']):
             t = dp['t'][j]
             if t is None:
-                ls.append('%d  --' % (j + 1))
+                ls.append([(0, '%2d' % (j + 1), T_CINZA), (4, '--', T_CINZA)])
                 continue
-            m = '*' if j == dp.get('rapido') else ('-' if j == dp.get('lento') else ' ')
-            dif = ''
+            cor = T_VERDE if j == dp.get('rapido') else (T_LARANJA if j == dp.get('lento') else T_BRANCO)
+            ln = [(0, '%2d' % (j + 1), T_CINZA), (4, fmt_t(t), cor), (12, '%4.1f' % dp['kmh'][j], T_CLARO)]
             if dp['n'] == n and best[j] and t > best[j] + 0.5:
-                dif = '+%ds' % (t - best[j])
-            ls.append(('%d%s %s %4.1fkm/h %s %s' % (j + 1, m, fmt_t(t), dp['kmh'][j], dif,
-                                                    (dp.get('ruas') or [''] * dp['n'])[j]))[:ui.COLS])
-        ls.append('* mais rapido  - mais lento')
-        ui.message(hist[i]['inicio'][:16], ls)
+                ln.append((18, '+%ds' % (t - best[j]), T_LARANJA))
+            if ruas[j]:
+                ln.append((24, ruas[j][:ui.COLS - 25], T_CINZA))
+            ls.append(ln)
+        h = hist[i]['inicio']
+        TL.tabela('Volta ' + h[8:10] + '/' + h[5:7] + ' ' + h[11:16], ls,
+                  cab=[('#   tempo   km/h  dif   rua', T_CINZA),
+                       ('verde: mais rapido  laranja: mais lento', T_CINZA)])
 
 
 def _numero(t, rot, ini=''):
@@ -1591,7 +1603,7 @@ def _numero(t, rot, ini=''):
     try:
         return [float(v) for v in s.replace(';', ',').split(',')]
     except ValueError:
-        ui.message(t, ['Nao entendi: ' + s[:24], '', 'Use o formato', '-15.7942, -47.8822'])
+        TL.aviso(t, [('Nao entendi: ' + s[:24], T_VERMELHO), '', 'Use o formato', ('-15.7942, -47.8822', T_AMARELO)])
         return None
 
 
@@ -1600,7 +1612,7 @@ def _posicao_gps(cfg):
     try:
         g = GPS(None, cfg)
     except Exception as e:
-        ui.message('GPS', ['Nao abri o GPS:', str(e)[:36]])
+        TL.erro('GPS', 'Nao abri o GPS', e)
         return None
     ui.screen('GPS: onde estou', 'Esc cancela', right=g.desc)
     t0 = time.ticks_ms()
@@ -1611,27 +1623,29 @@ def _posicao_gps(cfg):
             g.atualizar()
             if g.fix and g.lat is not None:
                 return g.lat, g.lon
-            ui.text(0, 2, ui.pad('Esperando satelites... %d s' % (time.ticks_diff(time.ticks_ms(), t0) // 1000), ui.COLS))
-            ui.text(0, 4, ui.pad('sat %d  bytes %d' % (g.sats, g.bytes), ui.COLS), ui.DIM)
+            TL.linha(1, 'Esperando os satelites... %d s' % (time.ticks_diff(time.ticks_ms(), t0) // 1000), T_BRANCO)
+            TL.linha(3, 'satelites %d   bytes %d' % (g.sats, g.bytes), T_AMARELO if g.sats else T_CINZA)
             time.sleep_ms(250)
     finally:
         g.fechar()
-    ui.message('GPS', ['Sem fix em 2 minutos.', 'Va para um lugar com ceu aberto', 'ou digite as coordenadas.'])
+    TL.aviso('GPS', [('Sem fix em 2 minutos.', T_AMARELO), '',
+                     'Va para um lugar com ceu aberto ou digite as coordenadas.'])
     return None
 
 
 def baixar_mapa(cfg, mapa):
     import mapas as M
     if not storage.mounted():
-        ui.message('GPS', ['Precisa do cartao SD para', 'guardar o mapa.'])
+        TL.aviso('Baixar mapa', [('Precisa do cartao SD para guardar o mapa.', T_AMARELO)])
         return False
-    itens = ['Onde estou (GPS)', 'Digitar latitude, longitude']
+    itens = [('Onde estou', 'espera o GPS achar a posicao'), ('Digitar latitude, longitude', 'ex. -15.79, -47.88')]
     if mapa:
-        itens.insert(1, 'Centro do mapa atual (' + cfg['mapa'] + ')')
-    i = ui.menu('Baixar mapa: centro', itens, header='Precisa do Wi-Fi com internet')
+        itens.insert(1, ('Centro do mapa atual', cfg['mapa']))
+    i = TL.escolher('Baixar mapa', itens, cab=[('Onde fica o centro do mapa?', T_BRANCO),
+                                               ('precisa do Wi-Fi com internet', T_CINZA)])
     if i is None:
         return False
-    op = itens[i]
+    op = itens[i][0]
     if op.startswith('Onde'):
         pos = _posicao_gps(cfg)
     elif op.startswith('Centro'):
@@ -1643,8 +1657,9 @@ def baixar_mapa(cfg, mapa):
         return False
     raios = (1, 2, 3, 4)
     atual = int(cfg.get('raio_km', 2))
-    r = ui.menu('Tamanho do mapa', ['%d km para cada lado (%dx%d km)' % (k, 2 * k, 2 * k) for k in raios],
-                sel=raios.index(atual) if atual in raios else 1, header='Maior = mais tempo e memoria')
+    r = TL.escolher('Tamanho do mapa', [TL.par('%d km para cada lado' % k, '%dx%d km' % (2 * k, 2 * k)) for k in raios],
+                    raios.index(atual) if atual in raios else 1,
+                    cab=[('Maior = mais tempo e memoria', T_CINZA)])
     if r is None:
         return False
     raio = raios[r]
@@ -1652,15 +1667,14 @@ def baixar_mapa(cfg, mapa):
     if not nome:
         return False
     if not M.nome_valido(nome):
-        ui.message('GPS', ['Nome invalido: ' + nome[:20], 'Use letras sem acento, numeros, - e _.'])
+        TL.aviso('Baixar mapa', [('Nome invalido: ' + nome[:20], T_VERMELHO), '',
+                                 'Use letras sem acento, numeros, - e _.'])
         return False
-    ui.screen('GPS: baixando mapa', 'Esc cancela')
-    ui.text(0, 1, ui.pad('%s  %.4f, %.4f  %d km' % (nome, pos[0], pos[1], raio), ui.COLS))
-    linha = [3]
-
-    def aviso(s):
-        ui.text(0, linha[0], ui.pad(s[:ui.COLS], ui.COLS), ui.FG)
-        linha[0] = 3 + (linha[0] - 2) % 18
+    pn = TL.Painel('Baixando o mapa', 'Esc cancela', fixas=3)
+    TL.linha(0, nome, T_LARANJA)
+    TL.linha(1, '%.4f, %.4f   %d km para cada lado' % (pos[0], pos[1], raio), T_CINZA)
+    TL.separador(ui.Y0 + 3 + 2 * TL.LH + 4)
+    aviso = pn.escreve
 
     def parar():
         return ui.key_available() and ui.getkey() == 'esc'
@@ -1668,23 +1682,25 @@ def baixar_mapa(cfg, mapa):
     import gps_online as O
     erro = O.rede(cfg, aviso)
     if erro:
-        ui.message('GPS', ['Sem internet:', erro[:36], '', 'Configure o Wi-Fi no app Web', 'ou o hotspot em Configurar o GPS.'])
+        TL.erro('Baixar mapa', 'Sem internet', erro,
+                ['Configure o Wi-Fi no app Web ou o hotspot em "Configurar o GPS".'])
         return False
     try:
         import gc
         gc.collect()
         info = M.baixar(pasta(), nome, pos[0], pos[1], raio * 1000, aviso, parar)
     except MemoryError:
-        ui.message('GPS', ['Sem memoria para esse mapa.', 'Tente um tamanho menor.'])
+        TL.erro('Baixar mapa', 'Sem memoria para esse mapa', '', ['Tente um tamanho menor.'])
         return False
     except Exception as e:
-        ui.message('GPS', ['Nao baixou o mapa:', str(e)[:36], str(e)[36:72]])
+        TL.erro('Baixar mapa', 'Nao baixou o mapa', e)
         return False
     cfg['mapa'], cfg['rota'], cfg['raio_km'] = nome, '', raio
     salvar_cfg(cfg)
-    ui.message('GPS', ['Mapa ' + nome + ' pronto:', '%d vias, %d KB' % (info['vias'], info['kb']),
-                       '%d cruzamentos para rotas' % info['vertices'], '',
-                       'Para montar uma rota, abra o', 'app Web: aba GPS > ' + nome + '.'])
+    TL.aviso('Baixar mapa', [('Mapa ' + nome + ' pronto!', T_VERDE), '',
+                             ('%d vias   %d KB' % (info['vias'], info['kb']), T_AMARELO),
+                             ('%d cruzamentos para rotas' % info['vertices'], T_BRANCO), '',
+                             'Para montar uma rota, abra o app Web: aba GPS > ' + nome + '.'])
     return True
 
 
@@ -1692,27 +1708,33 @@ def configurar(cfg):
     sel = 0
     while True:
         modo = dict(MODOS).get(cfg['modo'], cfg['modo'])
-        itens = ['Comunicacao: ' + modo,
-                 'Baud da UART: %d' % cfg['baud'],
-                 'Pino RX da UART: %s' % pino_nome(cfg['uart_rx']),
-                 'Endereco I2C: 0x%02X' % cfg['i2c_end'],
-                 'Mapa abre com: ' + ('norte para cima' if cfg['norte'] else 'rumo para cima'),
-                 'Zoom inicial: %d (0 perto, 7 longe)' % cfg['zoom'],
-                 'Gravar passeios: ' + ('sim' if cfg['gravar'] else 'nao'),
-                 'Recalcular ao sair da rota: ' + ('sim' if cfg.get('recalcular', True) else 'nao'),
-                 'A-GPS ao navegar: ' + ('sim' if cfg.get('agps', True) else 'nao'),
-                 'Chip: ' + dict(CHIPS).get(cfg.get('chip', 'auto'), '?'),
-                 'Fio pad 42 -> RX do modulo: ' + ('ligado' if cfg.get('tx_fio') else 'nao'),
-                 'Posicoes por segundo: %d Hz' % cfg.get('hz', 1),
-                 'Bussola: ' + ('usar' if cfg.get('bussola', True) else 'nao usar'),
-                 'Calibrar a bussola',
-                 'Detectar o baud do modulo',
-                 'Token AssistNow: ' + ('salvo' if cfg.get('agps_token') else 'nenhum'),
-                 'Hotspot do celular: ' + (cfg.get('hotspot_ssid') or 'nenhum')[:16],
-                 'Testar o modulo agora',
-                 'Testar o A-GPS agora',
-                 'Voltar']
-        i = ui.menu('Configurar o GPS', itens, sel=sel, header='Enter muda o valor; salva na hora')
+
+        def sn(v, sim='sim', nao='nao'):
+            return (sim, T_VERDE) if v else (nao, T_CINZA)
+
+        def acao(t):
+            return [[(0, t, T_BRANCO), (ui.COLS - 2, '>', T_CINZA)]]
+
+        vals = [('Comunicacao', (modo, T_AMARELO)),
+                ('Baud da UART', ('%d' % cfg['baud'], T_AMARELO)),
+                ('Pino RX da UART', (pino_nome(cfg['uart_rx']), T_AMARELO)),
+                ('Endereco I2C', ('0x%02X' % cfg['i2c_end'], T_AMARELO)),
+                ('Mapa abre com', ('norte p/ cima' if cfg['norte'] else 'rumo p/ cima', T_AMARELO)),
+                ('Zoom inicial (0 perto)', ('%d' % cfg['zoom'], T_AMARELO)),
+                ('Gravar passeios', sn(cfg['gravar'])),
+                ('Recalcular fora da rota', sn(cfg.get('recalcular', True))),
+                ('A-GPS ao navegar', sn(cfg.get('agps', True))),
+                ('Chip', (dict(CHIPS).get(cfg.get('chip', 'auto'), '?'), T_AMARELO)),
+                ('Fio pad 42 -> RX', sn(cfg.get('tx_fio'), 'ligado')),
+                ('Posicoes por segundo', ('%d Hz' % cfg.get('hz', 1), T_AMARELO)),
+                ('Bussola', sn(cfg.get('bussola', True), 'usar', 'nao usar'))]
+        itens = [TL.par(r, v[0], v[1]) for r, v in vals]
+        itens += [acao('Calibrar a bussola'), acao('Detectar o baud do modulo'),
+                  TL.par('Token AssistNow', *sn(cfg.get('agps_token'), 'salvo', 'nenhum')),
+                  TL.par('Hotspot do celular', *((cfg['hotspot_ssid'][:16], T_AMARELO) if cfg.get('hotspot_ssid')
+                                                 else ('nenhum', T_CINZA))),
+                  acao('Testar o modulo agora'), acao('Testar o A-GPS agora'), 'Voltar']
+        i = TL.escolher('Configurar o GPS', itens, sel, cab=[('Enter muda o valor e ja salva', T_CINZA)])
         if i is None or i == len(itens) - 1:
             return
         sel = i
@@ -1778,6 +1800,10 @@ def configurar(cfg):
         salvar_cfg(cfg)
 
 
+def erro_gps(e):
+    TL.erro('GPS', 'Erro no GPS', e, ['Confira a comunicacao em', '"Configurar o GPS".'])
+
+
 def run():
     global NOME_MAPA
     cfg = ler_cfg()
@@ -1788,44 +1814,49 @@ def run():
         abrir = recarregar == 'rota'
         if recarregar:
             recarregar = False
-            ui.screen('GPS', 'aguarde')
-            ui.text(0, 1, 'Carregando o mapa ' + (cfg.get('mapa') or '') + '...')
+            ui.screen('GPS Bike', 'aguarde')
+            TL.linha(1, 'Carregando o mapa', T_CLARO)
+            TL.linha(2, cfg.get('mapa') or '', T_LARANJA)
             try:
                 import gc
                 mapa = rota = None
                 gc.collect()
                 mapa, rota = carregar(cfg)
             except MemoryError:
-                ui.message('GPS', ['Sem memoria para o mapa', cfg.get('mapa', ''), 'Baixe um mapa menor.'])
+                TL.erro('GPS', 'Sem memoria para o mapa ' + cfg.get('mapa', ''), '', ['Baixe um mapa menor.'])
                 mapa = rota = None
             except Exception as e:
-                ui.message('GPS', ['Erro lendo o mapa:', str(e)[:36]])
+                TL.erro('GPS', 'Erro lendo o mapa', e)
                 mapa = rota = None
             NOME_MAPA = cfg.get('mapa', '') if mapa else ''
             if cfg.get('rota') and mapa and not rota:
-                ui.message('GPS', ['Nao consegui abrir a rota', cfg['rota'], '', ERRO_ROTA[:36], ERRO_ROTA[36:72],
-                                   '', 'Monte de novo na aba GPS do app Web.'])
+                TL.erro('GPS', 'Nao consegui abrir a rota ' + cfg['rota'], ERRO_ROTA,
+                        ['Monte de novo na aba GPS do app Web.'])
             elif abrir and rota:
                 try:
                     abrir_rota(rota, mapa, cfg)
                 except OSError as e:
-                    ui.message('GPS', ['Erro no GPS:', str(e)[:36], '', 'Confira a comunicacao em', 'Configurar o GPS.'])
-        cab = ('Mapa ' + cfg['mapa'] + (' (%d vias)' % len(mapa.vias)) if mapa else 'Sem mapa carregado')
-        cab += ' | ' + (('rota %s %.1f km' % (cfg['rota'], rota.total / 1000)) if rota else 'sem rota')
-        itens = ['Navegar com o GPS' + ('' if rota else ' (livre)'),
-                 'Ir para... (buscar destino)',
-                 'Simular a rota',
-                 'Mapa e rota',
-                 'Receber rota do celular',
-                 'Baixar mapa (Wi-Fi)',
-                 'Configurar o GPS',
-                 'Diagnostico do modulo',
+                    erro_gps(e)
+        if mapa:
+            cab = [('mapa %s  %d vias' % (cfg['mapa'], len(mapa.vias)), T_LARANJA)]
+        else:
+            cab = [('sem mapa: baixe um em "Baixar mapa"', T_AMARELO)]
+        cab.append(('rota %s  %.1f km' % (cfg['rota'], rota.total / 1000), T_BRANCO) if rota else
+                   ('sem rota: pedalar livre', T_CINZA))
+        itens = [('Navegar com o GPS', 'seguindo a rota' if rota else 'livre, mostra o mapa em volta'),
+                 ('Ir para...', 'buscar um destino e ir ate la'),
+                 ('Simular a rota', 'anda sozinho pela rota, sem GPS'),
+                 ('Mapa e rota', 'escolher o mapa e a rota'),
+                 ('Receber rota do celular', 'monte no celular, abre aqui'),
+                 ('Baixar mapa', 'do OpenStreetMap, precisa de Wi-Fi'),
+                 ('Configurar o GPS', 'modulo, A-GPS, bussola, gravacao'),
+                 ('Diagnostico do modulo', 'o que o GPS esta mandando'),
                  'Voltar']
-        i = ui.menu('GPS Bike', itens, sel=sel, spacing=2, header=cab[:ui.COLS])
+        i = TL.escolher('GPS Bike', itens, sel, cab=cab)
         if i is None or itens[i] == 'Voltar':
             return
         sel = i
-        op = itens[i]
+        op = itens[i][0]
         try:
             if op.startswith('Navegar'):
                 if rota:
@@ -1837,8 +1868,8 @@ def run():
                 ir_para(cfg, mapa)
             elif op.startswith('Simular'):
                 if not rota:
-                    ui.message('GPS', ['A simulacao precisa de uma rota.', '', 'Escolha em "Mapa e rota" ou monte',
-                                       'uma na aba GPS do app Web.'])
+                    TL.aviso('Simular a rota', [('A simulacao precisa de uma rota.', T_AMARELO), '',
+                                                'Escolha em "Mapa e rota" ou monte uma na aba GPS do app Web.'])
                     continue
                 rota.k = 0
                 navegar(Simulacao(rota, mapa.proj, cfg['rota']), mapa, rota, cfg)
@@ -1856,6 +1887,6 @@ def run():
             elif op.startswith('Diagnostico'):
                 diagnostico(mapa.proj if mapa else None, cfg)
         except MemoryError:
-            ui.message('GPS', ['Sem memoria.', 'Baixe um mapa menor.'])
+            TL.erro('GPS', 'Sem memoria', '', ['Baixe um mapa menor.'])
         except OSError as e:
-            ui.message('GPS', ['Erro no GPS:', str(e)[:36], '', 'Confira a comunicacao em', 'Configurar o GPS.'])
+            erro_gps(e)
