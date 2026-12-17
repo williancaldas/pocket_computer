@@ -95,14 +95,15 @@ def abrir(cfg):
 def calibrar(cfg):
     import ui
     import gps
+    import telas as TL
     try:
         b = Bussola(cfg)
     except Exception as e:
-        ui.message('Bussola', [str(e)[:36], '', 'Ligue SDA/SCL do modulo em D5/D4', '(o mesmo I2C do teclado).'])
+        TL.erro('Bussola', 'Nao achei a bussola', e, ['Ligue SDA/SCL do modulo em D5/D4 (o mesmo I2C do teclado).'])
         return
     ui.screen('Calibrar a bussola', 'Enter termina   Esc cancela')
-    ui.text(0, 1, 'Gire a bike (ou o modulo) devagar,')
-    ui.text(0, 2, 'uma ou duas voltas inteiras, deitado.')
+    TL.linha(0, 'Gire a bike (ou o modulo) devagar,', TL.T_BRANCO)
+    TL.linha(1, 'uma ou duas voltas inteiras, deitado.', TL.T_BRANCO)
     mn, mx = [32767, 32767], [-32768, -32768]
     t0 = time.ticks_ms()
     n = 0
@@ -121,17 +122,17 @@ def calibrar(cfg):
         for i, v in enumerate((x, y)):
             mn[i], mx[i] = min(mn[i], v), max(mx[i], v)
         seg = time.ticks_diff(time.ticks_ms(), t0) // 1000
-        ui.text(0, 4, ui.pad('x %6d .. %6d' % (mn[0], mx[0]), ui.COLS))
-        ui.text(0, 5, ui.pad('y %6d .. %6d' % (mn[1], mx[1]), ui.COLS))
-        ui.text(0, 7, ui.pad('%d s, %d leituras' % (seg, n), ui.COLS), ui.DIM)
+        TL.linha(3, 'x %6d .. %6d' % (mn[0], mx[0]), TL.T_AMARELO)
+        TL.linha(4, 'y %6d .. %6d' % (mn[1], mx[1]), TL.T_AMARELO)
+        TL.linha(6, '%d s, %d leituras' % (seg, n), TL.T_CINZA)
         time.sleep_ms(50)
     ax, ay = (mx[0] - mn[0]) / 2, (mx[1] - mn[1]) / 2
     if ax < 50 or ay < 50:
-        ui.message('Bussola', ['Pouca variacao: gire uma volta', 'inteira e tente de novo.'])
+        TL.aviso('Bussola', [('Pouca variacao.', TL.T_AMARELO), '', 'Gire uma volta inteira e tente de novo.'])
         return
     m = (ax + ay) / 2
     cfg['bussola_cal'] = [(mx[0] + mn[0]) / 2, (mx[1] + mn[1]) / 2, ax / m, ay / m]
     cfg['bussola_off'] = 0.0                      # o angulo com a bike e aprendido de novo andando
     gps.salvar_cfg(cfg)
-    ui.message('Bussola', ['Calibrada.', '', 'Nos primeiros minutos andando,', 'o Mirim acerta para que lado',
-                           'o modulo esta preso na bike.'])
+    TL.aviso('Bussola', [('Calibrada!', TL.T_VERDE), '',
+                         'Nos primeiros minutos andando, o Mirim acerta para que lado o modulo esta preso na bike.'])
