@@ -11,6 +11,7 @@
 #           /config      rede Wi-Fi, cidade do app Tempo, LED, reiniciar
 #           /info        dados da placa, bateria, cartao
 #           /api/...     JSON (info, tarefas, upload, listar)
+#           extras       todo web_*.py da flash e carregado e ganha a chance de criar abas (registrar(web))
 #
 # Wi-Fi: ssid/senha em /sd/wifi.json (ou /wifi.json). Ao abrir o app da para escolher entre
 #        conectar na rede salva ou o modo offline, em que o Mirim cria a rede propria "Mirim"
@@ -200,6 +201,7 @@ pre{background:#0e1510;border:1px solid var(--b);border-radius:8px;padding:10px;
 @media(max-width:600px){nav a{padding:6px 7px;font-size:14px}main{padding:10px}}
 '''
 CSS_VER = '4'
+TILES_EXTRA = []      # cartoes da pagina inicial acrescentados pelos web_*.py: (href, icone, nome, legenda)
 NAV = (('/', 'Inicio'), ('/arquivos', 'Arquivos'), ('/tarefas', 'Tarefas'), ('/estudo', 'Estudo'), ('/tela', 'Tela'), ('/config', 'Config'), ('/info', 'Info'))
 
 
@@ -324,7 +326,7 @@ def registrar_rotas():
             res = ''
         sd = ('%d MB, %s livres' % (storage.size_mb(), tamanho(storage.free_kb() * 1024))) if storage.mounted() else 'nao montado'
         tiles = (('/arquivos', '&#128193;', 'Arquivos', 'flash e cartao SD'), ('/tarefas', '&#128197;', 'Tarefas', res or 'agenda e alarmes'),
-                 ('/estudo', '&#128218;', 'Estudo', 'exercicios de Python'),
+                 ('/estudo', '&#128218;', 'Estudo', 'exercicios de Python')) + tuple(TILES_EXTRA) + (
                  ('/tela', '&#128187;', 'Tela', 'escrever no display'), ('/config', '&#9881;', 'Config', 'Wi-Fi, cidade, LED'),
                  ('/info', '&#8505;', 'Info', 'RAM %dK, SD %s' % (gc.mem_free() // 1024, sd.split(',')[0])))
         corpo = '<div class="grid">' + ''.join('<a class="tile" href="%s"><span class="i">%s</span>%s<br><small>%s</small></a>' % t for t in tiles) + '</div>'
@@ -744,6 +746,20 @@ document.getElementById('ant').onclick=()=>{mes--;if(mes<1){mes=12;ano--}cal()};
     @app.errorhandler(413)
     def grande_demais(req):
         return pagina('Erro', msg_html('Conteudo maior que %d KB.' % (Request.max_content_length // 1024), True)), 413
+
+    extensoes()
+
+
+def extensoes():
+    """Abas extras: cada web_*.py da flash com registrar(web) cria as proprias rotas e itens no menu."""
+    import sys
+    este = sys.modules.get(__name__) or sys.modules.get('web')
+    for nome in sorted(os.listdir('/')):
+        if nome.startswith('web_') and nome.endswith('.py'):
+            try:
+                __import__(nome[:-3]).registrar(este)
+            except Exception as e:
+                log('extra %s: %s' % (nome[:12], str(e)[:16]))
 
 
 # ---------------- servidor ----------------
