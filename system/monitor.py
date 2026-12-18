@@ -18,6 +18,7 @@ ATIVO_MS = 5 * 60_000
 ABAS = ('REGISTRO', 'APARELHOS', 'SISTEMA', 'RECADO')    # RECADO so aparece quando ha um (pagina Tela)
 LINHAS, Y_LISTA = 6, 150
 MAX_CLIENTES = 12
+MAX_RECADO = 60
 SISTEMAS = (('iPhone', 'iPhone'), ('iPad', 'iPad'), ('Android', 'Android'), ('Macintosh', 'Mac'), ('Windows', 'Windows'),
             ('Linux', 'Linux'), ('curl', 'curl'), ('Python', 'Python'))
 
@@ -97,6 +98,7 @@ class Monitor:
         self.d = {}
         self.visto = {}                                  # o que ja esta na tela, para desenhar so o que mudou
         self.na_tela = False
+        self.rolo = [0] * len(ABAS)                      # linhas roladas em cada lista (no registro, a partir do fim)
         self.texto = []                                  # recado escrito na pagina Tela
 
     # ---------- dados ----------
@@ -211,7 +213,7 @@ class Monitor:
         """A tela inteira: ao abrir e depois de uma janela por cima (alarme)."""
         self.visto = {}
         self.na_tela = True
-        ui.screen('Web', 'Esc desliga   <> muda a lista')
+        ui.screen('Web', 'Esc desliga  ^v rola  <> muda a lista')
         self._txt(6, 19, 'http://%s/' % self.ip, 38, tema.VERDE)
         self._txt(6, 31, self.modo, 38, tema.TXT)
         for i, r in enumerate(('CPU', 'MEMORIA', 'APARELHOS')):
@@ -234,6 +236,12 @@ class Monitor:
     def muda(self, passo):
         self.aba = (self.aba + passo) % (4 if self.texto else 3)
         self._abas()
+        self._lista()
+
+    def rola(self, passo):
+        """Sobe (-1) ou desce (1) uma linha na lista; 0 volta ao comeco (no registro, a mensagem mais nova)."""
+        a = self.aba
+        self.rolo[a] = self.rolo[a] + (-passo if a == 0 else passo) if passo else 0
         self._lista()
 
     def _mostra(self):
@@ -265,7 +273,7 @@ class Monitor:
     def _linhas(self):
         d = self.d
         if self.aba == 0:
-            ls = self.reg[-LINHAS:]
+            ls = self.reg
             return [(s, tema.VERMELHO if 'erro' in s.lower() or s[-4:-2] in (' 4', ' 5') else
                      tema.TXT if i == len(ls) - 1 else tema.DIM) for i, s in enumerate(ls)]
         if self.aba == 1:
@@ -284,25 +292,42 @@ class Monitor:
               ('RAM do chip', _tam(d['interna']) + ' livres' if d['interna'] else '-'),
               ('Cartao SD', _tam(d['sd']) + ' livres' if d['sd'] is not None else 'nao montado'),
               ('Flash', _tam(d['flash']) + ' livres' if d['flash'] is not None else '-'),
-              ('Wi-Fi', ('canal %s' % d['canal'] if d['canal'] else '-') + '   erros %d' % self.erros),
+              ('Wi-Fi', ('canal %s' % d['canal'] if d['canal'] else '-')),
+              ('Pedidos', '%d, com erro %d' % (self.pedidos, self.erros)),
               ('Nucleos', '  '.join(['%d%%' % c for c in n]) if len(n) > 1 else 'so o servidor e medido')]
         return [(ui.pad(a, 13) + v, tema.TXT) for a, v in ls]
 
     def _lista(self):
-        ls = self._linhas()[:LINHAS]
+        ls, a = self._linhas(), self.aba
+        n = len(ls)
+        sobra = max(0, n - LINHAS)
+        self.rolo[a] = r = max(0, min(self.rolo[a], sobra))
+        ini = sobra - r if a == 0 else r
+        ls = ls[ini:ini + LINHAS]
+        alt = LINHAS * 12 - 4                            # barra de rolagem, so quando ha mais do que cabe
+        h = max(8, alt * LINHAS // n) if sobra else 0
+        y = (alt - h) * ini // sobra if sobra else 0
+        if self.visto.get('rolo') != (y, h):
+            self.visto['rolo'] = (y, h)
+            ui.lcd().fill_rect(313, Y_LISTA, 3, alt, tema.GRADE if sobra else tema.FUNDO)
+            if sobra:
+                ui.lcd().fill_rect(313, Y_LISTA + y, 3, h, tema.VERDE)
         for i in range(LINHAS):
             s, cor = ls[i] if i < len(ls) else ('', tema.DIM)
             self._txt(6, Y_LISTA + i * 12, s, 38, cor)
 
     def recado(self, linhas):
         """Mostra o texto que veio da pagina Tela; lista vazia apaga."""
-        self.texto = linhas[:LINHAS]
+        self.texto = [p for ln in linhas for p in ui.quebrar(ui.sem_acento(ln), 38)][:MAX_RECADO]
+        self.rolo[3] = 0
         self.aba = 3 if linhas else 0
         self._abas()
         self._lista()
 
     def registro(self):
         """Chegou mensagem nova no registro."""
+        if self.rolo[0]:                                 # lendo as antigas: a tela nao anda sozinha
+            self.rolo[0] += 1
         if self.na_tela and self.aba == 0:
             self._lista()
 

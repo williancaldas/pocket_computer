@@ -38,7 +38,7 @@ Response.default_content_type = 'text/html; charset=utf-8'
 
 
 # ---------------- tela do Mirim ----------------
-MAX_LOG = 12
+MAX_LOG = 60
 monitor = None                               # painel ao vivo (monitor.py) enquanto o servidor esta no ar
 
 
@@ -687,7 +687,7 @@ document.getElementById('ant').onclick=()=>{mes--;if(mes<1){mes=12;ano--}cal()};
             else:
                 texto = form.get('m', '')
                 monitor.recado([ln for ln in texto.replace('\r', '').split('\n') if ln.strip()])
-        corpo = ('<div class="card"><form method="post"><textarea name="m" style="min-height:120px" placeholder="o que escrever aqui aparece na tela do Mirim (ate 6 linhas de 38 letras)">%s</textarea>'
+        corpo = ('<div class="card"><form method="post"><textarea name="m" style="min-height:120px" placeholder="o que escrever aqui aparece na tela do Mirim (as setas para cima e para baixo rolam)">%s</textarea>'
                  '<div class="row" style="margin-top:8px"><button class="p">Mostrar na tela</button>'
                  '<button name="acao" value="limpar">Limpar tela</button></div></form></div>'
                  '<div class="card"><b>Registro do servidor</b><pre style="white-space:pre-wrap;color:var(--dim)">%s</pre></div>'
@@ -856,11 +856,11 @@ async def _teclado():
                 return
             if k == 'alarme':                # a janela do alarme apagou o painel
                 monitor.desenha()
-            elif k in ('left', 'up'):
-                monitor.muda(-1)
-            elif k in ('right', 'down', 'enter', '\t'):
-                monitor.muda(1)
-        await asyncio.sleep_ms(100)
+            elif k in ('left', 'right'):
+                monitor.muda(1 if k == 'right' else -1)
+            elif k in ('up', 'down', 'enter'):      # enter volta para a mais nova
+                monitor.rola({'up': -1, 'down': 1, 'enter': 0}[k])
+        await asyncio.sleep_ms(50)
 
 
 async def _painel():
@@ -908,6 +908,8 @@ def run():
     ip, modo = conectar(cfg, offline)
     modo_rede[0] = 'http://%s/  (%s)' % (ip, modo)
     proprio = modo.startswith('rede propria')    # offline: diz em qual rede o celular/PC deve entrar
+    import sys
+    sys.modules.pop('monitor', None)             # abre sempre a versao gravada mais recente, como o web.py
     import monitor as M
     monitor = M.Monitor(ip, 'Wi-Fi "%s"  senha %s' % (AP_NOME, AP_SENHA) if proprio else modo, proprio, _LOG)
     if not app.url_map:
@@ -924,7 +926,7 @@ def run():
             asyncio.new_event_loop()
         except Exception:
             pass
-    monitor.aba = 0
+    monitor.aba = monitor.rolo[0] = 0
     log('Servidor desligado.')
     monitor._abas()
     monitor = None
