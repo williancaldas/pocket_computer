@@ -400,6 +400,7 @@ Em todas as telas: **setas** movem, **Enter** escolhe, **Esc** volta. Num progra
 | Estudo | 30 exercícios de Python em 3 níveis (Iniciante, Intermediário, Avançado). Leia o enunciado no app Web (**Estudo**), digite a função no Mirim e rode os testes |
 | Amiibo | Ler, diagnosticar, gravar, verificar e selar tags |
 | Ônibus | Linhas de ônibus do DF (dados abertos da Semob-DF): busca por linha, bairro ou perto de mim, horários, paradas, mapa do trajeto, ônibus ao vivo e **Acompanhar a viagem** com o GPS, que avisa a hora de descer |
+| SOS DF | Emergência no DF sem internet: UPA, hospital, delegacia e bombeiros **mais perto** com distância, seta e rota pelo GPS, **telefones** de emergência e **ocorrências** da sua região (SSP-DF). Com Wi-Fi, **alertas da cidade**: avisos do INMET, qualidade do ar, UV, dengue e nível dos reservatórios (Descoberto, Santa Maria e Paranoá) |
 | Web | Escolha entre **conectar na rede** salva ou o **modo offline**, em que o Mirim cria a rede própria `Mirim` (IP `192.168.4.1`). A tela mostra o endereço para abrir no navegador e, no modo offline, a rede e a senha |
 | Config | Submenu de configurações com **Info**, **Métricas**, **Terminal**, **Teclas**, **Cartão SD** e **Reiniciar** |
 | Config → Info | Dados do sistema no estilo do *neofetch*, incluindo a fonte da hora (RTC, NTP ou aprox.) |
@@ -442,11 +443,15 @@ pocket_computer/
 │   ├── onibus_dados.py      # download dos dados abertos da Semob-DF e consultas (linhas, paradas, horários)
 │   ├── web_onibus.py        # aba Ônibus do app Web: busca, mapa da linha, horários e ônibus ao vivo
 │   ├── telas.py             # listas, avisos e cores do texto usados pelos apps GPS e Ônibus
+│   ├── emergencia.py        # app SOS DF: perto de mim, telefones, alertas da cidade e ocorrências por região
+│   ├── emergencia_dados.py  # dados do SOS DF: CNES, INMET, Open-Meteo, InfoDengue, ANA e consultas
+│   ├── painel.py            # telas no estilo painel (moldura, números em blocos, barras e listas)
 │   └── icons.py, logo.py    # bitmaps 1 bpp
 ├── sd/                      # exemplos para o cartão microSD
 │   ├── clima_local.py, matrix.py, locomotiva.py, sol.py
 │   ├── estudo/              # exercícios de Python (um JSON por nível) e suas respostas
 │   ├── mapas/               # mapa de exemplo de Brasília (.map, .gra) e a rota de bicicleta
+│   ├── emergencia/          # SOS DF: locais de emergência e ocorrências da SSP-DF (gerados no PC)
 │   └── wifi.example.json    # modelo de configuração do Wi-Fi
 ├── descktop/                # scripts do PC: atualizar pela rede, métricas do Claude Code, mapas do GPS
 ├── stl/gabaritos/           # gabaritos 3D (STL / 3MF) + gerador
@@ -585,6 +590,7 @@ Lista completa em [8. Problemas encontrados e soluções](docs/mirim_tutorial_3e
 - [x] App GPS Bike: mapa offline, rotas com curvas, A-GPS, busca de destino, recálculo, vento e subidas
 - [x] GPS: voltas cronometradas por trecho na rota, recorde e comparação das voltas no app Web
 - [x] App Ônibus: linhas, paradas e horários do DF sem internet, ônibus ao vivo e aviso da hora de descer
+- [x] App SOS DF: emergência perto de mim, telefones, alertas da cidade e ocorrências por região
 - [ ] GPS: mapa sob demanda (baixar a próxima região perto da borda do mapa e ao longo da rota)
 - [ ] GPS: localização ao vivo para a família e alerta de possível queda (liga e desliga)
 - [ ] GPS: passeio sincronizado ao chegar (PC, servidor próprio ou Strava)

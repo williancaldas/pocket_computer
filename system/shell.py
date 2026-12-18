@@ -11,7 +11,7 @@ APP = 'Mirim'
 SYSTEM = ('boot.py', 'main.py', 'term.py', 'ui.py', 'edit.py', 'shell.py',
           'logo.py', 'sdcard.py', 'storage.py', 'icons.py', 'player.py', 'pn532.py', 'nfc.py', 'amiibo.py', 'amiitool.py',
           'web.py', 'microdot.py', 'bateria.py', 'canvas.py', 'tempo.py', 'tarefas.py', 'metricas.py',
-          'relogio.py', 'estudo.py', 'gps.py', 'mapas.py', 'web_gps.py', 'gps_online.py', 'bussola.py', 'onibus.py', 'onibus_dados.py', 'web_onibus.py', 'telas.py')   # nao aparecem na lista nem podem ser sobrescritos
+          'relogio.py', 'estudo.py', 'gps.py', 'mapas.py', 'web_gps.py', 'gps_online.py', 'bussola.py', 'onibus.py', 'onibus_dados.py', 'web_onibus.py', 'telas.py', 'painel.py', 'emergencia.py', 'emergencia_dados.py')   # nao aparecem na lista nem podem ser sobrescritos
 
 FLASH, SD = '/', storage.MOUNT
 OCIOSO_MIN = 3        # minutos sem teclas no menu para abrir o app Tempo como protetor de tela (0 = nunca)
@@ -360,8 +360,8 @@ def main():
             import icons
             def I(n):                                     # icone que faltar vira o generico
                 return icons.ICONES.get(n) or icons.ICONES['info']
-            itens = ['Arquivos', 'Novo', 'Amiibo', 'Web', 'Tempo', 'Tarefas', 'Estudo', 'GPS', 'Onibus', 'Config']
-            ic = {'Amiibo': 'nfc'}
+            itens = ['Arquivos', 'Novo', 'Amiibo', 'Web', 'Tempo', 'Tarefas', 'Estudo', 'GPS', 'Onibus', 'SOS DF', 'Config']
+            ic = {'Amiibo': 'nfc', 'SOS DF': 'sos'}
             i = ui.icon_menu(APP + sd_tag(), [(n, I(ic.get(n, n.lower()))) for n in itens], sel=sel,
                              idle_ms=OCIOSO_MIN * 60_000 if OCIOSO_MIN else None, on_idle=protetor)
             if i is None:
@@ -399,6 +399,11 @@ def main():
                     sys.modules.pop(m, None)
                 import onibus
                 onibus.run()
+            elif nome == 'SOS DF':
+                for m in ('emergencia', 'emergencia_dados', 'painel', 'onibus_dados', 'gps', 'gps_online', 'mapas', 'bussola', 'telas'):
+                    sys.modules.pop(m, None)              # abre sempre a versao gravada mais recente
+                import emergencia
+                emergencia.run()
             elif nome == 'Config':
                 if config() == 'terminal':                # Terminal fica dentro de Config
                     T.TERM.clear()
