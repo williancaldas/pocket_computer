@@ -86,7 +86,7 @@ O projeto reúne **firmware, hardware e documentação** para montar um computad
     <td align="center"><b>🧠 ESP32-S3</b><br/><sub>8 MB flash · 8 MB PSRAM</sub></td>
     <td align="center"><b>🌐 Microdot</b><br/><sub>servidor web estilo Flask</sub></td>
     <td align="center"><b>🌦️ Open-Meteo</b><br/><sub>previsão e geocodificação</sub></td>
-    <td align="center"><b>🖨️ STL / 3MF</b><br/><sub>gabaritos impressos em 3D</sub></td>
+    <td align="center"><b>🖨️ STL / 3MF</b><br/><sub>case e gabaritos impressos em 3D</sub></td>
   </tr>
 </table>
 
@@ -255,6 +255,14 @@ As tabelas de cada módulo e a explicação de cada ligação estão na [seção
 **Leitor NFC PN532**
 
 <img src="images/esquema_nfc.png" alt="Ligação do leitor NFC PN532 no XIAO" width="820"/>
+
+---
+
+**GPS NEO-6M (GY-GPS6MV2)**
+
+<img src="images/esquema_gps.png" alt="Ligação do GPS NEO-6M no XIAO" width="820"/>
+
+*Opcional. O GPS usa o D6: vale para a [placa de circuito impresso](#-placa-de-circuito-impresso-e-gabaritos), em que o CS do cartão fica no D10. Na protoboard, com o CS do cartão no D6, os dois não funcionam juntos*
 
 </div>
 
@@ -457,7 +465,8 @@ pocket_computer/
 │   ├── emergencia/          # SOS DF: locais de emergência e ocorrências da SSP-DF (gerados no PC)
 │   └── wifi.example.json    # modelo de configuração do Wi-Fi
 ├── descktop/                # scripts do PC: atualizar pela rede, métricas do Claude Code, mapas do GPS
-├── stl/gabaritos/           # gabaritos 3D (STL / 3MF) + gerador
+├── stl/                     # case do Mirim: case_pocket_computer_mirim (.stl, .3mf e .f3d do Fusion)
+│   └── gabaritos/           # gabaritos 3D (STL / 3MF) + gerador
 ├── docs/                    # tutorial completo (MD e PDF) e notas técnicas
 └── images/                  # logo, fotos, telas, esquemas e placa
 ```
