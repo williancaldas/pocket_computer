@@ -13,6 +13,7 @@
 #   <nome>.map           ruas em metros a partir do centro (binario, ~100 KB)
 #   <nome>.gra           grafo das ruas, para calcular rotas no app Web
 #   <rota>_rota.json     rota de bicicleta com as curvas
+#   ciclovias.cic        ciclovias do DF inteiro (ciclovias.py), por cima de qualquer mapa
 # O mapa se baixa pelo proprio Mirim (menu "Baixar mapa", precisa do Wi-Fi), pela aba GPS do app Web
 # ou no PC (python3 descktop/mapa_osm.py). A rota se monta na aba GPS do app Web, clicando no mapa.
 # Os passeios com o GPS de verdade ficam gravados em /sd/gps/passeios/ (CSV + resumo; GPX pelo app Web).
@@ -21,6 +22,7 @@
 # proxima curva e dados do GPS a direita.
 # Teclas: Esc sai   + - zoom   N norte para cima/rumo para cima   R zera a viagem
 #         D marca um ponto onde voce esta e pede um nome (/sd/gps/pontos.json; aparece no mapa e no app Web)
+#         C mostra ou esconde as ciclovias (azul separada, amarela pintada na rua, roxa dividida)
 #         setas movem o mapa (norte para cima); Enter volta a seguir a bike (sozinho apos 20 s, com GPS)
 #         Simulacao: Espaco pausa   < > (ou , .) mudam a velocidade (1x a 8x)
 
@@ -45,7 +47,7 @@ PADRAO = {
     'baud': 9600,
     'mapa': 'brasilia',   # /sd/mapas/<mapa>.map
     'rota': 'brasilia',   # /sd/mapas/<rota>_rota.json ('' = pedalar livre)
-    'zoom': 2,            # zoom inicial (0 perto .. 7 longe)
+    'zoom': 2,            # zoom inicial (0 perto .. 9 longe)
     'norte': False,       # True: norte para cima; False: direcao da bike para cima
     'gravar': True,       # grava os passeios no cartao
     'raio_km': 2,         # tamanho do mapa baixado (meio lado do quadrado)
@@ -63,6 +65,7 @@ PADRAO = {
     'bussola_inv': False, # modulo de cabeca para baixo
     'bussola_off': 0.0,   # angulo entre a bussola e a bike (aprende sozinho andando)
     'declinacao': -22.0,  # declinacao magnetica (Brasilia ~ -22 graus)
+    'ciclovias': True,    # desenha as ciclovias do DF por cima do mapa (tecla C)
     'vento': True,        # busca vento e chuva (Open-Meteo) quando ja esta com internet; vale 3 h
     'clima': None,        # o ultimo vento/chuva baixado
 }
@@ -145,8 +148,8 @@ COR_VIA = (rgb(92, 118, 116), rgb(70, 94, 94), rgb(44, 64, 66), rgb(44, 96, 118)
 ORDEM = {2: 0, 3: 1, 1: 2, 0: 3}         # desenha as ruas pequenas primeiro e as grandes por cima
 
 MX, MY, MW, MH = 7, 29, 194, 134         # area do mapa na tela
-ZOOM = (2.0, 1.2, 0.7, 0.4, 0.22, 0.12, 0.06, 0.03)   # pixels por metro
-ESCALA = (25, 50, 100, 200, 400, 500, 1000, 2000)     # barra de escala em metros para cada zoom
+ZOOM = (2.0, 1.2, 0.7, 0.4, 0.22, 0.12, 0.06, 0.03, 0.015, 0.007)   # pixels por metro
+ESCALA = (25, 50, 100, 200, 400, 500, 1000, 2000, 5000, 10000)     # barra de escala em metros para cada zoom
 VEL_SIM = (1, 2, 4, 8)
 
 c = None             # Canvas da tela inteira
@@ -620,7 +623,7 @@ def desenhar_mapa(mapa, rota, trilha, est):
 
     if mapa:
         for t, a0, b0, a1, b1, nome, p in mapa.vias:
-            if a1 < x0 or a0 > x1 or b1 < y0 or b0 > y1:
+            if a1 < x0 or a0 > x1 or b1 < y0 or b0 > y1 or (t > 1 and s < 0.02):     # bem de longe, so as vias maiores
                 continue
             cor = COR_VIA[t]
             grossa = t < 2 and s >= 0.2
@@ -634,6 +637,8 @@ def desenhar_mapa(mapa, rota, trilha, est):
                     fb.line(ax + 1, ay, bx + 1, by, cor)
                     fb.line(ax, ay + 1, bx, by + 1, cor)
                 ax, ay = bx, by
+    if est.get('cic'):
+        est['cic'].desenhar(fb, est.get('proj'), px, py, k1, k2, cx, cy, r)
     if rota:
         feito = est.get('s', 0.0)
         n = len(rota.x)
@@ -827,9 +832,9 @@ def desenhar(fonte, mapa, rota, trilha, est):
     if est.get('centro'):
         rod = 'setas movem +/- zoom Enter volta'
     elif isinstance(fonte, Simulacao):
-        rod = 'ESC +/- setas D  ESP pausa <>vel'
+        rod = 'ESC +/- C ciclo ESP pausa <>vel'
     else:
-        rod = 'ESC +/- setas N mapa  D ponto'
+        rod = 'ESC +/- N mapa C ciclo D ponto'
     c.text(rod, 6, 229, DIM)
     tm = time.localtime()
     c.text('%02d:%02d' % (tm[3], tm[4]), W - 46, 229, DIM)
@@ -995,6 +1000,31 @@ def _civil(z):
 
 
 # ---------------- laco principal ----------------
+def abrir_ciclovias():
+    """As ciclovias do DF, ou None se faltar o arquivo, o modulo ou memoria: o mapa abre do mesmo jeito."""
+    try:
+        import ciclovias
+        return ciclovias.abrir()
+    except (ImportError, MemoryError, ValueError):
+        return None
+
+
+def alternar_ciclovias(est, cfg):
+    if est.get('cic'):
+        est['cic'], msg = None, 'ciclovias escondidas'
+    else:
+        est['cic'] = abrir_ciclovias()
+        msg = 'ciclovias no mapa' if est['cic'] else 'falta ciclovias.cic'
+    est['aviso'] = (msg, time.ticks_add(time.ticks_ms(), 2500))
+    cfg['ciclovias'] = bool(est['cic'])
+    c2 = ler_cfg()                                     # cfg pode ter mapa e zoom so desta vez: grava so a escolha
+    c2['ciclovias'] = cfg['ciclovias']
+    try:
+        salvar_cfg(c2)
+    except OSError:
+        pass
+
+
 def navegar(fonte, mapa, rota, cfg=None, gravar=False, destino=None):
     """destino: (nome, lat, lon) para ir sem rota pronta: a rota sai do .gra no primeiro fix.
     Com GPS de verdade e o .gra do mapa, sair da rota faz calcular de novo ate o fim dela."""
@@ -1029,6 +1059,8 @@ def navegar(fonte, mapa, rota, cfg=None, gravar=False, destino=None):
     trilha = array('f')
     est['pontos'] = [(p.get('nome', ''), p['lat'], p['lon']) for p in ler_pontos() if 'lat' in p]
     est['proj'] = mapa.proj if mapa else getattr(fonte, 'proj', None)
+    if cfg.get('ciclovias', True):
+        est['cic'] = abrir_ciclovias()
     grav = Gravador() if gravar else None
     crono = orig = None
     best, best_total = [], None
@@ -1058,6 +1090,9 @@ def navegar(fonte, mapa, rota, cfg=None, gravar=False, destino=None):
             elif k in ('r', 'R'):
                 est.update(dist=0.0, media=0.0, max=0.0, tempo=0, mov=0)
                 trilha = array('f')
+            elif k in ('c', 'C'):
+                alternar_ciclovias(est, cfg)
+                t0 = time.ticks_ms()
             elif k in ('d', 'D'):
                 marcar(fonte, est, cfg)
                 t0 = time.ticks_ms()                  # o tempo no campo de texto nao vira um salto da simulacao
@@ -1845,6 +1880,7 @@ def run():
                    ('sem rota: pedalar livre', T_CINZA))
         itens = [('Navegar com o GPS', 'seguindo a rota' if rota else 'livre, mostra o mapa em volta'),
                  ('Ir para...', 'buscar um destino e ir ate la'),
+                 ('Ciclovias do DF', 'passear pelo mapa, sem GPS'),
                  ('Simular a rota', 'anda sozinho pela rota, sem GPS'),
                  ('Mapa e rota', 'escolher o mapa e a rota'),
                  ('Receber rota do celular', 'monte no celular, abre aqui'),
@@ -1866,6 +1902,9 @@ def run():
                 navegar(g, mapa, rota, cfg, gravar=cfg.get('gravar'))
             elif op.startswith('Ir para'):
                 ir_para(cfg, mapa)
+            elif op.startswith('Ciclovias'):
+                import ciclovias
+                ciclovias.ver(mapa, cfg)
             elif op.startswith('Simular'):
                 if not rota:
                     TL.aviso('Simular a rota', [('A simulacao precisa de uma rota.', T_AMARELO), '',

@@ -438,6 +438,7 @@ pocket_computer/
 │   ├── gps.py, mapas.py     # GPS de bicicleta: mapa offline, rotas, curvas e passeios gravados
 │   ├── gps_online.py        # A-GPS (AssistNow), busca de destino e rota enviada pelo celular
 │   ├── bussola.py           # bússola QMC5883 (módulos como o BZ-251): rumo certo mesmo parado
+│   ├── ciclovias.py         # ciclovias do DF por cima do mapa do GPS e tela para passear por elas
 │   ├── web_gps.py           # aba GPS do app Web: baixar mapas, montar rotas, configurar o módulo
 │   ├── onibus.py            # app Ônibus: linhas do DF, horários, paradas, acompanhar a viagem com o GPS
 │   ├── onibus_dados.py      # download dos dados abertos da Semob-DF e consultas (linhas, paradas, horários)
@@ -450,7 +451,7 @@ pocket_computer/
 ├── sd/                      # exemplos para o cartão microSD
 │   ├── clima_local.py, matrix.py, locomotiva.py, sol.py
 │   ├── estudo/              # exercícios de Python (um JSON por nível) e suas respostas
-│   ├── mapas/               # mapa de exemplo de Brasília (.map, .gra) e a rota de bicicleta
+│   ├── mapas/               # mapa de exemplo de Brasília (.map, .gra), a rota de bicicleta e as ciclovias do DF
 │   ├── emergencia/          # SOS DF: locais de emergência e ocorrências da SSP-DF (gerados no PC)
 │   └── wifi.example.json    # modelo de configuração do Wi-Fi
 ├── descktop/                # scripts do PC: atualizar pela rede, métricas do Claude Code, mapas do GPS
@@ -589,6 +590,7 @@ Lista completa em [8. Problemas encontrados e soluções](docs/mirim_tutorial_3e
 - [x] Data e hora preservadas ao desligar (RTC PCF8563 + NTP)
 - [x] App GPS Bike: mapa offline, rotas com curvas, A-GPS, busca de destino, recálculo, vento e subidas
 - [x] GPS: voltas cronometradas por trecho na rota, recorde e comparação das voltas no app Web
+- [x] GPS: ciclovias do DF inteiro no mapa (dados abertos da Semob-DF), sem internet
 - [x] App Ônibus: linhas, paradas e horários do DF sem internet, ônibus ao vivo e aviso da hora de descer
 - [x] App SOS DF: emergência perto de mim, telefones, alertas da cidade e ocorrências por região
 - [ ] GPS: mapa sob demanda (baixar a próxima região perto da borda do mapa e ao longo da rota)
