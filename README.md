@@ -420,6 +420,7 @@ O guia completo está em [9. Usando o Mirim](docs/mirim_tutorial_3ed.md#9-usando
 pocket_computer/
 ├── system/                  # gravado na flash da placa
 │   ├── main.py              # boot: splash, SD, alarme, menu
+│   ├── tema.py              # design system: as cores de todas as telas (docs/design-system.md)
 │   ├── term.py              # driver ST7789 + terminal + CardKB + REPL na tela
 │   ├── ui.py                # componentes de interface (menus, telas, prompts)
 │   ├── shell.py             # menu principal e gerenciador de arquivos
@@ -447,6 +448,7 @@ pocket_computer/
 │   ├── emergencia.py        # app SOS DF: perto de mim, telefones, alertas da cidade e ocorrências por região
 │   ├── emergencia_dados.py  # dados do SOS DF: CNES, INMET, Open-Meteo, InfoDengue, ANA e consultas
 │   ├── painel.py            # telas no estilo painel (moldura, números em blocos, barras e listas)
+│   ├── espera.py            # tela de espera animada: conexões, buscas, downloads e contas demoradas
 │   └── icons.py, logo.py    # bitmaps 1 bpp
 ├── sd/                      # exemplos para o cartão microSD
 │   ├── clima_local.py, matrix.py, locomotiva.py, sol.py
@@ -591,6 +593,7 @@ Lista completa em [8. Problemas encontrados e soluções](docs/mirim_tutorial_3e
 - [x] App GPS Bike: mapa offline, rotas com curvas, A-GPS, busca de destino, recálculo, vento e subidas
 - [x] GPS: voltas cronometradas por trecho na rota, recorde e comparação das voltas no app Web
 - [x] GPS: ciclovias do DF inteiro no mapa (dados abertos da Semob-DF), sem internet
+- [x] Design system: cores e telas padronizadas em todos os apps ([guia](docs/design-system.md))
 - [x] App Ônibus: linhas, paradas e horários do DF sem internet, ônibus ao vivo e aviso da hora de descer
 - [x] App SOS DF: emergência perto de mim, telefones, alertas da cidade e ocorrências por região
 - [ ] GPS: mapa sob demanda (baixar a próxima região perto da borda do mapa e ao longo da rota)

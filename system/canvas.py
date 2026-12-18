@@ -35,6 +35,9 @@ class Canvas(framebuf.FrameBuffer):
 
     def show(self, x=0, y=0):
         """Envia o buffer inteiro para o display, com o canto superior esquerdo em (x, y)."""
+        a = term.LCD.anima
+        if a:
+            a.fim()                          # acabou a tela de espera (espera.py)
         term.LCD.blit(x, y, self.w, self.h, self.buf)
         t = time.ticks_ms()
         dt = time.ticks_diff(t, self._t)

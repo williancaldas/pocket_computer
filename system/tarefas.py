@@ -9,7 +9,7 @@
 # O relogio precisa estar acertado (NTP, feito pelos apps Web e Tempo ao conectar).
 
 import os, time, json
-import ui, storage
+import tema, ui, storage
 import term as T
 W, H = T.W, T.H
 
@@ -174,11 +174,7 @@ def iniciar_alarme(periodo_s=20):
         _timer.init(period=periodo_s * 1000, mode=Timer.PERIODIC, callback=_checar)
 
 
-AMARELO = 0xFEA0
-VERDE = 0x07E0
-VERMELHO = 0xF800
-BRANCO = 0xFFFF
-PRETO = 0x0000
+AMARELO, VERDE, VERMELHO, BRANCO, PRETO = tema.AMARELO, tema.VERDE, tema.VERMELHO, tema.BRANCO, tema.PAINEL
 
 
 def _moldura(d, x, y, w, h, cor):
@@ -246,7 +242,7 @@ def mostrar_alarme():
             d.fill_rect(x + 12, y + 100, w - 24, 8, PRETO)
             d.text(x + 12, y + 100, rodape, ui.DIM, PRETO)
 
-        tela(AMARELO, _icone_alerta, 'TAREFA AGORA', 'Enter = concluida   Esc = ainda nao')
+        tela(AMARELO, _icone_alerta, 'TAREFA AGORA', 'Enter concluida   Esc ainda nao')
         estado = 'alerta'
         while True:
             k = ui.getkey()
@@ -258,7 +254,7 @@ def mostrar_alarme():
             if k == 'esc':
                 if estado == 'alerta':
                     estado = 'pendente'
-                    tela(VERMELHO, _icone_x, 'NAO CONCLUIDA', 'Esc = fechar   Enter = concluir')
+                    tela(VERMELHO, _icone_x, 'NAO CONCLUIDA', 'Esc fecha   Enter conclui')
                 else:
                     break
 
@@ -266,17 +262,19 @@ def mostrar_alarme():
 # ---------------- app na tela (modo calendario e modo agenda, colorido) ----------------
 import canvas
 
-C_FUNDO = canvas.rgb(18, 20, 28)
-C_BARRA = canvas.rgb(26, 115, 232)       # azul "Google"
-C_TEXTO = canvas.rgb(235, 235, 240)
-C_FRACO = canvas.rgb(130, 135, 150)
-C_LINHA = canvas.rgb(50, 54, 66)
-C_HOJE = canvas.rgb(26, 115, 232)
-C_SEL = canvas.rgb(60, 70, 95)
-C_PEND = canvas.rgb(66, 165, 245)
-C_FEITA = canvas.rgb(52, 168, 83)
-C_ATRASO = canvas.rgb(234, 67, 53)
-C_CHIP = canvas.rgb(251, 188, 4)
+C_BRANCO = tema.tela(tema.BRANCO)
+C_VERDE = tema.tela(tema.VERDE)
+C_FUNDO = tema.tela(tema.FUNDO)
+C_BARRA = tema.tela(tema.PAINEL)
+C_TEXTO = tema.tela(tema.TXT)
+C_FRACO = tema.tela(tema.DIM)
+C_LINHA = tema.tela(tema.LINHA)
+C_HOJE = tema.tela(tema.VERDE_ESC)
+C_SEL = tema.tela(tema.SEL)
+C_PEND = tema.tela(tema.AZUL)
+C_FEITA = tema.tela(tema.VERDE)
+C_ATRASO = tema.tela(tema.VERMELHO)
+C_CHIP = tema.tela(tema.LARANJA)
 MESES = ('Janeiro', 'Fevereiro', 'Marco', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto',
          'Setembro', 'Outubro', 'Novembro', 'Dezembro')
 DIAS = ('Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sab', 'Dom')
@@ -311,15 +309,17 @@ def cor_tarefa(t, hoje):
 
 
 def barra_topo(titulo, direita=''):
-    c.rect(0, 0, W, 22, C_BARRA, True)
-    c.text(ui.sem_acento(titulo), 8, 7, C_TEXTO)
+    c.text(ui.MARCA, 6, 4, C_FRACO)
+    c.text(ui.sem_acento(titulo).upper(), 6 + len(ui.MARCA) * 8, 4, C_BRANCO)
+    c.hline(4, 14, W - 8, C_LINHA)
     if direita:
-        c.text(direita, W - 8 - len(direita) * 8, 7, C_TEXTO)
+        c.text(direita, W - 6 - len(direita) * 8, 4, C_VERDE)
 
 
 def rodape(txt):
-    c.rect(0, H - 12, W, 12, C_FUNDO, True)
-    c.text(txt[:40], 4, H - 10, C_FRACO)
+    c.rect(0, 224, W, 16, C_FUNDO, True)
+    c.hline(4, 224, W - 8, C_LINHA)
+    c.text(txt[:38], 6, 229, C_FRACO)
 
 
 def nova_tarefa(data_padrao=None):
@@ -351,7 +351,7 @@ def desenhar_calendario(ano, mes, dia_sel):
     # cabecalho dos dias
     cw, x0, y0, ch = 44, 6, 26, 27
     for i, d in enumerate(DIAS):
-        c.text(d[:1], x0 + i * cw + cw // 2 - 4, y0, C_HOJE if i < 5 else C_CHIP)
+        c.text(d[:1], x0 + i * cw + cw // 2 - 4, y0, C_FRACO if i < 5 else C_CHIP)
     y0 += 11
     primeiro = dia_semana(ano, mes, 1)
     n = dias_no_mes(ano, mes)
@@ -374,7 +374,7 @@ def desenhar_calendario(ano, mes, dia_sel):
             c.rect(x + 1, y + 1, cw - 1, ch - 1, C_SEL, True)
         if ds == hoje:
             c.rect(x + 2, y + 2, 18, 11, C_HOJE, True)
-            c.text('%2d' % d, x + 3, y + 4, C_TEXTO)
+            c.text('%2d' % d, x + 3, y + 4, C_BRANCO)
         else:
             c.text('%2d' % d, x + 3, y + 4, C_TEXTO if col < 5 else C_CHIP)
         ts = por_dia.get(d, [])
@@ -394,7 +394,7 @@ def desenhar_calendario(ano, mes, dia_sel):
             c.text('+%d' % (len(ts) - 2), 290, ys, C_FRACO)
     else:
         c.text('%02d/%02d: sem tarefas' % (dia_sel, mes), 6, ys, C_FRACO)
-    rodape('Setas  Enter abre dia  N nova  T agenda  Esc')
+    rodape('setas  Enter  N nova  T agenda  Esc')
     c.show()
 
 
@@ -429,13 +429,14 @@ def desenhar_agenda(itens, sel, topo):
         if tipo == 'dia':
             ano, mes, d = (int(x) for x in v.split('-'))
             rot = 'Hoje' if v == hoje else ('Atrasadas' if v < hoje else DIAS[dia_semana(ano, mes, d)])
-            c.rect(0, y, W, 13, C_LINHA, True)
-            c.text('%s, %02d de %s' % (rot, d, MESES[mes - 1][:3].lower()), 8, y + 3, C_CHIP if v == hoje else C_TEXTO)
+            c.rect(4, y, W - 8, 13, C_BARRA, True)
+            c.text('%s, %02d de %s' % (rot, d, MESES[mes - 1][:3].lower()), 8, y + 3, C_VERDE if v == hoje else C_FRACO)
         else:
             t = v
             cor = cor_tarefa(t, agora_s)
             if i == sel:
-                c.rect(0, y, W, 13, C_SEL, True)
+                c.rect(4, y, W - 8, 13, C_SEL, True)
+                c.rect(4, y, 3, 13, C_VERDE, True)
             c.rect(8, y + 2, 9, 9, cor, t['feita'])   # caixa: cheia se feita
             c.rect(8, y + 2, 9, 9, cor)
             if t['feita']:
@@ -446,7 +447,7 @@ def desenhar_agenda(itens, sel, topo):
         y += 14
     if not itens:
         c.text('Nenhuma tarefa. N cria uma.', 8, 40, C_FRACO)
-    rodape('Setas  Enter conclui  N nova  D apaga  T mes')
+    rodape('Enter conclui  N nova  D apaga  T mes')
     c.show()
 
 

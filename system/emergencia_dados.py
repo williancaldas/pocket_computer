@@ -403,6 +403,8 @@ def atualizar_alertas(t, aviso=None):
             al[nome + '_em'] = quando
         except (OSError, ValueError, KeyError, TypeError, IndexError, MemoryError) as e:
             erros.append('%s: %s' % (rot, str(e)[:40] or 'sem memoria'))
+            if aviso:
+                aviso(rot + ' falhou')
     if len(erros) < 4:
         gravar('alertas.json', al)
     return al, erros

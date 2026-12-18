@@ -50,8 +50,11 @@ def log(msg):
         ini = 0
     else:
         ini = max(0, len(_LOG) - 2)
+    if ui.lcd().anima:                       # ainda conectando: a tela e a de espera
+        ui.lcd().anima(msg)
+        return
     for i in range(ini, len(_LOG)):
-        ui.text(0, 3 + i, ui.pad(_LOG[i], ui.COLS), ui.FG if i == len(_LOG) - 1 else ui.DIM, ui.BG)
+        ui.linha(ui.Y0 + 36 + i * 12, _LOG[i], ui.FG if i == len(_LOG) - 1 else ui.DIM)
 
 
 # ---------------- wifi ----------------
@@ -802,15 +805,19 @@ def run():
                 continue
         break
     offline = (i == 1)
-    ui.screen('Web', 'Esc desliga o servidor')
+    import espera
+    espera.abrir('Web', 'Ligando o Wi-Fi', 'Esc: rede propria' if not offline else 'aguarde')
     ip, modo = conectar(cfg, offline)
+    ui.screen('Web', 'Esc desliga o servidor')
     modo_rede[0] = 'http://%s/  (%s)' % (ip, modo)
-    ui.text(0, 0, ui.pad('Abra: http://%s/' % ip, ui.COLS), ui.FG, ui.BG)
+    ui.linha(ui.Y0 + 3, 'Abra: http://%s/' % ip, ui.tema.VERDE)
     if modo.startswith('rede propria'):          # offline: diz em qual rede o celular/PC deve entrar
-        ui.text(0, 1, ui.pad('Wi-Fi "%s"  senha %s' % (AP_NOME, AP_SENHA), ui.COLS), ui.DIM, ui.BG)
+        ui.linha(ui.Y0 + 15, 'Wi-Fi "%s"  senha %s' % (AP_NOME, AP_SENHA), ui.DIM)
     else:
-        ui.text(0, 1, ui.pad(modo, ui.COLS), ui.DIM, ui.BG)
-    ui.hline(1)
+        ui.linha(ui.Y0 + 15, modo, ui.DIM)
+    ui.hline(2)
+    for i, ln in enumerate(_LOG):                # o que aconteceu durante a conexao
+        ui.linha(ui.Y0 + 36 + i * 12, ln, ui.DIM)
     if not app.url_map:
         registrar_rotas()
     log('Servidor no ar. Abra o endereco acima.')

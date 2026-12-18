@@ -450,12 +450,13 @@ def buscar(cfg, pasta, mapa, perto_ll=None):
         if i < len(res):
             return res[i][1], res[i][2], res[i][3]
         online_feito = True                                 # "buscar na internet"
-        aviso = TL.Painel('Ir para...', 'Esc cancela').escreve
+        import espera
+        aviso = espera.abrir('Ir para...', 'Ligando o Wi-Fi', 'Esc cancela a conexao').escreve
         e = rede(cfg, aviso, 10)
         if e:
             TL.erro('Ir para...', 'Sem internet', e, ['Salve o hotspot do celular em "Configurar o GPS".'])
             continue
-        aviso('perguntando ao OpenStreetMap...', TL.T_BRANCO)
+        aviso('perguntando ao OpenStreetMap')
         try:
             web = nominatim(q, _caixa(cfg, pasta))
         except Exception as ex:
@@ -473,7 +474,8 @@ def receber(cfg):
     import network
     import asyncio
     import telas as TL
-    aviso = TL.Painel('Receber rota do celular', 'Esc cancela').escreve
+    import espera
+    aviso = espera.abrir('Receber rota do celular', 'Ligando o Wi-Fi', 'Esc cancela a conexao').escreve
 
     import web
     e = rede(cfg, aviso, 12) if redes(cfg) else 'sem rede salva'

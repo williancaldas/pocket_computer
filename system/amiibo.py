@@ -12,7 +12,7 @@
 # Teclas: setas navegam, Enter abre/escolhe, Esc volta.
 
 import os, time
-import ui, storage
+import tema, ui, storage, espera
 import term as T
 import pn532
 import amiitool
@@ -230,7 +230,7 @@ def esperar_tag(titulo):
         d.fill_rect(cx - 50, cy - 50, 100, 100, ui.BG)
         for i in range(3):
             raio = 12 + ((fase + i * 4) % 12) * 3
-            cor = ui.FG if i == 0 else ui.DIM
+            cor = tema.VERDE if i == 0 else tema.VERDE_ESC
             for dy in range(-raio, raio + 1):
                 dx = int((raio * raio - dy * dy) ** 0.5)
                 d.fill_rect(cx - dx, cy + dy, 1, 1, cor); d.fill_rect(cx + dx, cy + dy, 1, 1, cor)
@@ -280,6 +280,7 @@ def diagnostico():
     uid, sak = alvo
     r = leitor()
     ui.screen('Diagnostico', 'aguarde...')
+    espera.mini()
     ui.text(0, 0, 'UID:  ' + hexs(uid))
     ui.text(0, 1, 'SAK: %02X  UID de %d bytes' % (sak, len(uid)))
     ver = r.ntag_get_version()
@@ -287,7 +288,7 @@ def diagnostico():
     if chip:
         ui.text(0, 2, 'GET_VERSION: ' + chip + ' (NXP)')
     else:
-        ui.text(0, 2, 'GET_VERSION: sem resposta -> CLONE', ui.FG, ui.BG)
+        ui.text(0, 2, 'GET_VERSION: sem resposta -> CLONE', tema.LARANJA, ui.BG)
     # quantas paginas o chip realmente tem (le uma a uma ate ser recusado)
     ultima = -1
     falha_leitura = []
@@ -354,6 +355,7 @@ def diagnostico():
             break
     # teste de escrita inofensivo: regrava as paginas 4..129 com o conteudo que ja tem
     ui.footer('Nao afaste a tag!   Esc cancela')
+    espera.mini()
     ui.text(0, 15, 'Teste de escrita (mesmo conteudo)...')
     recusadas = []
     erro = ''
@@ -396,10 +398,7 @@ def diagnostico():
 
 
 def progresso(r, total, texto):
-    d = T.LCD
-    x, y, w = ui.X0, ui.Y0 + 120, ui.COLS * 8
-    d.fill_rect(x, y, w, 10, ui.DIM)
-    d.fill_rect(x, y, w * r // total, 10, ui.FG)
+    ui.barra(ui.X0, ui.Y0 + 120, ui.COLS * 8, r / total, h=10)
     ui.text(0, 17, ui.pad('%s %d/%d' % (texto, r, total), ui.COLS))
 
 
@@ -449,6 +448,7 @@ def gravar(caminho):
         return
     r = leitor()
     ui.screen('Gravando ' + nome[:16], 'Nao afaste a tag!  Esc cancela')
+    espera.mini()
     ui.text(0, 1, 'UID da tag: ' + hexs(uid))
     chip = nome_chip(r.ntag_get_version())
     ui.text(0, 2, 'Chip: ' + (chip + ' (NXP)' if chip else 'clone (sem GET_VERSION)'), ui.DIM, ui.BG)
@@ -678,6 +678,7 @@ def gravar_copia_exata(caminho, dump, nome):
         return
     r = leitor()
     ui.screen('Gravando ' + nome[:16], 'Nao afaste a tag!')
+    espera.mini()
     ui.text(0, 1, 'UID da tag:  ' + hexs(uid))
     ui.text(0, 2, 'UID do .bin: ' + hexs(amiitool.uid_from_tag(dump)))
     try:
@@ -702,6 +703,7 @@ def gravar_copia_exata(caminho, dump, nome):
                 if k == 'enter':
                     break
             ui.footer('Nao afaste a tag!')
+            espera.mini()
             ui.text(0, 5, 'Gravando so as paginas de dados...')
             falhas = gravar_paginas(r, dump, range(3, 130))
             if falhas:
@@ -768,6 +770,7 @@ def gravar_so_dados(dump, nome):
         return
     r = leitor()
     ui.screen('Gravando ' + nome[:16], 'Nao afaste a tag!')
+    espera.mini()
     ui.text(0, 1, 'UID da tag:  ' + hexs(uid))
     ui.text(0, 2, 'Modo: so dados, tag fica regravavel')
     try:
@@ -890,8 +893,7 @@ def autoteste():
     try:
         dump = carregar_dump(caminho)
         k, onde = achar_chaves(caminho)
-        ui.screen('Autoteste', 'aguarde...')
-        ui.text(0, 1, 'Calculando no ESP32...')
+        espera.abrir('Autoteste', 'Calculando no ESP32')
         ok1, ok2, ms = amiitool.selftest(k, dump)
         t_ok, d_ok = amiitool.check(k, dump)
         linhas = [
@@ -936,6 +938,7 @@ def reparar():
         return
     r = leitor()
     ui.screen('Reparando ' + nome[:14], 'Nao afaste a tag!')
+    espera.mini()
     ui.text(0, 1, 'UID: ' + hexs(uid))
     try:
         novo, ok = amiitool.retarget(k, dump, uid)
@@ -986,6 +989,7 @@ def selar():
     uid, sak = alvo
     r = leitor()
     ui.screen('Selar tag', 'aguarde...')
+    espera.mini()
     ui.text(0, 1, 'UID: ' + hexs(uid))
     try:
         # 1) a tag precisa estar inteira e valida ANTES de qualquer trava

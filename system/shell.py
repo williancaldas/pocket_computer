@@ -2,16 +2,16 @@
 # Chamado pelo main.py; no REPL, menu() volta para cá.
 
 import os, gc, sys
-import ui, edit
+import tema, ui, edit
 import term as T
 import storage
 
 APP = 'Mirim'
 
-SYSTEM = ('boot.py', 'main.py', 'term.py', 'ui.py', 'edit.py', 'shell.py',
+SYSTEM = ('tema.py', 'boot.py', 'main.py', 'term.py', 'ui.py', 'edit.py', 'shell.py',
           'logo.py', 'sdcard.py', 'storage.py', 'icons.py', 'player.py', 'pn532.py', 'nfc.py', 'amiibo.py', 'amiitool.py',
           'web.py', 'microdot.py', 'bateria.py', 'canvas.py', 'tempo.py', 'tarefas.py', 'metricas.py',
-          'relogio.py', 'estudo.py', 'gps.py', 'mapas.py', 'web_gps.py', 'gps_online.py', 'bussola.py', 'onibus.py', 'onibus_dados.py', 'web_onibus.py', 'telas.py', 'painel.py', 'emergencia.py', 'emergencia_dados.py', 'ciclovias.py')   # nao aparecem na lista nem podem ser sobrescritos
+          'relogio.py', 'estudo.py', 'gps.py', 'mapas.py', 'web_gps.py', 'gps_online.py', 'bussola.py', 'onibus.py', 'onibus_dados.py', 'web_onibus.py', 'telas.py', 'painel.py', 'espera.py', 'emergencia.py', 'emergencia_dados.py', 'ciclovias.py')   # nao aparecem na lista nem podem ser sobrescritos
 
 FLASH, SD = '/', storage.MOUNT
 OCIOSO_MIN = 3        # minutos sem teclas no menu para abrir o app Tempo como protetor de tela (0 = nunca)
@@ -151,7 +151,7 @@ def new_program():
 
 
 # ---------------- Informações (estilo neofetch) ----------------
-PALETTE = (0x0000, 0xF800, 0x07E0, 0xFFE0, 0x001F, 0xF81F, 0x07FF, 0xFFFF)
+PALETTE = (tema.SEL, tema.VERMELHO, tema.LARANJA, tema.AMARELO, tema.VERDE, tema.AZUL, tema.ROXO, tema.BRANCO)
 
 def uptime():
     import time
@@ -180,7 +180,7 @@ def info():
     ui.screen('Informacoes', 'Enter volta')
     # logo à esquerda
     lx, ly = ui.X0, ui.Y0 + 4
-    d.bitmap(lx, ly, logo.W, logo.H, logo.DATA, ui.FG, ui.BG)
+    d.bitmap(lx, ly, logo.W, logo.H, logo.DATA, tema.VERDE, ui.BG)
     # dados à direita
     col = (logo.W + 16) // 8 + 1
     try:
@@ -203,7 +203,7 @@ def info():
         ('CPU', cpu),
         ('RAM', ui.ram() + ' free'),
         ('Flash', flash + ' free'),
-        ('SD card', '%dMB, %dK free' % (storage.size_mb(), storage.free_kb()) if storage.mounted() else 'none'),
+        ('SD card', '%dMB free' % (storage.free_kb() // 1024) if storage.mounted() else 'none'),
         ('Keyboard', 'CardKB I2C'),
         ('Uptime', uptime()),
         ('Clock', _relogio_info()),
@@ -213,22 +213,20 @@ def info():
     r = 0
     for item in rows:
         if item is None:
-            d.fill_rect(ui.X0 + col * 8, ui.Y0 + r * 8 + 1, (ui.COLS - col) * 8, 1, ui.DIM)
+            d.fill_rect(ui.X0 + col * 8, ui.Y0 + r * 8 + 1, (ui.COLS - col) * 8, 1, tema.LINHA)
             r += 1; continue
         k, v = item
         if k == 'mirim':
-            ui.text(col, r, k, ui.FG, ui.BG)
+            ui.text(col, r, k, tema.VERDE, ui.BG)
             ui.text(col + len(k), r, '@', ui.DIM, ui.BG)
-            ui.text(col + len(k) + 1, r, v, ui.FG, ui.BG)
+            ui.text(col + len(k) + 1, r, v, tema.VERDE, ui.BG)
         else:
             ui.text(col, r, k + ':', ui.DIM, ui.BG)
             ui.text(col + len(k) + 2, r, v, ui.FG, ui.BG)
         r += 2 if k != 'mirim' else 1
-    # barra de cores (como no neofetch)
-    y = ui.Y0 + r * 8
+    # barra de cores (como no neofetch): as cores do tema
     for i, c in enumerate(PALETTE):
-        d.fill_rect(ui.X0 + col * 8 + i * 16, y, 16, 12, c)
-    ui.text(0, ui.ROWS - 1, 'Mirim pocket computer - MicroPython', ui.DIM, ui.BG)
+        d.fill_rect(lx + i * 11, ly + logo.H + 14, 11, 11, c)
     while True:
         if ui.getkey() in ('enter', 'esc'):
             return
@@ -260,18 +258,18 @@ def splash(steps=None):
     d.fill_rect(0, 0, T.W, T.H, ui.BG)
     lx = (T.W - logo.W) // 2
     ly = 22
-    d.bitmap(lx, ly, logo.W, logo.H, logo.DATA, ui.FG, ui.BG)
+    d.bitmap(lx, ly, logo.W, logo.H, logo.DATA, tema.VERDE, ui.BG)
     name = 'MIRIM'
-    d.text((T.W - len(name) * 16) // 2, ly + logo.H + 10, name, ui.FG, ui.BG, 2)
+    d.text((T.W - len(name) * 16) // 2, ly + logo.H + 10, name, tema.BRANCO, ui.BG, 2)
     sub = 'pocket computer'
     d.text((T.W - len(sub) * 8) // 2, ly + logo.H + 32, sub, ui.DIM, ui.BG)
     # frisos decorativos no topo e na base da tela
-    ui.friso(0, 0, T.W, ui.DIM, ui.BG)
-    ui.friso(0, T.H - ui.FRISO_H, T.W, ui.DIM, ui.BG)
+    ui.friso(0, 0, T.W, tema.VERDE_ESC, ui.BG)
+    ui.friso(0, T.H - ui.FRISO_H, T.W, tema.VERDE_ESC, ui.BG)
     # barra de progresso: o friso vai sendo revelado da esquerda para a direita
     bw, bh = 256, ui.FRISO_H
     bx, by = (T.W - bw) // 2, T.H - 50
-    d.fill_rect(bx - 3, by - 3, bw + 6, bh + 6, ui.DIM)      # moldura
+    d.fill_rect(bx - 3, by - 3, bw + 6, bh + 6, tema.VERDE_ESC)      # moldura
     d.fill_rect(bx, by, bw, bh, ui.BG)
     steps = steps or [('Iniciando', None)]
     n = len(steps)
@@ -287,7 +285,7 @@ def splash(steps=None):
         # anima o avanco em passos de 8 px para a barra "crescer"
         while done < alvo:
             done += 8
-            ui.friso(bx, by, done, ui.FG, ui.BG)
+            ui.friso(bx, by, done, tema.VERDE, ui.BG)
             time.sleep_ms(12)
     time.sleep_ms(400)
 
@@ -363,7 +361,7 @@ def main():
             itens = ['Arquivos', 'Novo', 'Amiibo', 'Web', 'Tempo', 'Tarefas', 'Estudo', 'GPS', 'Onibus', 'SOS DF', 'Config']
             ic = {'Amiibo': 'nfc', 'SOS DF': 'sos'}
             i = ui.icon_menu(APP + sd_tag(), [(n, I(ic.get(n, n.lower()))) for n in itens], sel=sel,
-                             idle_ms=OCIOSO_MIN * 60_000 if OCIOSO_MIN else None, on_idle=protetor)
+                             idle_ms=OCIOSO_MIN * 60_000 if OCIOSO_MIN else None, on_idle=protetor, inicio=True)
             if i is None:
                 continue
             sel = i

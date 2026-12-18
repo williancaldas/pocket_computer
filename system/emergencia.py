@@ -9,7 +9,7 @@
 
 import json, math, time
 from array import array
-import ui, storage
+import ui, storage, espera
 import painel as P
 import emergencia_dados as D
 
@@ -371,7 +371,7 @@ def rota(l, o):
         return P.aviso(SOS, ['Nenhum mapa baixado cobre este caminho', 'Os mapas do GPS pegam ate 4 km em volta do centro.', '',
                              'Use "Seguir seta": ela aponta a direcao e nao precisa de mapa.'])
     cfg['mapa'], cfg['rota'] = min(bons)[2], ''
-    P.Andamento(SOS, 'Abrindo o mapa ' + cfg['mapa'], '')
+    espera.abrir(SOS, 'Abrindo o mapa ' + cfg['mapa'])
     P.soltar()
     g = None
     try:
@@ -562,7 +562,7 @@ def quando(a):
 
 
 def atualizar_alertas():
-    an = P.Andamento(SOS, 'Atualizando os alertas')
+    an = espera.abrir(SOS, 'Ligando o Wi-Fi', 'Esc cancela a conexao')
     e = conectar(an)
     if e:
         P.aviso(SOS, ['Sem internet', e, '', 'Salve uma rede no app Web ou o hotspot do celular no GPS.'])
@@ -570,7 +570,9 @@ def atualizar_alertas():
     n = [0]
 
     def av(rot):
-        an('baixando ' + rot + '...', n[0] / 4)
+        if 'falhou' in rot:
+            return an.feito(rot, False)
+        an('baixando ' + rot, n[0] / 4)
         n[0] += 1
     try:
         al, erros = D.atualizar_alertas(agora(), av)
@@ -849,7 +851,7 @@ def atualizar():
         if atualizar_alertas():
             tela_alertas()
     elif k == 1:
-        an = P.Andamento(SOS, 'Unidades de saude do DF (CNES)')
+        an = espera.abrir(SOS, 'Ligando o Wi-Fi', 'Esc cancela')
         e = conectar(an)
         if e:
             return P.aviso(SOS, ['Sem internet', e, '', 'Salve uma rede no app Web ou o hotspot do celular no GPS.'])

@@ -1,18 +1,21 @@
 # ui.py — componentes de interface para a tela de 2" (320x240)
-# tela com moldura, barra de título com indicador, rodapé com teclas,
-# menu com seleção, mensagens, confirmação e campo de texto.
+# topo com o nome do app e a bateria, rodapé com as teclas, menu com seleção,
+# mensagens, confirmação e campo de texto. Cores: tema.py; guia: docs/design-system.md
 
 import sys, gc, os
 import term as T
+import tema
 
 W, H = T.W, T.H
 FG, BG, ACC, DIM = T.FG, T.BG, T.ACCENT, T.DIM
-B = 2                       # espessura da moldura
+B = 2                       # margem da tela (moldura na tela inicial)
 BAR = 12                    # altura das barras de título e rodapé
 X0 = 6                      # margem esquerda do conteúdo
 Y0 = B + BAR + 3            # topo do conteúdo
 COLS = (W - 2 * X0) // 8    # 38 colunas
-ROWS = (H - Y0 - BAR - B - 3) // 8   # 26 linhas de conteúdo
+ROWS = (H - Y0 - BAR - B - 3) // 8   # 25 linhas de conteúdo
+Y_FIM = H - BAR - B - 3     # fim do conteúdo
+MARCA = 'MIRIM / '          # começo do topo de todas as telas
 
 # ---------------- teclado ----------------
 try:
@@ -52,10 +55,16 @@ def getkey():
     a tela de quem chamou deve ser redesenhada."""
     k = _getkey()
     if k == 'alarme' or _alarme_pendente():
+        a = T.LCD.anima
+        if a:
+            a.ocupada = True                   # a espera nao anda por cima da janela
         try:
             _tarefas.mostrar_alarme()
         except Exception as e:
             print('alarme:', e)
+        if a:
+            a.ocupada = False
+            a.desenha()
         return 'alarme'
     return k
 
@@ -122,16 +131,20 @@ def bateria_pct():
     except Exception:
         return None
 
-def _bateria_icone(x, y, pct):
-    """Pilha de 22x8 px com nivel preenchido, desenhada na barra de titulo."""
+def _cor_bateria(pct):
+    return tema.VERDE if pct > 20 else tema.VERMELHO
+
+def _bateria_icone(x, y, pct, bg=BG):
+    """Pilha de 22x8 px com nivel preenchido, desenhada no topo."""
     d = lcd()
     w, h = 20, 8
-    d.fill_rect(x, y, w, h, FG)                    # contorno
-    d.fill_rect(x + w, y + 2, 2, h - 4, FG)        # polo
-    d.fill_rect(x + 1, y + 1, w - 2, h - 2, ACC)   # interior
+    cor = _cor_bateria(pct)
+    d.fill_rect(x, y, w, h, cor)                   # contorno
+    d.fill_rect(x + w, y + 2, 2, h - 4, cor)       # polo
+    d.fill_rect(x + 1, y + 1, w - 2, h - 2, bg)    # interior
     n = (w - 4) * pct // 100
     if n > 0:
-        d.fill_rect(x + 2, y + 2, n, h - 4, FG)
+        d.fill_rect(x + 2, y + 2, n, h - 4, cor)
 
 def status():
     """Lado direito da barra de titulo: nivel da bateria (texto + icone). Vazio se nao ha leitura."""
@@ -146,7 +159,7 @@ FRISO = bytes((160,1,128,5,80,2,64,10,40,5,160,20,20,11,208,40,10,23,232,80,5,47
 
 def friso(x, y, w, fg=None, bg=None):
     """Preenche a faixa (x, y, w, 12 px) repetindo o friso. w é arredondado para multiplo de 8."""
-    fg = FG if fg is None else fg
+    fg = tema.VERDE_ESC if fg is None else fg
     bg = ACC if bg is None else bg
     w = (w // 8) * 8
     if w <= 0:
@@ -170,104 +183,190 @@ def text(col, row, s, fg=FG, bg=BG):
     """Texto na grade do conteúdo (col, row)."""
     lcd().text(X0 + col * 8, Y0 + row * 8, sem_acento(s)[:COLS - col], fg, bg)
 
+def linha(y, s, fg=FG, bg=BG):
+    """Texto na altura `y` (em pixels), apagando o resto da linha."""
+    lcd().text(X0, y, pad(sem_acento(s), COLS), fg, bg)
+
 def clear_content():
     lcd().fill_rect(B, Y0 - 1, W - 2 * B, H - Y0 - BAR - B, BG)
 
-def _bar(y, left, right=''):
-    """Barra de 12 px: texto à esquerda, indicador à direita, friso no espaço livre."""
+def _faixa(y, left, right=''):
+    """Faixa de 12 px da tela inicial: texto à esquerda, indicador à direita, friso no espaço livre."""
     d = lcd()
     d.fill_rect(B, y, W - 2 * B, BAR, ACC)
     left = left[:COLS - len(right) - 1]
     if left:
-        d.text(X0, y + 2, left, FG, ACC)
+        d.text(X0, y + 2, left, tema.VERDE, ACC)
     rx = W - X0 - len(right) * 8 if right else W - X0
     if right:
-        d.text(rx, y + 2, right, FG, ACC)
+        d.text(rx, y + 2, right, tema.VERDE, ACC)
     fx = X0 + len(left) * 8 + (12 if left else 0)
     fw = rx - fx - (12 if right else 0)
     friso(fx, y, fw)
 
-def title(s, right=''):
-    _bar(B, s, right)
+def title(s, right='', cor=tema.VERDE):
+    """Topo: MIRIM / TITULO à esquerda, indicador à direita e uma linha fina embaixo."""
+    d = lcd()
+    s = sem_acento(s)
+    if '.' not in s:                           # nome de arquivo fica como e
+        s = s.upper()
+    livre = COLS - (len(right) + 1 if right else 0)
+    marca = MARCA if len(MARCA) + len(s) <= livre else ''
+    s = s[:livre - len(marca)]
+    d.fill_rect(W - 10, 4, 10, 8, BG)          # ponta da bateria, se a tela anterior tinha
+    d.text(X0, 4, marca, DIM, BG)
+    d.text(X0 + len(marca) * 8, 4, pad(s, COLS - len(marca) - len(right)), tema.BRANCO, BG)
+    if right:
+        d.text(W - X0 - len(right) * 8, 4, right, cor, BG)
+    d.fill_rect(4, 14, W - 8, 1, tema.LINHA)
+
+def _fim_espera():
+    """A tela nova encerra a animacao de espera (espera.py) que estiver aberta."""
+    a = T.LCD.anima
+    if a and not a.tela:
+        a.fim()
 
 def footer(s):
-    _bar(H - B - BAR, s)
+    """Rodapé: uma linha fina e as teclas da tela."""
+    _fim_espera()
+    d = lcd()
+    d.fill_rect(4, 224, W - 8, 1, tema.LINHA)
+    d.text(X0, 229, pad(sem_acento(s), COLS), DIM, BG)
 
 def screen(t, foot='Setas  Enter  Esc', right=None):
-    """Limpa tudo e desenha moldura + título + rodapé."""
-    d = lcd()
-    d.fill_rect(0, 0, W, H, BG)
-    d.fill_rect(0, 0, W, B, DIM); d.fill_rect(0, H - B, W, B, DIM)
-    d.fill_rect(0, 0, B, H, DIM); d.fill_rect(W - B, 0, B, H, DIM)
+    """Limpa tudo e desenha o topo e o rodapé."""
+    _fim_espera()
+    lcd().fill_rect(0, 0, W, H, BG)
     if right is None:
-        right = status()
-        title(t, right)
         p = bateria_pct()
+        title(t, '' if p is None else '%d%%   ' % p, tema.VERDE if p is None else _cor_bateria(p))
         if p is not None:
-            _bateria_icone(W - X0 - 22, B + 2, p)
+            _bateria_icone(W - X0 - 22, 4, p)
     else:
         title(t, right)
     footer(foot)
 
+def _screen_inicio(t, foot, right=None):
+    """Tela inicial: moldura e faixas com o friso amazônico."""
+    _fim_espera()
+    d = lcd()
+    d.fill_rect(0, 0, W, H, BG)
+    contorno(0, 0, W, H, tema.VERDE_ESC, B)
+    if right is None:
+        right = status()
+        _faixa(B, t, right)
+        p = bateria_pct()
+        if p is not None:
+            _bateria_icone(W - X0 - 22, B + 2, p, ACC)
+    else:
+        _faixa(B, t, right)
+    _faixa(H - B - BAR, foot)
+
+def contorno(x, y, w, h, cor=tema.LINHA, e=1):
+    """Retangulo vazado com `e` pixels de espessura."""
+    d = lcd()
+    d.fill_rect(x, y, w, e, cor); d.fill_rect(x, y + h - e, w, e, cor)
+    d.fill_rect(x, y, e, h, cor); d.fill_rect(x + w - e, y, e, h, cor)
+
+def quadro(x, y, w, h, cor=tema.LINHA):
+    """Painel: fundo mais escuro com contorno fino."""
+    lcd().fill_rect(x, y, w, h, tema.PAINEL)
+    contorno(x, y, w, h, cor)
+
+def barra(x, y, w, frac, cor=tema.VERDE, h=6):
+    """Barra de progresso ou de nivel (frac de 0 a 1)."""
+    n = int(w * max(0.0, min(1.0, frac)))
+    lcd().fill_rect(x, y, n, h, cor)
+    lcd().fill_rect(x + n, y, w - n, h, tema.GRADE)
+
 def hline(row):
     # linha fina logo abaixo da linha de texto `row`
-    lcd().fill_rect(X0, Y0 + (row + 1) * 8 + 1, W - 2 * X0, 1, DIM)
+    lcd().fill_rect(X0, Y0 + (row + 1) * 8 + 1, W - 2 * X0, 1, tema.LINHA)
+
+def quebrar(s, larg):
+    """Quebra o texto em linhas de `larg` letras, sem cortar palavras (se der) e mantendo os espaços."""
+    out = []
+    while len(s) > larg:
+        i = s.rfind(' ', 0, larg + 1)
+        if i <= 0:
+            i = larg
+        out.append(s[:i])
+        s = s[i:].lstrip()
+    out.append(s)
+    return out
 
 # ---------------- componentes ----------------
 def menu(t, items, foot='Setas  Enter  Esc volta', right=None, sel=0, header=None, spacing=1, teclas_extra=''):
-    """Lista com seleção. spacing=2 deixa uma linha em branco entre itens.
+    """Lista com seleção. spacing=2 deixa os itens mais afastados.
     Devolve o índice escolhido ou None (Esc)."""
-    screen(t, foot, right)
+    global menu_sel
+    alt = 12 if spacing == 1 else 18                       # altura de cada item
+    y0 = Y0 + (16 if header else 2)
+    rows = (Y_FIM - y0) // alt
+    d = lcd()
+    n_it = len(items)
     top = 0
-    first = 0
-    if header:
-        text(0, 0, header, DIM, BG)
-        hline(0)
-        first = 2
-    rows = (ROWS - first) // spacing
     shown = {}
+
+    def base():
+        screen(t, foot, right)
+        if header:
+            d.text(X0, Y0 + 1, sem_acento(header)[:COLS], DIM, BG)
+            d.fill_rect(4, Y0 + 12, W - 8, 1, tema.LINHA)
+        shown.clear()
+    base()
     while True:
+        rolou = top
         if sel < top:
             top = sel
         if sel >= top + rows:
             top = sel - rows + 1
         for i in range(rows):
             n = top + i
-            if n < len(items):
-                s = ('> ' if n == sel else '  ') + items[n]
-                key = (s, n == sel)
-            else:
-                s = ''; key = ('', False)
-            if shown.get(i) != key:
-                r = first + i * spacing
+            s = pad(sem_acento(items[n]), COLS - 2) if n < n_it else ''
+            key = (s, n == sel)
+            if shown.get(i, ('', False)) == key:
+                continue
+            y = y0 + i * alt
+            bg = tema.SEL if n == sel else BG
+            if n == sel or shown.get(i, ('', False))[1] or not s:          # muda o fundo da linha
+                d.fill_rect(4, y, W - 14, alt - 1, bg)
                 if n == sel:
-                    text(0, r, pad(s, COLS), BG, FG)
-                else:
-                    text(0, r, pad(s, COLS), FG, BG)
-                shown[i] = key
+                    d.fill_rect(4, y, 3, alt - 1, tema.VERDE)
+                    d.text(11, y + (alt - 8) // 2, '>', tema.VERDE, bg)
+            if s:
+                d.text(X0 + 16, y + (alt - 8) // 2, s[:36], tema.VERDE if n == sel else FG, bg)
+            shown[i] = key
+        if n_it > rows and (rolou != top or 'barra' not in shown):         # barra de rolagem
+            h = rows * alt - 1
+            hb = max(8, h * rows // n_it)
+            d.fill_rect(W - 7, y0, 3, h, tema.GRADE)
+            d.fill_rect(W - 7, y0 + (h - hb) * top // (n_it - rows), 3, hb, DIM)
+            shown['barra'] = True
+        if len(foot) <= COLS - 8:
+            pos = '%d/%d' % (sel + 1, n_it)
+            d.text(W - X0 - 56, 229, ' ' * (7 - len(pos)) + pos, DIM, BG)
         k = getkey()
         if k == 'up':
-            sel = (sel - 1) % len(items)
+            sel = (sel - 1) % n_it
         elif k == 'down':
-            sel = (sel + 1) % len(items)
+            sel = (sel + 1) % n_it
         elif k == 'enter':
             return sel
         elif k == 'esc':
             return None
         elif k == 'alarme':
-            screen(t, foot, right)
-            if header:
-                text(0, 0, header, DIM, BG); hline(0)
-            shown = {}
+            base()
         elif teclas_extra and k in teclas_extra:
-            global menu_sel
             menu_sel = sel
             return k
 
-def icon_menu(t, items, sel=0, foot='Setas movem   Enter abre', right=None, cols=4, idle_ms=None, on_idle=None):
-    """Menu em grade: items = [(rotulo, bitmap24x24), ...]. Devolve o indice escolhido ou None (Esc)."""
+def icon_menu(t, items, sel=0, foot='Setas movem   Enter abre', right=None, cols=4, idle_ms=None, on_idle=None, inicio=False):
+    """Menu em grade: items = [(rotulo, bitmap24x24), ...]. Devolve o indice escolhido ou None (Esc).
+    inicio=True: moldura com o friso (so a tela inicial)."""
     import icons
-    screen(t, foot, right)
+    base = _screen_inicio if inicio else screen
+    base(t, foot, right)
     d = lcd()
     gap = 6
     n = len(items)
@@ -283,15 +382,16 @@ def icon_menu(t, items, sel=0, foot='Setas movem   Enter abre', right=None, cols
         x = gx + c * (tw + gap)
         y = gy + r * (th + gap)
         label, bmp = items[i]
-        bg = FG if selected else BG
-        fg = BG if selected else FG
+        if inicio:
+            bg, fi, ft = (tema.VERDE, BG, BG) if selected else (BG, tema.VERDE, FG)
+        else:
+            bg, fi, ft = (tema.SEL, tema.VERDE, tema.VERDE) if selected else (tema.PAINEL, DIM, FG)
         d.fill_rect(x, y, tw, th, bg)
-        if not selected:                   # contorno fino nos nao selecionados
-            d.fill_rect(x, y, tw, 1, DIM); d.fill_rect(x, y + th - 1, tw, 1, DIM)
-            d.fill_rect(x, y, 1, th, DIM); d.fill_rect(x + tw - 1, y, 1, th, DIM)
-        d.bitmap(x + (tw - icons.W) // 2, y + (th - 24 - 14) // 2, icons.W, icons.H, bmp, fg, bg)
+        if not (selected and inicio):
+            contorno(x, y, tw, th, tema.VERDE if selected else tema.LINHA)
+        d.bitmap(x + (tw - icons.W) // 2, y + (th - 24 - 14) // 2, icons.W, icons.H, bmp, fi, bg)
         label = label[:tw // 8]
-        d.text(x + (tw - 8 * len(label)) // 2, y + th - 12, label, fg, bg)
+        d.text(x + (tw - 8 * len(label)) // 2, y + th - 12, label, ft, bg)
 
     while True:
         for i in range(n):
@@ -304,7 +404,7 @@ def icon_menu(t, items, sel=0, foot='Setas movem   Enter abre', right=None, cols
             if k is None:                      # sem teclas por idle_ms: protetor de tela
                 on_idle()
                 flush_keys()
-                screen(t, foot, right)
+                base(t, foot, right)
                 shown = {}
                 continue
         else:
@@ -322,41 +422,74 @@ def icon_menu(t, items, sel=0, foot='Setas movem   Enter abre', right=None, cols
         elif k == 'esc':
             return None
         elif k == 'alarme':
-            screen(t, foot, right)
+            base(t, foot, right)
             shown = {}
 
 def message(t, lines, foot='Enter continua'):
-    screen(t, foot)
-    r = 0
-    for ln in lines:
-        while ln and r < ROWS:
-            text(0, r, ln[:COLS]); ln = ln[COLS:]; r += 1
-        if not ln:
-            r += 1 if r < ROWS else 0
+    """Aviso num quadro: a primeira linha em destaque (vermelha se o título for Erro)."""
     while True:
-        k = getkey()
-        if k in ('enter', 'esc'):
-            return
+        screen(t, foot)
+        quadro(2, Y0 + 1, W - 4, Y_FIM - Y0 - 2)
+        y = Y0 + 9
+        for i, ln in enumerate(lines):
+            if not ln:
+                y += 6
+                continue
+            cor = FG if i else (tema.VERMELHO if t == 'Erro' else tema.BRANCO)
+            for p in quebrar(sem_acento(str(ln)), COLS):
+                if y < Y_FIM - 9:
+                    lcd().text(8, y, p, cor, tema.PAINEL)
+                y += 12
+        while True:
+            k = getkey()
+            if k in ('enter', 'esc'):
+                return
+            if k == 'alarme':
+                break
+
+def _tecla(x, y, tecla, oque, cor):
+    """Tecla num quadradinho e o que ela faz. Devolve o x seguinte."""
+    w = len(tecla) * 8 + 8
+    contorno(x, y, w, 14, cor)
+    lcd().text(x + 4, y + 3, tecla, cor, tema.PAINEL)
+    lcd().text(x + w + 6, y + 3, oque, FG, tema.PAINEL)
+    return x + w + 6 + len(oque) * 8 + 20
 
 def confirm(t, question):
-    screen(t, 'Enter sim   Esc nao')
-    text(0, 1, question[:COLS])
+    ls = quebrar(sem_acento(question), 34)[:4]
+    h = 58 + 12 * len(ls)
+    y = Y0 + (Y_FIM - Y0 - h) // 2
     while True:
-        k = getkey()
-        if k == 'enter':
-            return True
-        if k == 'esc':
-            return False
+        screen(t, 'Enter sim   Esc nao')
+        quadro(12, y, W - 24, h, tema.LARANJA)
+        for i, ln in enumerate(ls):
+            lcd().text(24, y + 14 + i * 12, ln, tema.BRANCO, tema.PAINEL)
+        x = _tecla(24, y + h - 28, 'ENTER', 'sim', tema.VERDE)
+        _tecla(x, y + h - 28, 'ESC', 'nao', DIM)
+        while True:
+            k = getkey()
+            if k == 'enter':
+                return True
+            if k == 'esc':
+                return False
+            if k == 'alarme':
+                break
 
 def prompt(t, label, initial=''):
     """Campo de texto de uma linha. Devolve a string ou None (Esc)."""
-    screen(t, 'Enter confirma   Esc cancela')
-    text(0, 1, label[:COLS])
+    y = Y0 + 26
     buf = initial
+    n = COLS - 1
+    d = lcd()
+
+    def base():
+        screen(t, 'Enter confirma   Esc cancela')
+        d.text(X0, Y0 + 10, sem_acento(label)[:COLS], DIM, BG)
+        quadro(4, y, W - 8, 22, tema.VERDE_ESC)
+    base()
     while True:
-        s = pad(buf, COLS - 1)
-        text(0, 3, s, FG, BG)
-        text(min(len(buf), COLS - 1), 3, ' ', BG, FG)         # cursor
+        d.text(12, y + 7, pad(buf, n), tema.BRANCO, tema.PAINEL)
+        d.text(12 + min(len(buf), n - 1) * 8, y + 7, ' ', BG, tema.VERDE)         # cursor
         k = getkey()
         if k == 'enter':
             return buf
@@ -364,7 +497,9 @@ def prompt(t, label, initial=''):
             return None
         if k in ('\x08', '\x7f'):
             buf = buf[:-1]
-        elif is_char(k) and len(buf) < COLS - 1:
+        elif k == 'alarme':
+            base()
+        elif is_char(k) and len(buf) < n:
             buf += k
 
 def wait_key(msg='[Enter] volta ao menu'):

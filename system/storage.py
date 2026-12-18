@@ -18,6 +18,15 @@ def mounted():
     return sd is not None
 
 
+def _solta(u):
+    """Acabou de usar os fios. Se a animacao de espera perdeu a vez enquanto isso, anda agora."""
+    T.LCD.usando = u
+    a = T.LCD.anima
+    if a and a.perdeu and not u and not a.ocupada:
+        a.perdeu = False
+        a.passo()
+
+
 class _SD:
     """Envolve o SDCard trocando o clock do SPI: lento para o cartão, rápido de volta para o display."""
     def __init__(self, card, spi):
@@ -30,18 +39,24 @@ class _SD:
         self.spi.init(baudrate=T.LCD_BAUD, polarity=0, phase=0)
 
     def readblocks(self, n, buf):
+        u = T.LCD.usando
+        T.LCD.usando = True          # a animacao de espera nao pode desenhar no meio
         self._slow()
         try:
             return self.card.readblocks(n, buf)
         finally:
             self._fast()
+            _solta(u)
 
     def writeblocks(self, n, buf):
+        u = T.LCD.usando
+        T.LCD.usando = True          # a animacao de espera nao pode desenhar no meio
         self._slow()
         try:
             return self.card.writeblocks(n, buf)
         finally:
             self._fast()
+            _solta(u)
 
     def ioctl(self, op, arg):
         return self.card.ioctl(op, arg)
