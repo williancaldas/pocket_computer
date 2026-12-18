@@ -82,6 +82,17 @@ ui.message('Pronto', ['Lista baixada'])                         # a próxima tel
 - `atraso=250` só mostra a espera se ela passar de 250 ms.
 - `espera.mini()` põe três losangos no canto, sem trocar de tela; encerre com `.fim()`.
 
+## No app Web
+
+As páginas usam as mesmas cores: o `web.py` converte o `tema.py` para `#rrggbb`, então mudar uma cor lá muda a placa e o navegador.
+
+- **CSS e SVG:** `var(--verde)`, `var(--painel)`, `var(--linha)`... (os nomes do `tema.py` em minúsculas).
+- **JavaScript (canvas):** `COR.verde`, `COR.painel`...
+- **Página:** `web.pagina(titulo, corpo, '/rota', script)` já traz o topo `MIRIM / TÍTULO`, a bateria, o menu e o rodapé.
+- **Classes:** `card` (quadro), `grid` e `tile` (cartões), `msg` e `msg e` (aviso e erro), `k` (detalhe), `ok` (verde), `bar` (barra), `row` (linha de botões); botões `p` (principal), `d` (apagar) e `s` (pequeno).
+- **Espera:** no JavaScript, `el.innerHTML = ESP + 'buscando'` mostra os losangos andando.
+- **Cartão no início:** `web.TILES_EXTRA.append(('/rota', 'gps', 'Nome', 'legenda'))`; o segundo item é um ícone do `icons.py`.
+
 ## Regras
 
 1. Verde é para uma coisa por vez: o item escolhido, o valor atual ou o estado ativo.

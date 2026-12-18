@@ -30,23 +30,23 @@ def _resumo(l):
 
 
 CSS = r'''<style>
-.bus-l{display:flex;gap:10px;align-items:center;padding:9px 4px;border-bottom:1px solid var(--b);color:var(--fg)}
-.bus-l:hover{background:#0e1510}.bus-n{min-width:62px;font:700 15px ui-monospace,Menlo,monospace;color:#04120a;background:#f0b050;
- border-radius:6px;padding:3px 6px;text-align:center}.bus-l small{color:var(--dim);margin-left:auto;white-space:nowrap}
+.bus-l{display:flex;gap:10px;align-items:center;padding:9px 4px;border-bottom:1px solid var(--linha);color:var(--txt)}
+.bus-l:hover{background:var(--sel)}.bus-n{min-width:62px;font:700 15px var(--mono);color:var(--fundo);background:var(--laranja);
+ padding:3px 6px;text-align:center}.bus-l small{color:var(--dim);margin-left:auto;white-space:nowrap}
 .bus-k{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-bottom:12px}
-.bus-k div{background:var(--card);border:1px solid var(--b);border-radius:12px;padding:10px 12px}
+.bus-k div{background:var(--painel);border:1px solid var(--linha);padding:10px 12px}
 .bus-k small{display:block;color:var(--dim);text-transform:uppercase;letter-spacing:1px;font-size:11px}
-.bus-k b{display:block;font:700 20px/1.2 ui-monospace,Menlo,monospace;margin-top:2px}
-.hrs{display:flex;flex-wrap:wrap;gap:6px}.hrs span{font:14px ui-monospace,Menlo,monospace;padding:3px 7px;border-radius:6px;background:#0e1510;border:1px solid var(--b)}
-.hrs span.p{opacity:.45}.hrs span.n{background:#16301f;border-color:#3edc8c;color:#3edc8c;font-weight:700}
-.par{max-height:340px;overflow:auto;font-size:14px}.par div{padding:6px 4px;border-bottom:1px solid var(--b);cursor:pointer;display:flex;gap:8px}
-.par div:hover{background:#0e1510}.par i{font-style:normal;color:var(--dim);min-width:48px;text-align:right}
-.tabs{display:inline-flex;border:1px solid var(--b);border-radius:8px;overflow:hidden}.tabs button{border:0;border-radius:0;background:transparent}
-.tabs button.on{background:#16301f;color:#3edc8c}
-#cv{width:100%;display:block;border-radius:10px;background:#060d0f;touch-action:none;cursor:grab}
+.bus-k b{display:block;font:700 20px/1.2 var(--mono);margin-top:2px}
+.hrs{display:flex;flex-wrap:wrap;gap:6px}.hrs span{font:14px var(--mono);padding:3px 7px;background:var(--painel);border:1px solid var(--linha)}
+.hrs span.p{opacity:.45}.hrs span.n{background:var(--sel);border-color:var(--verde);color:var(--verde);font-weight:700}
+.par{max-height:340px;overflow:auto;font-size:14px}.par div{padding:6px 4px;border-bottom:1px solid var(--linha);cursor:pointer;display:flex;gap:8px}
+.par div:hover{background:var(--sel)}.par i{font-style:normal;color:var(--dim);min-width:48px;text-align:right}
+.tabs{display:inline-flex;border:1px solid var(--linha);overflow:hidden}.tabs button{border:0;background:transparent}
+.tabs button.on{box-shadow:inset 0 -2px var(--verde);background:var(--sel);color:var(--verde)}
+#cv{width:100%;display:block;background:var(--painel);touch-action:none;cursor:grab}
 .mapa-wrap{position:relative}.zoom{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}
-.zoom button{width:38px;height:38px;padding:0;font-size:20px;background:#0e1510e6}
-.am{color:#f0b050}.vd{color:#3edc8c}.dica{font-size:13px;color:var(--dim)}
+.zoom button{width:38px;height:38px;padding:0;font-size:20px;background:var(--painel)}
+.am{color:var(--laranja)}.vd{color:var(--verde)}.dica{font-size:13px;color:var(--dim)}
 </style>'''
 
 # mapa no navegador: fundo do OpenStreetMap (com internet), trajeto, paradas e onibus ao vivo
@@ -76,10 +76,10 @@ class Mapa{constructor(cv,extra){this.cv=cv;this.extra=extra;this.cx=0;this.cy=0
    const loA=x/n*360-180,loB=(x+1)/n*360-180,laA=Math.atan(Math.sinh(Math.PI*(1-2*y/n)))*180/Math.PI,laB=Math.atan(Math.sinh(Math.PI*(1-2*(y+1)/n)))*180/Math.PI;
    const [ax,ay]=this.tela(...xy(laA,loA)),[bx,by]=this.tela(...xy(laB,loB));g.drawImage(t,ax,ay,bx-ax+0.5,by-ay+0.5)}
   g.restore()}
- desenha(){const g=this.g;if(!g)return;g.fillStyle='#060d0f';g.fillRect(0,0,this.W,this.H);this.fundo(g);if(this.extra)this.extra(g,this);
-  const L=[50,100,200,500,1000,2000,5000,10000,20000].find(v=>v*this.s>=60)||20000,lw=L*this.s;g.strokeStyle='#d8f5dc';g.lineWidth=1.5;
-  g.beginPath();g.moveTo(10,this.H-12);g.lineTo(10+lw,this.H-12);g.stroke();g.fillStyle='#d8f5dc';g.font='11px system-ui';
-  g.fillText(L>=1000?(L/1000)+' km':L+' m',12,this.H-17);g.fillText('(c) OpenStreetMap',this.W-110,this.H-6)}
+ desenha(){const g=this.g;if(!g)return;g.fillStyle=COR.painel;g.fillRect(0,0,this.W,this.H);this.fundo(g);if(this.extra)this.extra(g,this);
+  const L=[50,100,200,500,1000,2000,5000,10000,20000].find(v=>v*this.s>=60)||20000,lw=L*this.s;g.strokeStyle=COR.txt;g.lineWidth=1.5;
+  g.beginPath();g.moveTo(10,this.H-12);g.lineTo(10+lw,this.H-12);g.stroke();g.fillStyle=COR.txt;g.font='11px ui-monospace,Menlo,monospace';
+  g.fillText(L>=1000?(L/1000)+' km':L+' m',12,this.H-17);g.fillText('(c) OpenStreetMap',this.W-126,this.H-6)}
  liga(){const c=this.cv;let ini=null,mov=0,d0=0,s0=0;
   c.addEventListener('wheel',e=>{e.preventDefault();const r=c.getBoundingClientRect();this.zoom(e.deltaY<0?1.25:0.8,e.clientX-r.left,e.clientY-r.top)},{passive:false});
   c.addEventListener('pointerdown',e=>{c.setPointerCapture(e.pointerId);this.ptr.set(e.pointerId,[e.clientX,e.clientY]);mov=0;ini=[e.clientX,e.clientY,this.cx,this.cy];
@@ -114,7 +114,7 @@ $('gps').onclick=()=>{if(!navigator.geolocation){alert('O navegador nao tem loca
   'Perto de voce (precisao '+Math.round(p.coords.accuracy)+' m)'),e=>{$('res').innerHTML='<p class="am">Sem localizacao: '+E(e.message)+
   ' (no celular, a localizacao so funciona em https ou localhost; use a busca por bairro).</p>'},{enableHighAccuracy:true,timeout:15000})}}
 const bx=$('bx');if(bx)bx.onclick=async()=>{const st=$('bxst');bx.disabled=true;const t0=Date.now();
- const tk=setInterval(()=>{st.innerHTML=`Baixando no Mirim... ${Math.round((Date.now()-t0)/1000)} s (leva alguns minutos; a tela do Mirim mostra o progresso)`},500);
+ const tk=setInterval(()=>{st.innerHTML=`${ESP}Baixando no Mirim: ${Math.round((Date.now()-t0)/1000)} s (leva alguns minutos; a tela do Mirim mostra o progresso)`},500);
  try{const j=await (await fetch('/onibus/baixar',{method:'POST'})).json();clearInterval(tk);
   if(j.erro){st.innerHTML='<span class="am">Nao baixou: '+E(j.erro)+'</span>';bx.disabled=false;return}
   location.href='/onibus?msg='+encodeURIComponent(`Pronto: ${j.linhas} linhas, ${j.paradas} paradas e ${j.horarios} horarios em ${j.segundos} s.`)}
@@ -127,14 +127,14 @@ const fmtH=m=>{m=((m%1440)+1440)%1440;return String(m/60|0).padStart(2,'0')+':'+
 const DIAS=['seg','ter','qua','qui','sex','sab','dom'];
 const diasTxt=d=>d==31?'seg a sex':d==127?'todos os dias':d==96?'sab e dom':DIAS.filter((_,i)=>d&(1<<i)).join(' ');
 function desenhaLinha(g,v){const I=L.its[it];if(!I)return;g.lineCap='round';g.lineJoin='round';
- g.strokeStyle='#060d0f';g.lineWidth=8;g.beginPath();I.xy.forEach((p,k)=>{const [x,y]=v.tela(p[0],p[1]);k?g.lineTo(x,y):g.moveTo(x,y)});g.stroke();
- g.strokeStyle='#3edc8c';g.lineWidth=4.5;g.stroke();
- const r=v.s>0.05?5:3;I.par.forEach((p,k)=>{const [x,y]=v.tela(p.x,p.y);g.fillStyle=k==selPar?'#f0b050':'#ffffff';g.strokeStyle='#060d0f';g.lineWidth=2;
+ g.strokeStyle=COR.painel;g.lineWidth=8;g.beginPath();I.xy.forEach((p,k)=>{const [x,y]=v.tela(p[0],p[1]);k?g.lineTo(x,y):g.moveTo(x,y)});g.stroke();
+ g.strokeStyle=COR.verde;g.lineWidth=4.5;g.stroke();
+ const r=v.s>0.05?5:3;I.par.forEach((p,k)=>{const [x,y]=v.tela(p.x,p.y);g.fillStyle=k==selPar?COR.laranja:COR.branco;g.strokeStyle=COR.painel;g.lineWidth=2;
   g.beginPath();g.arc(x,y,k==selPar?8:r,0,7);g.fill();g.stroke()});
- const [ax,ay]=v.tela(...I.xy[0]);g.fillStyle='#48d696';g.beginPath();g.arc(ax,ay,9,0,7);g.fill();g.fillStyle='#04120a';g.font='bold 11px system-ui';g.textAlign='center';g.fillText('A',ax,ay+4);
- const [bx,by]=v.tela(...I.xy[I.xy.length-1]);g.fillStyle='#f0b65c';g.beginPath();g.arc(bx,by,9,0,7);g.fill();g.fillStyle='#04120a';g.fillText('B',bx,by+4);g.textAlign='left';
- vivo.forEach(b=>{const [x,y]=v.tela(...xy(b.lat,b.lon));g.fillStyle='#fadc46';g.strokeStyle='#060d0f';g.lineWidth=2;g.beginPath();g.roundRect(x-9,y-7,18,14,3);g.fill();g.stroke();
-  g.fillStyle='#060d0f';g.fillRect(x-6,y-3,12,3);g.font='10px system-ui';g.fillStyle='#fadc46';g.fillText(b.hora,x+11,y+4)})}
+ const [ax,ay]=v.tela(...I.xy[0]);g.fillStyle=COR.verde;g.beginPath();g.arc(ax,ay,9,0,7);g.fill();g.fillStyle=COR.fundo;g.font='bold 11px ui-monospace,Menlo,monospace';g.textAlign='center';g.fillText('A',ax,ay+4);
+ const [bx,by]=v.tela(...I.xy[I.xy.length-1]);g.fillStyle=COR.laranja;g.beginPath();g.arc(bx,by,9,0,7);g.fill();g.fillStyle=COR.fundo;g.fillText('B',bx,by+4);g.textAlign='left';
+ vivo.forEach(b=>{const [x,y]=v.tela(...xy(b.lat,b.lon));g.fillStyle=COR.amarelo;g.strokeStyle=COR.painel;g.lineWidth=2;g.beginPath();g.roundRect(x-9,y-7,18,14,3);g.fill();g.stroke();
+  g.fillStyle=COR.painel;g.fillRect(x-6,y-3,12,3);g.font='10px ui-monospace,Menlo,monospace';g.fillStyle=COR.amarelo;g.fillText(b.hora,x+11,y+4)})}
 function mostra(){const I=L.its[it];document.querySelectorAll('#tabs button').forEach((b,k)=>b.classList.toggle('on',k==it));
  if(I.xy.length){const xs=I.xy.map(p=>p[0]),ys=I.xy.map(p=>p[1]);V.enquadra(Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys))}
  $('info').innerHTML=`${E(I.nome)} · ${I.km.toFixed(1)} km · ${I.par.length} paradas`;
@@ -149,14 +149,14 @@ function horarios(){const I=L.its[it],hs=(L.hor[I.s]||[]),d=new Date(),dia=(d.ge
   '<span class="k">Sem horario hoje ('+DIAS[dia]+').</span>';
  $('todos').innerHTML=hs.map(g=>`<p style="margin:10px 0 4px"><b>${diasTxt(g[0])}</b> <span class="k">(${g[2].length} partidas${g[1]?', ~'+g[1]+' min':''})</span></p>`+
   `<div class="hrs">${g[2].map(m=>`<span>${fmtH(m)}</span>`).join('')}</div>`).join('')||'<p class="k">Sem horarios.</p>'}
-async function aoVivo(){const st=$('vst');st.innerHTML='perguntando a Semob...';
+async function aoVivo(){const st=$('vst');st.innerHTML=ESP+'perguntando a Semob';
  try{const j=await (await fetch('/onibus/api/aovivo?c='+encodeURIComponent(L.c))).json();if(j.erro){st.innerHTML='<span class="am">'+E(j.erro)+'</span>';return}
   vivo=j.onibus;V.desenha();const h=new Date().toTimeString().slice(0,8);
   st.innerHTML=(vivo.length?`<b class="am">AO VIVO</b> &middot; <b>${vivo.length}</b> onibus`:
    'Nenhum onibus desta linha mandou posicao nos ultimos 10 minutos')+` &middot; atualizado as ${h} &middot; proxima em <b id="vcd">30</b> s`}
  catch(e){st.innerHTML='<span class="am">Sem resposta: '+E(e)+'</span> &middot; tenta de novo em <b id="vcd">30</b> s'}
  prox=Date.now()+30000}
-let tv=null,prox=0;$('vv').onclick=()=>{if(tv){clearInterval(tv);tv=null;vivo=[];V.desenha();$('vst').innerHTML='';$('vv').innerHTML='&#128652; onibus ao vivo';return}
+let tv=null,prox=0;$('vv').onclick=()=>{if(tv){clearInterval(tv);tv=null;vivo=[];V.desenha();$('vst').innerHTML='';$('vv').innerHTML='&#9670; onibus ao vivo';return}
  $('vv').innerHTML='&#9632; parar ao vivo';aoVivo();tv=setInterval(()=>{const f=Math.max(0,Math.round((prox-Date.now())/1000)),el=$('vcd');
   if(el)el.textContent=f;if(prox&&f<=0){prox=0;aoVivo()}},1000)};
 L.its.forEach(I=>{I.xy=I.pts.map(p=>xy(p[0],p[1]));I.par.forEach(p=>{[p.x,p.y]=xy(p.lat,p.lon)})});
@@ -173,7 +173,7 @@ def registrar(web):
         nav.insert(hs.index('/tela') if '/tela' in hs else len(nav), ('/onibus', 'Onibus'))
         web.NAV = tuple(nav)
     if hasattr(web, 'TILES_EXTRA'):
-        web.TILES_EXTRA.append(('/onibus', '&#128652;', 'Onibus', 'linhas e horarios do DF'))
+        web.TILES_EXTRA.append(('/onibus', 'onibus', 'Onibus', 'linhas e horarios do DF'))
 
     def cartao(rot, val, cor=''):
         return '<div><small>%s</small><b class="%s">%s</b></div>' % (rot, cor, esc(str(val)))
@@ -191,7 +191,7 @@ def registrar(web):
                            for n, la, lo in sorted(D.REGIOES, key=lambda r: r[0]))
             corpo += ('<div class="card"><input id="q" placeholder="linha (0.111) ou nome (papuda, gama)" style="width:100%%" autocomplete="off">'
                       '<div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap"><select id="reg"><option value="">bairro ou regiao...</option>%s</select>'
-                      '<button type="button" id="gps">&#128205; perto de mim</button></div><div id="res" style="margin-top:8px"></div></div>' % regs)
+                      '<button type="button" id="gps">&#9678; perto de mim</button></div><div id="res" style="margin-top:8px"></div></div>' % regs)
             from onibus import ler_fav
             favs = [l for l in (_base().linha(cd) for cd in ler_fav()) if l]
             if favs:
@@ -314,7 +314,7 @@ def registrar(web):
                   '<button class="s">%s</button></form></div>' % (
                       esc(cd), esc(l[1]), l[2], esc(l[3]), esc(cd), '&#9733; favorita' if fav else '&#9734; favoritar'))
         corpo += ('<div class="card"><div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">'
-                  '<div class="tabs" id="tabs"></div><button type="button" id="vv">&#128652; onibus ao vivo</button></div>'
+                  '<div class="tabs" id="tabs"></div><button type="button" id="vv">&#9670; onibus ao vivo</button></div>'
                   '<p id="info" class="dica" style="margin:8px 0"></p><div class="mapa-wrap"><canvas id="cv"></canvas>'
                   '<div class="zoom"><button id="zi">+</button><button id="zo">&minus;</button></div></div>'
                   '<p id="vst" class="dica" style="margin:6px 0 0"></p></div>'
