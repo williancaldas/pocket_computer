@@ -214,13 +214,16 @@ def _criar_resposta(e):
 
 def _ler(titulo, linhas):
     """Texto longo com rolagem (setas), Enter/Esc volta."""
+    import telas as TL
     top = 0
-    alt = ui.ROWS
+    alt = TL.LINHAS
     ui.screen(titulo, 'Setas rolam   Enter volta')
     while True:
         for i in range(alt):
             n = top + i
-            ui.text(0, i, ui.pad(linhas[n] if n < len(linhas) else '', ui.COLS))
+            s = linhas[n] if n < len(linhas) else ''
+            p = s.split(' ', 2)[1:2]                    # resultado do teste: "3 ok   ..." ou "4 FALHA ..."
+            TL.linha(i, s, TL.T_VERDE if p == ['ok'] else TL.T_VERMELHO if p in (['FALHA'], ['ERRO']) else TL.T_CLARO)
         k = ui.getkey()
         if k in ('enter', 'esc'):
             return
@@ -245,7 +248,8 @@ def _rodar_testes(e):
     if cod is None:
         ui.message('Testar', ['Ainda nao ha resposta.', 'Use "Escrever solucao" primeiro.'])
         return
-    ui.screen('Testando ' + e['id'], 'aguarde...')
+    import espera
+    espera.abrir('Testando ' + e['id'], 'Rodando os testes', 'Esc 3x interrompe')
     ok, tot, linhas, saida = testar(e, cod)
     res = []
     for ln in linhas:

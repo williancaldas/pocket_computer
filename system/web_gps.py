@@ -147,28 +147,28 @@ def _gpx(nome, pontos, tipo='trk', tempos=None):
 
 CSS = r'''<style>
 .g-k{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:12px}
-.g-k div{background:var(--card);border:1px solid var(--b);border-radius:12px;padding:12px}
+.g-k div{background:var(--painel);border:1px solid var(--linha);padding:12px}
 .g-k small{display:block;color:var(--dim);text-transform:uppercase;letter-spacing:1px;font-size:11px}
-.g-k b{display:block;font:700 22px/1.2 ui-monospace,Menlo,Consolas,monospace;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.g-k b{display:block;font:700 22px/1.2 var(--mono);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .g-k span{font-size:12px;color:var(--dim)}
-.am{color:#f0b050}.vd{color:#3edc8c}.az{color:#5ab0e0}
-.ativo{font-size:11px;padding:2px 7px;border-radius:9px;border:1px solid var(--acc);color:var(--acc);margin-left:6px}
+.am{color:var(--laranja)}.vd{color:var(--verde)}.az{color:var(--azul)}
+.ativo{font-size:11px;padding:2px 7px;border:1px solid var(--verde);color:var(--verde);margin-left:6px}
 .tbl{overflow-x:auto}.tbl table{white-space:nowrap}
-#cv{width:100%;display:block;border-radius:10px;background:#060d0f;touch-action:none;cursor:crosshair}
+#cv{width:100%;display:block;background:var(--painel);touch-action:none;cursor:crosshair}
 .mapa-wrap{position:relative}.zoom{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}
-.zoom button{width:38px;height:38px;padding:0;font-size:20px;background:#0e1510e6}
-.modos{display:inline-flex;border:1px solid var(--b);border-radius:8px;overflow:hidden}.modos button{border:0;border-radius:0;background:transparent}
-.modos button.on{background:#16301f;color:#3edc8c}
-.lista-c{max-height:260px;overflow:auto;font-size:14px}.lista-c div{padding:5px 4px;border-bottom:1px solid var(--b);cursor:pointer}
-.lista-c div:hover{background:#0e1510}.seta{display:inline-block;width:22px;text-align:center}
+.zoom button{width:38px;height:38px;padding:0;font-size:20px;background:var(--painel)}
+.modos{display:inline-flex;border:1px solid var(--linha);overflow:hidden}.modos button{border:0;background:transparent}
+.modos button.on{box-shadow:inset 0 -2px var(--verde);background:var(--sel);color:var(--verde)}
+.lista-c{max-height:260px;overflow:auto;font-size:14px}.lista-c div{padding:5px 4px;border-bottom:1px solid var(--linha);cursor:pointer}
+.lista-c div:hover{background:var(--sel)}.seta{display:inline-block;width:22px;text-align:center}
 #st{min-height:1.4em}.dica{font-size:13px;color:var(--dim)}
-.prog{height:8px;background:#0e1510;border-radius:4px;overflow:hidden;margin-top:8px}.prog i{display:block;height:100%;width:30%;background:var(--acc);animation:vai 1.4s infinite ease-in-out}
+.prog{height:8px;background:var(--grade);overflow:hidden;margin-top:8px}.prog i{display:block;height:100%;width:30%;background:var(--verde);animation:vai 1.4s infinite ease-in-out}
 @keyframes vai{0%{margin-left:-30%}100%{margin-left:100%}}
 </style>'''
 
 # desenho do .map no navegador: leitura do MIRIMAP1, projecao, arrastar, zoom com roda e pinca
 JS_MAPA = r'''<script>
-const GM={cores:['#8fb0ad','#7a9a98','#4d6a6c','#3fa7d6'],larg:[3,2.2,1.2,1.6]};
+const GM={cores:[COR.txt,COR.dim,COR.cinza,COR.azul],larg:[3,2.2,1.2,1.6]};
 function lerMapa(buf){const d=new DataView(buf),mg=new TextDecoder().decode(new Uint8Array(buf,0,8));
  if(mg!='MIRIMAP1')throw 'arquivo de mapa invalido';
  const lat0=d.getFloat64(8,true),lon0=d.getFloat64(16,true),n=d.getUint16(24,true);let o=26;const vias=[];
@@ -192,18 +192,18 @@ class Visor{
  mundo(px,py){return [this.cx+(px-this.W/2)/this.s,this.cy-(py-this.H/2)/this.s]}
  zoom(f,px,py){px=px??this.W/2;py=py??this.H/2;const [mx,my]=this.mundo(px,py);this.s=Math.max(0.01,Math.min(12,this.s*f));
   const [nx,ny]=this.mundo(px,py);this.cx+=mx-nx;this.cy+=my-ny;this.desenha()}
- desenha(){const g=this.g;if(!g)return;g.fillStyle='#060d0f';g.fillRect(0,0,this.W,this.H);
+ desenha(){const g=this.g;if(!g)return;g.fillStyle=COR.painel;g.fillRect(0,0,this.W,this.H);
   const m=this.m;if(m){const [ax,ay]=this.mundo(0,this.H),[bx,by]=this.mundo(this.W,0);g.lineCap='round';g.lineJoin='round';
    for(const v of m.vias){if(v.bb[2]<ax||v.bb[0]>bx||v.bb[3]<ay||v.bb[1]>by)continue;g.strokeStyle=GM.cores[v.t];
     g.lineWidth=Math.max(0.6,Math.min(GM.larg[v.t]*Math.sqrt(this.s*4),GM.larg[v.t]*3));g.beginPath();
     for(let k=0;k<v.p.length;k+=2){const [x,y]=this.tela(v.p[k],v.p[k+1]);k?g.lineTo(x,y):g.moveTo(x,y)}g.stroke()}
-   if(this.s>0.9){g.fillStyle='#9fb8b4';g.font='11px system-ui';const vistos=new Set();
+   if(this.s>0.9){g.fillStyle=COR.txt;g.font='11px ui-monospace,Menlo,monospace';const vistos=new Set();
     for(const v of m.vias){if(!v.nome||v.t>2||vistos.has(v.nome)||v.p.length<4)continue;const h=v.p.length/2|0,i=(h-(h%2))|0;
      const [x,y]=this.tela(v.p[i],v.p[i+1]);if(x<0||y<0||x>this.W||y>this.H)continue;vistos.add(v.nome);g.fillText(v.nome,x+3,y-3)}}}
   if(this.extra)this.extra(g,this);
-  const L=[25,50,100,200,500,1000,2000,5000].find(v=>v*this.s>=60)||5000,lw=L*this.s;g.strokeStyle='#7fa68a';g.lineWidth=1.5;
-  g.beginPath();g.moveTo(10,this.H-12);g.lineTo(10+lw,this.H-12);g.stroke();g.fillStyle='#7fa68a';g.font='11px system-ui';
-  g.fillText(L>=1000?(L/1000)+' km':L+' m',12,this.H-17);g.fillText('(c) OpenStreetMap',this.W-110,this.H-6)}
+  const L=[25,50,100,200,500,1000,2000,5000].find(v=>v*this.s>=60)||5000,lw=L*this.s;g.strokeStyle=COR.dim;g.lineWidth=1.5;
+  g.beginPath();g.moveTo(10,this.H-12);g.lineTo(10+lw,this.H-12);g.stroke();g.fillStyle=COR.dim;g.font='11px ui-monospace,Menlo,monospace';
+  g.fillText(L>=1000?(L/1000)+' km':L+' m',12,this.H-17);g.fillText('(c) OpenStreetMap',this.W-126,this.H-6)}
  liga(){const c=this.cv;let ini=null,mov=0,dist0=0,s0=0;
   c.addEventListener('wheel',e=>{e.preventDefault();const r=c.getBoundingClientRect();this.zoom(e.deltaY<0?1.25:0.8,e.clientX-r.left,e.clientY-r.top)},{passive:false});
   c.addEventListener('pointerdown',e=>{c.setPointerCapture(e.pointerId);this.ptr.set(e.pointerId,[e.clientX,e.clientY]);mov=0;ini=[e.clientX,e.clientY,this.cx,this.cy];
@@ -219,7 +219,7 @@ class Visor{
 function linha(g,v,xs,cor,larg){g.strokeStyle=cor;g.lineWidth=larg;g.lineCap='round';g.lineJoin='round';g.beginPath();
  xs.forEach((p,i)=>{const [x,y]=v.tela(p[0],p[1]);i?g.lineTo(x,y):g.moveTo(x,y)});g.stroke()}
 function pino(g,v,p,cor,txt){const [x,y]=v.tela(p[0],p[1]);g.fillStyle=cor;g.beginPath();g.arc(x,y,9,0,7);g.fill();
- g.strokeStyle='#060d0f';g.lineWidth=2;g.stroke();g.fillStyle='#04120a';g.font='bold 11px system-ui';g.textAlign='center';g.fillText(txt,x,y+4);g.textAlign='left'}
+ g.strokeStyle=COR.painel;g.lineWidth=2;g.stroke();g.fillStyle=COR.fundo;g.font='bold 11px ui-monospace,Menlo,monospace';g.textAlign='center';g.fillText(txt,x,y+4);g.textAlign='left'}
 const E=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmtKm=m=>m>=1000?(m/1000).toFixed(2)+' km':Math.round(m)+' m';
 </script>'''
@@ -238,12 +238,12 @@ JS_PLANO = r'''<script>
 const $=id=>document.getElementById(id);let M=null,V=null,P=[],R=null,modo='partida',perfil=PERFIL0,timer=null,seq=0;
 const SETA={'direita':'&#8618;','esquerda':'&#8617;','leve direita':'&#8599;','leve esquerda':'&#8598;','retorno':'&#8630;'};
 function aviso(t,cor){$('st').innerHTML=t?`<span class="${cor||'k'}">${t}</span>`:''}
-function desenhaRota(g,v){if(R){const xs=R.pontos.map(p=>projXY(M,p[0],p[1]));linha(g,v,xs,'#04120a',8);linha(g,v,xs,'#48d696',4.5);
-  R.curvas.forEach((c,i)=>{const p=R.pontos[c.i];const [x,y]=v.tela(...projXY(M,p[0],p[1]));g.fillStyle='#f0b65c';g.beginPath();g.arc(x,y,4,0,7);g.fill()})}
+function desenhaRota(g,v){if(R){const xs=R.pontos.map(p=>projXY(M,p[0],p[1]));linha(g,v,xs,COR.fundo,8);linha(g,v,xs,COR.verde,4.5);
+  R.curvas.forEach((c,i)=>{const p=R.pontos[c.i];const [x,y]=v.tela(...projXY(M,p[0],p[1]));g.fillStyle=COR.laranja;g.beginPath();g.arc(x,y,4,0,7);g.fill()})}
  PONTOS.forEach(p=>{const [x,y]=v.tela(...projXY(M,p[1],p[2]));if(x<-20||y<-20||x>v.W+20||y>v.H+20)return;
-  g.fillStyle='#f0b65c';g.beginPath();g.moveTo(x,y-7);g.lineTo(x+6,y);g.lineTo(x,y+7);g.lineTo(x-6,y);g.fill();
-  g.fillStyle='#f0d9a8';g.font='12px system-ui';g.fillText(p[0],x+9,y+4)});
- P.forEach((p,i)=>{const xy=projXY(M,p[0],p[1]);pino(g,v,xy,i==0?'#48d696':(i==P.length-1&&P.length>1?'#f0b65c':'#5ab0e0'),i==0?'A':(i==P.length-1&&P.length>1?'B':String(i)))})}
+  g.fillStyle=COR.laranja;g.beginPath();g.moveTo(x,y-7);g.lineTo(x+6,y);g.lineTo(x,y+7);g.lineTo(x-6,y);g.fill();
+  g.fillStyle=COR.laranja;g.font='12px ui-monospace,Menlo,monospace';g.fillText(p[0],x+9,y+4)});
+ P.forEach((p,i)=>{const xy=projXY(M,p[0],p[1]);pino(g,v,xy,i==0?COR.verde:(i==P.length-1&&P.length>1?COR.laranja:COR.azul),i==0?'A':(i==P.length-1&&P.length>1?'B':String(i)))})}
 function botoes(){document.querySelectorAll('#modos button').forEach(b=>b.classList.toggle('on',b.dataset.m==modo))}
 function clique(x,y){const ll=projLL(M,x,y);
  if(modo=='partida'){if(P.length)P[0]=ll;else P.push(ll);modo=P.length>1?'parada':'chegada'}
@@ -251,7 +251,7 @@ function clique(x,y){const ll=projLL(M,x,y);
  else{if(P.length<2)P.push(ll);else P.splice(P.length-1,0,ll)}
  botoes();V.desenha();agenda()}
 function agenda(){clearTimeout(timer);if(P.length<2){R=null;info();V.desenha();return}timer=setTimeout(calcular,250)}
-async function calcular(){const meu=++seq;aviso('calculando a rota no Mirim...','am');
+async function calcular(){const meu=++seq;aviso(ESP+'calculando a rota no Mirim','am');
  try{const r=await fetch('/gps/rota/calcular',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mapa:MAPA,pontos:P,perfil})});
   const j=await r.json();if(meu!=seq)return;if(j.erro){R=null;aviso(E(j.erro),'am')}else{R=j;aviso('');altitudes();ventoAgora().then(()=>info())}}
  catch(e){if(meu==seq)aviso('sem resposta do Mirim: '+e,'am')}info();V.desenha()}
@@ -272,10 +272,10 @@ function ventoRota(){if(!VENTO||!R)return null;let c=0,f=0,t=0;const p=R.pontos.
 function desenhaPerfil(){const cv=$('cvperfil'),box=$('cperfil');if(!R||!R.alt){box.style.display='none';return}box.style.display='';
  const w=cv.clientWidth,h=120,dpr=devicePixelRatio||1;cv.width=w*dpr;cv.height=h*dpr;const g=cv.getContext('2d');g.scale(dpr,dpr);g.clearRect(0,0,w,h);
  const z=R.alt,d=R.alt_d,T=d[d.length-1]||1,lo=Math.min(...z),hi=Math.max(...z),rg=Math.max(hi-lo,15),X=v=>34+v/T*(w-40),Y=v=>h-16-(v-lo)/rg*(h-30);
- g.fillStyle='#1f3a26';g.beginPath();g.moveTo(X(0),h-16);z.forEach((v,i)=>g.lineTo(X(d[i]),Y(v)));g.lineTo(X(T),h-16);g.fill();
- for(let i=1;i<z.length;i++){const dd=d[i]-d[i-1],r=dd?(z[i]-z[i-1])/dd*100:0;g.strokeStyle=r>6?'#ef4444':r>3?'#f0b65c':'#48d696';g.lineWidth=2.5;
+ g.fillStyle=COR.linha;g.beginPath();g.moveTo(X(0),h-16);z.forEach((v,i)=>g.lineTo(X(d[i]),Y(v)));g.lineTo(X(T),h-16);g.fill();
+ for(let i=1;i<z.length;i++){const dd=d[i]-d[i-1],r=dd?(z[i]-z[i-1])/dd*100:0;g.strokeStyle=r>6?COR.vermelho:r>3?COR.laranja:COR.verde;g.lineWidth=2.5;
   g.beginPath();g.moveTo(X(d[i-1]),Y(z[i-1]));g.lineTo(X(d[i]),Y(z[i]));g.stroke()}
- g.fillStyle='#7fa68a';g.font='11px system-ui';g.fillText(Math.round(hi)+' m',2,Y(hi)+4);g.fillText(Math.round(lo)+' m',2,Y(lo)+4);
+ g.fillStyle=COR.dim;g.font='11px ui-monospace,Menlo,monospace';g.fillText(Math.round(hi)+' m',2,Y(hi)+4);g.fillText(Math.round(lo)+' m',2,Y(lo)+4);
  g.fillText('0',X(0),h-3);g.fillText(fmtKm(T),X(T)-30,h-3);
  const sb=subidas(d,z);$('tperfil').textContent=`sobe ${sb.s} m, desce ${sb.de} m, rampa maxima ${sb.r.toFixed(1)}% (verde ate 3%, laranja ate 6%, vermelho acima)`}
 function info(){const ok=!!R;$('salvar').disabled=!ok;
@@ -301,7 +301,7 @@ async function abrir(nome){if(!nome)return;try{const j=await (await fetch('/baix
   if(!R)agenda();else{info();aviso('');altitudes();ventoAgora().then(()=>info())}const xs=j.pontos.map(p=>projXY(M,p[0],p[1]));
   V.enquadra([Math.min(...xs.map(p=>p[0])),Math.min(...xs.map(p=>p[1])),Math.max(...xs.map(p=>p[0])),Math.max(...xs.map(p=>p[1]))])}
  catch(e){aviso('nao abri a rota: '+e,'am')}}
-(async()=>{aviso('carregando o mapa...','am');
+(async()=>{aviso(ESP+'carregando o mapa','am');
  try{M=lerMapa(await (await fetch('/baixar?f='+encodeURIComponent(PASTA+'/'+MAPA+'.map'))).arrayBuffer())}catch(e){aviso('nao li o mapa: '+e,'am');return}
  V=new Visor($('cv'),M,desenhaRota,clique);V.enquadra(M.caixa);aviso(TEM_GRAFO?'':'Este mapa nao tem o grafo de rotas: baixe-o de novo pelo Mirim ou pela pagina GPS.','am');
  $('zi').onclick=()=>V.zoom(1.5);$('zo').onclick=()=>V.zoom(1/1.5);$('zf').onclick=()=>V.enquadra(M.caixa);
@@ -316,8 +316,8 @@ async function abrir(nome){if(!nome)return;try{const j=await (await fetch('/baix
  if(ULT){$('eu').style.display='';$('eu').onclick=()=>{modo='partida';clique(...projXY(M,ULT[0],ULT[1]))}}
  $('bbtn').onclick=buscar;$('busca').onkeydown=e=>{if(e.key=='Enter')buscar()};
  info();if(ABRIR)abrir(ABRIR)})();
-async function buscar(){const q=$('busca').value.trim(),b=$('bres');if(!q)return;b.innerHTML='<div class="k">buscando...</div>';
- const IC={ponto:'&#9670;',rua:'&#9776;',web:'&#127760;'};let lista=[];
+async function buscar(){const q=$('busca').value.trim(),b=$('bres');if(!q)return;b.innerHTML='<div class="k">'+ESP+'buscando</div>';
+ const IC={ponto:'&#9670;',rua:'&#9776;',web:'@'};let lista=[];
  const loc=fetch('/gps/buscar?m='+encodeURIComponent(MAPA)+'&q='+encodeURIComponent(q)).then(r=>r.json()).then(j=>j.res||[]).catch(()=>[]);
  const a=projLL(M,M.caixa[0],M.caixa[1]),z=projLL(M,M.caixa[2],M.caixa[3]);
  const ctl=new AbortController();setTimeout(()=>ctl.abort(),8000);
@@ -341,14 +341,14 @@ const $=id=>document.getElementById(id);
  if(!M){const la=pts[0].la,lo=pts[0].lo;M={lat0:la,lon0:lo,kx:111320*Math.cos(la*Math.PI/180),ky:110540,vias:[],caixa:[0,0,1,1]}}
  const xs=pts.map(p=>projXY(M,p.la,p.lo)),vmax=Math.max(1,...pts.map(p=>p.v));
  const V=new Visor($('cv'),M,(g,v)=>{for(let i=1;i<xs.length;i++){const f=pts[i].v/vmax;
-   linha(g,v,[xs[i-1],xs[i]],`hsl(${30+f*120},80%,58%)`,4)}pino(g,v,xs[0],'#48d696','A');pino(g,v,xs[xs.length-1],'#f0b65c','B')},null);
+   linha(g,v,[xs[i-1],xs[i]],`hsl(${30+f*120},80%,58%)`,4)}pino(g,v,xs[0],COR.verde,'A');pino(g,v,xs[xs.length-1],COR.laranja,'B')},null);
  V.enquadra([Math.min(...xs.map(p=>p[0]))-50,Math.min(...xs.map(p=>p[1]))-50,Math.max(...xs.map(p=>p[0]))+50,Math.max(...xs.map(p=>p[1]))+50]);
  $('zi').onclick=()=>V.zoom(1.5);$('zo').onclick=()=>V.zoom(1/1.5);
  const W=640,H=170,X0=30,GW=W-X0-8,GH=H-30,n=pts.length,sx=i=>X0+(n<2?0:i*GW/(n-1)),sy=v=>8+GH-v/vmax*GH;
- let s='';for(let k=0;k<=4;k++){const v=Math.round(vmax*k/4),y=sy(v);s+=`<line x1="${X0}" x2="${W-8}" y1="${y}" y2="${y}" stroke="#1f3a26"/><text x="${X0-5}" y="${y+4}" fill="#7fa68a" font-size="11" text-anchor="end">${v}</text>`}
- for(let k=0;k<5;k++){const i=Math.round(k*(n-1)/4);s+=`<text x="${sx(i)}" y="${H-4}" fill="#7fa68a" font-size="11" text-anchor="${k==0?'start':k==4?'end':'middle'}">${pts[i].h.slice(0,5)}</text>`}
- s+=`<path d="M${pts.map((p,i)=>sx(i)+','+sy(p.v)).join('L')}L${sx(n-1)},${sy(0)}L${sx(0)},${sy(0)}Z" fill="#3edc8c" fill-opacity=".2"/>`;
- s+=`<path d="M${pts.map((p,i)=>sx(i)+','+sy(p.v)).join('L')}" fill="none" stroke="#3edc8c" stroke-width="1.6"/>`;
+ let s='';for(let k=0;k<=4;k++){const v=Math.round(vmax*k/4),y=sy(v);s+=`<line x1="${X0}" x2="${W-8}" y1="${y}" y2="${y}" stroke="var(--linha)"/><text x="${X0-5}" y="${y+4}" fill="var(--dim)" font-size="11" text-anchor="end">${v}</text>`}
+ for(let k=0;k<5;k++){const i=Math.round(k*(n-1)/4);s+=`<text x="${sx(i)}" y="${H-4}" fill="var(--dim)" font-size="11" text-anchor="${k==0?'start':k==4?'end':'middle'}">${pts[i].h.slice(0,5)}</text>`}
+ s+=`<path d="M${pts.map((p,i)=>sx(i)+','+sy(p.v)).join('L')}L${sx(n-1)},${sy(0)}L${sx(0)},${sy(0)}Z" fill="var(--verde)" fill-opacity=".2"/>`;
+ s+=`<path d="M${pts.map((p,i)=>sx(i)+','+sy(p.v)).join('L')}" fill="none" stroke="var(--verde)" stroke-width="1.6"/>`;
  $('vel').innerHTML=s;$('st').textContent=''})();
 </script>'''
 
@@ -356,7 +356,7 @@ const $=id=>document.getElementById(id);
 # comparacao das voltas numa rota: tempos, velocidade por trecho e mapa pintado pelo trecho
 JS_VOLTAS = r'''<script>
 const $=id=>document.getElementById(id);
-const CORES=['#3edc8c','#5ab0e0','#f0b050','#e06ad0','#e0e05a','#ff7a5c','#8f9bff','#59d8d0'];
+const CORES=[COR.verde,COR.azul,COR.laranja,COR.roxo,COR.amarelo,COR.vermelho,COR.txt,COR.dim];
 const fmtT=s=>{s=Math.round(s);return s>=3600?`${s/3600|0}:${String((s/60|0)%60).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`:`${s/60|0}:${String(s%60).padStart(2,'0')}`};
 const dataC=h=>h.inicio.slice(8,10)+'/'+h.inicio.slice(5,7)+' '+h.inicio.slice(11,16);
 const dif=d=>(d>=0?'+':'-')+fmtT(Math.abs(d));
@@ -365,21 +365,21 @@ const corV=(v,a,b)=>`hsl(${30+(b>a?(v-a)/(b-a):1)*120},80%,55%)`;
 const ordem=H.slice().reverse();                                  // da mais velha para a mais nova
 let sel=0;                                                        // indice em H (0 = mais nova)
 function tempos(){const W=640,Hh=190,X0=44,GW=W-X0-10,GH=Hh-44;
- const cs=ordem.filter(h=>h.desempenho.completo);if(!cs.length){$('gt').innerHTML='<text x="10" y="30" fill="#7fa68a" font-size="13">Nenhuma volta completa ainda.</text>';return}
+ const cs=ordem.filter(h=>h.desempenho.completo);if(!cs.length){$('gt').innerHTML='<text x="10" y="30" fill="var(--dim)" font-size="13">Nenhuma volta completa ainda.</text>';return}
  const ts=cs.map(h=>h.desempenho.tempo_s),mx=Math.max(...ts)*1.08,mn=Math.min(...ts),bw=Math.min(46,GW/cs.length*0.7),
   sx=i=>X0+GW*(i+0.5)/cs.length,sy=t=>10+GH-t/mx*GH;let s='';
- for(let k=0;k<=4;k++){const t=mx*k/4,y=sy(t);s+=`<line x1="${X0}" x2="${W-6}" y1="${y}" y2="${y}" stroke="#1f3a26"/><text x="${X0-5}" y="${y+4}" fill="#7fa68a" font-size="11" text-anchor="end">${fmtT(t)}</text>`}
+ for(let k=0;k<=4;k++){const t=mx*k/4,y=sy(t);s+=`<line x1="${X0}" x2="${W-6}" y1="${y}" y2="${y}" stroke="var(--linha)"/><text x="${X0-5}" y="${y+4}" fill="var(--dim)" font-size="11" text-anchor="end">${fmtT(t)}</text>`}
  cs.forEach((h,i)=>{const t=h.desempenho.tempo_s,x=sx(i),y=sy(t),rec=t==mn,e=H.indexOf(h)==sel;
-  s+=`<rect x="${x-bw/2}" y="${y}" width="${bw}" height="${sy(0)-y}" rx="4" fill="${rec?'#3edc8c':'#2f6e4a'}" stroke="${e?'#fff':'none'}" stroke-width="2" style="cursor:pointer" onclick="escolhe(${H.indexOf(h)})"/>`;
-  s+=`<text x="${x}" y="${y-5}" fill="${rec?'#3edc8c':'#d8f5dc'}" font-size="11" text-anchor="middle">${fmtT(t)}</text>`;
-  s+=`<text x="${x}" y="${Hh-18}" fill="#7fa68a" font-size="10.5" text-anchor="middle">${h.inicio.slice(8,10)}/${h.inicio.slice(5,7)}</text>`;
-  s+=`<text x="${x}" y="${Hh-5}" fill="#7fa68a" font-size="10.5" text-anchor="middle">${h.desempenho.media} km/h</text>`});
+  s+=`<rect x="${x-bw/2}" y="${y}" width="${bw}" height="${sy(0)-y}" fill="${rec?COR.verde:COR.verde_esc}" stroke="${e?COR.branco:'none'}" stroke-width="2" style="cursor:pointer" onclick="escolhe(${H.indexOf(h)})"/>`;
+  s+=`<text x="${x}" y="${y-5}" fill="${rec?COR.verde:COR.txt}" font-size="11" text-anchor="middle">${fmtT(t)}</text>`;
+  s+=`<text x="${x}" y="${Hh-18}" fill="var(--dim)" font-size="10.5" text-anchor="middle">${h.inicio.slice(8,10)}/${h.inicio.slice(5,7)}</text>`;
+  s+=`<text x="${x}" y="${Hh-5}" fill="var(--dim)" font-size="10.5" text-anchor="middle">${h.desempenho.media} km/h</text>`});
  $('gt').innerHTML=s}
 function trechos(){const W=640,Hh=220,X0=36,GW=W-X0-12,GH=Hh-40;const vs=H.flatMap(h=>h.desempenho.kmh.filter(v=>v!=null));
  const mx=Math.max(5,...vs)*1.1,sx=i=>X0+(N<2?GW/2:GW*i/(N-1)),sy=v=>8+GH-v/mx*GH;let s='';
- for(let k=0;k<=4;k++){const v=mx*k/4,y=sy(v);s+=`<line x1="${X0}" x2="${W-6}" y1="${y}" y2="${y}" stroke="#1f3a26"/><text x="${X0-5}" y="${y+4}" fill="#7fa68a" font-size="11" text-anchor="end">${Math.round(v)}</text>`}
- for(let i=0;i<N;i++)s+=`<text x="${sx(i)}" y="${Hh-14}" fill="#7fa68a" font-size="11" text-anchor="middle">${i+1}</text>`;
- s+=`<text x="${X0+GW/2}" y="${Hh-1}" fill="#7fa68a" font-size="11" text-anchor="middle">trecho (${Math.round(LT)} m cada)</text>`;
+ for(let k=0;k<=4;k++){const v=mx*k/4,y=sy(v);s+=`<line x1="${X0}" x2="${W-6}" y1="${y}" y2="${y}" stroke="var(--linha)"/><text x="${X0-5}" y="${y+4}" fill="var(--dim)" font-size="11" text-anchor="end">${Math.round(v)}</text>`}
+ for(let i=0;i<N;i++)s+=`<text x="${sx(i)}" y="${Hh-14}" fill="var(--dim)" font-size="11" text-anchor="middle">${i+1}</text>`;
+ s+=`<text x="${X0+GW/2}" y="${Hh-1}" fill="var(--dim)" font-size="11" text-anchor="middle">trecho (${Math.round(LT)} m cada)</text>`;
  const lin=(h,cor,larg,tr)=>{const v=h.desempenho.kmh;let d='',p=false;v.forEach((x,i)=>{if(x==null){p=false;return}d+=(p?'L':'M')+sx(i)+','+sy(x);p=true});
   return `<path d="${d}" fill="none" stroke="${cor}" stroke-width="${larg}" ${tr?'stroke-dasharray="5 4"':''} stroke-linejoin="round"/>`};
  const vis=[...document.querySelectorAll('#leg input')].filter(c=>c.checked).map(c=>+c.value);
@@ -387,16 +387,16 @@ function trechos(){const W=640,Hh=220,X0=36,GW=W-X0-12,GH=Hh-40;const vs=H.flatM
   s+=`<path d="${d}" fill="none" stroke="#ffffff55" stroke-width="2" stroke-dasharray="2 4"/>`}
  vis.forEach(k=>{const h=H[k];if(h.desempenho.n==N)s+=lin(h,CORES[k%CORES.length],k==sel?3.2:1.6,false)});
  const h=H[sel];if(h.desempenho.n==N)h.desempenho.kmh.forEach((v,i)=>{if(v==null)return;const r=i==h.desempenho.rapido,l=i==h.desempenho.lento;
-  if(r||l)s+=`<circle cx="${sx(i)}" cy="${sy(v)}" r="6" fill="${r?'#3edc8c':'#f0b050'}" stroke="#060d0f" stroke-width="2"/>`});
+  if(r||l)s+=`<circle cx="${sx(i)}" cy="${sy(v)}" r="6" fill="${r?COR.verde:COR.laranja}" stroke="var(--painel)" stroke-width="2"/>`});
  $('gv').innerHTML=s}
 function legenda(){$('leg').innerHTML=H.map((h,k)=>`<label style="display:inline-flex;gap:5px;align-items:center;margin:0 12px 6px 0">`+
   `<input type="checkbox" value="${k}" ${k<4?'checked':''} onchange="trechos()"><i style="display:inline-block;width:16px;height:3px;background:${CORES[k%CORES.length]}"></i>${dataC(h)}</label>`).join('')+
   '<span class="k" style="font-size:12px">pontilhado branco: melhor tempo de cada trecho</span>'}
-function matriz(){const cols=H.slice(0,8);let s='<table><tr><th>Trecho</th><th>Rua</th><th>Melhor</th>'+cols.map((h,k)=>`<th style="cursor:pointer;${H.indexOf(h)==sel?'color:#fff':''}" onclick="escolhe(${k})">${dataC(h)}</th>`).join('')+'</tr>';
+function matriz(){const cols=H.slice(0,8);let s='<table><tr><th>Trecho</th><th>Rua</th><th>Melhor</th>'+cols.map((h,k)=>`<th style="cursor:pointer;${H.indexOf(h)==sel?'color:var(--branco)':''}" onclick="escolhe(${k})">${dataC(h)}</th>`).join('')+'</tr>';
  for(let i=0;i<N;i++){s+=`<tr><td>${i+1}</td><td class="k" style="max-width:170px;overflow:hidden;text-overflow:ellipsis">${E(RUAS[i]||'')}</td><td class="vd">${BEST[i]?fmtT(BEST[i])+' <span class="k">'+(LT/BEST[i]*3.6).toFixed(1)+'</span>':'-'}</td>`;
   for(const h of cols){const d=h.desempenho;if(d.n!=N||d.t[i]==null){s+='<td class="k">-</td>';continue}
    const t=d.t[i],b=BEST[i],x=b?t-b:0,mk=i==d.rapido?' &#9650;':i==d.lento?' &#9660;':'';
-   s+=`<td style="background:${x<0.5?'#16301f':x<10?'#1d2a17':x<30?'#2c2614':'#33180f'}">${fmtT(t)} <span class="k">${d.kmh[i]}</span>${mk}`+
+   s+=`<td style="background:${x<0.5?COR.sel:x<10?COR.verde_esc+'33':x<30?COR.laranja+'22':COR.vermelho+'33'}">${fmtT(t)} <span class="k">${d.kmh[i]}</span>${mk}`+
     (x>=0.5?` <span class="am" style="font-size:12px">+${Math.round(x)}s</span>`:' <span class="vd" style="font-size:12px">&#9733;</span>')+'</td>'}
   s+='</tr>'}
  const tot=cols.map(h=>h.desempenho.completo?`<td><b>${fmtT(h.desempenho.tempo_s)}</b></td>`:'<td class="k">incompleta</td>').join('');
@@ -405,13 +405,13 @@ function matriz(){const cols=H.slice(0,8);let s='<table><tr><th>Trecho</th><th>R
   'cor: quanto perdeu para o melhor tempo do trecho. Clique na data para ver a volta no mapa.</p>'}
 let V=null,XS=[],SS=[];
 function pintar(g,v){const h=H[sel].desempenho;if(!XS.length)return;const vs=h.kmh.filter(x=>x!=null),a=Math.min(...vs),b=Math.max(...vs);
- linha(g,v,XS,'#22302a',9);
+ linha(g,v,XS,COR.grade,9);
  for(let i=0;i<N;i++){const p=[];for(let k=0;k<XS.length;k++){if(SS[k]>=i*LT&&SS[k]<=(i+1)*LT)p.push(XS[k])}
   const ini=pontoEm(i*LT),fim=pontoEm((i+1)*LT);const seg=[ini,...p,fim];
-  linha(g,v,seg,h.kmh[i]==null?'#4d6a6c':corV(h.kmh[i],a,b),i==h.rapido||i==h.lento?7:5)}
+  linha(g,v,seg,h.kmh[i]==null?COR.cinza:corV(h.kmh[i],a,b),i==h.rapido||i==h.lento?7:5)}
  for(let i=0;i<N;i++){const m=pontoEm((i+0.5)*LT),[x,y]=v.tela(m[0],m[1]);g.fillStyle='#060d0fcc';g.beginPath();g.arc(x,y,9,0,7);g.fill();
-  g.fillStyle=i==h.rapido?'#3edc8c':i==h.lento?'#f0b050':'#d8f5dc';g.font='bold 11px system-ui';g.textAlign='center';g.fillText(i+1,x,y+4);g.textAlign='left'}
- pino(g,v,XS[0],'#48d696','A');pino(g,v,XS[XS.length-1],'#f0b65c','B')}
+  g.fillStyle=i==h.rapido?COR.verde:i==h.lento?COR.laranja:COR.txt;g.font='bold 11px ui-monospace,Menlo,monospace';g.textAlign='center';g.fillText(i+1,x,y+4);g.textAlign='left'}
+ pino(g,v,XS[0],COR.verde,'A');pino(g,v,XS[XS.length-1],COR.laranja,'B')}
 function pontoEm(s){let k=0;while(k<SS.length-2&&SS[k+1]<s)k++;const f=Math.max(0,Math.min(1,(s-SS[k])/((SS[k+1]-SS[k])||1)));
  return [XS[k][0]+(XS[k+1][0]-XS[k][0])*f,XS[k][1]+(XS[k+1][1]-XS[k][1])*f]}
 function resumo(){const h=H[sel],d=h.desempenho,r=d.rapido,l=d.lento;
@@ -440,7 +440,7 @@ def registrar(web):
         nav.insert(hs.index('/tela') if '/tela' in hs else len(nav), ('/gps', 'GPS'))
         web.NAV = tuple(nav)
     if hasattr(web, 'TILES_EXTRA'):
-        web.TILES_EXTRA.append(('/gps', '&#128690;', 'GPS', 'mapas, rotas e passeios'))
+        web.TILES_EXTRA.append(('/gps', 'gps', 'GPS', 'mapas, rotas e passeios'))
 
     def cartao(rot, val, cor='', sub=''):
         return '<div><small>%s</small><b class="%s">%s</b>%s</div>' % (rot, cor, esc(val), ('<span>%s</span>' % sub) if sub else '')
@@ -511,7 +511,7 @@ def registrar(web):
         if cen:
             cl = cfg.get('clima')
             corpo += ('<h2>Vento e chuva</h2><div class="card" id="vento" data-lat="%.4f" data-lon="%.4f">'
-                      '<span class="k">consultando a Open-Meteo...</span></div>' % (cen[0], cen[1]))
+                      '<span class="k"><span class="esp"><i></i><i></i><i></i></span>consultando a Open-Meteo</span></div>' % (cen[0], cen[1]))
             corpo += JS_VENTO
             if cl:
                 corpo += '<p class="k" style="margin:-6px 0 12px">No Mirim: %d km/h vindo de %d graus%s (baixado na ultima navegacao).</p>' % (
@@ -551,7 +551,7 @@ def registrar(web):
                               pt['lat'], pt['lon'], esc(pt.get('mapa', '')),
                               form_acao('apagar_ponto', '%d:%s' % (i, pt.get('nome', '')), 'apagar', 's d',
                                         'Apagar o ponto %s?' % esc(pt.get('nome', '')).replace("'", ''))))
-            corpo += '</table><p class="k" style="margin-bottom:0"><a href="/gps/gpx?w=1">&#11015; GPX com todos os pontos</a> &middot; ' \
+            corpo += '</table><p class="k" style="margin-bottom:0"><a href="/gps/gpx?w=1">&#8595; GPX com todos os pontos</a> &middot; ' \
                      'no mapa, os pontos viram partida ou chegada de rotas.</p>'
         else:
             corpo += ('<p class="k" style="margin:0">Nenhum ponto ainda. Navegando no Mirim, aperte <b>D</b> para marcar onde '
@@ -581,7 +581,7 @@ const b=document.getElementById('bx'),st=document.getElementById('bxst');
 b.onclick=async()=>{const nome=document.getElementById('nm').value.trim(),ll=document.getElementById('ll').value.split(/[,; ]+/).filter(x=>x).map(Number);
  if(!/^[A-Za-z0-9_-]{1,24}$/.test(nome)){st.innerHTML='<span class="am">Nome: letras sem acento, numeros, - e _.</span>';return}
  if(ll.length!=2||ll.some(isNaN)||Math.abs(ll[0])>90||Math.abs(ll[1])>180){st.innerHTML='<span class="am">Centro: latitude, longitude (ex.: -15.7942, -47.8822).</span>';return}
- b.disabled=true;const t0=Date.now();const tk=setInterval(()=>{st.innerHTML=`Baixando no Mirim... ${Math.round((Date.now()-t0)/1000)} s (a tela do Mirim mostra o progresso)<div class="prog"><i></i></div>`},500);
+ b.disabled=true;const t0=Date.now();const tk=setInterval(()=>{st.innerHTML=`${ESP}Baixando no Mirim: ${Math.round((Date.now()-t0)/1000)} s (a tela do Mirim mostra o progresso)<div class="prog"><i></i></div>`},500);
  try{const r=await fetch('/gps/baixar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({nome,lat:ll[0],lon:ll[1],raio_km:+document.getElementById('rk').value})});
   const j=await r.json();clearInterval(tk);
   if(j.erro){st.innerHTML='<span class="am">Nao baixou: '+j.erro.replace(/</g,'&lt;')+'</span>';b.disabled=false;return}
@@ -722,7 +722,7 @@ b.onclick=async()=>{const nome=document.getElementById('nm').value.trim(),ll=doc
                   '<select id="perfil">%s</select><button class="s" id="desf">desfazer</button><button class="s" id="inv">inverter</button>'
                   '<button class="s d" id="limpa">limpar</button>'
                   '<select id="pmarc"><option value="">ponto marcado...</option></select>'
-                  '<button class="s" id="eu" style="display:none">&#128205; onde o Mirim estava</button>'
+                  '<button class="s" id="eu" style="display:none">&#9678; onde o Mirim estava</button>'
                   '<select id="abrir" style="margin-left:auto"><option value="">abrir rota salva...</option>%s</select></div>'
                   '<div class="row" style="margin-bottom:8px"><input id="busca" placeholder="buscar lugar, rua ou ponto" '
                   'style="flex:1;min-width:160px"><button class="s" id="bbtn">buscar</button></div>'
@@ -1078,8 +1078,8 @@ b.onclick=async()=>{b.disabled=true;o.style.display='block';o.textContent='lendo
                   '<div class="zoom"><button id="zi">+</button><button id="zo">&minus;</button></div></div>'
                   '<p class="dica" style="margin:6px 0 0">Cor da linha: laranja devagar, verde rapido.</p></div>'
                   '<div class="card"><b>Velocidade (km/h)</b><svg id="vel" viewBox="0 0 640 170" style="width:100%%;display:block;margin-top:6px"></svg></div>'
-                  '<p id="st" class="k">carregando...</p><p><a href="/gps/gpx?p=%s">&#11015; GPX</a> &middot; '
-                  '<a href="/baixar?f=%s.csv">&#11015; CSV</a></p>' % (n, esc(base)))
+                  '<p id="st" class="k"><span class="esp"><i></i><i></i><i></i></span>carregando</p><p><a href="/gps/gpx?p=%s">&#8595; GPX</a> &middot; '
+                  '<a href="/baixar?f=%s.csv">&#8595; CSV</a></p>' % (n, esc(base)))
         dados = '<script>const CSV=%s,MAPA=%s,PASTA=%s;</script>' % (
             json.dumps('/baixar?f=' + base + '.csv'), json.dumps(mapa), json.dumps(_pasta()))
         return pagina('Passeio', corpo, '/gps', dados + JS_MAPA + JS_PASSEIO)

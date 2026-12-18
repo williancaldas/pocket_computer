@@ -86,7 +86,7 @@ O projeto reúne **firmware, hardware e documentação** para montar um computad
     <td align="center"><b>🧠 ESP32-S3</b><br/><sub>8 MB flash · 8 MB PSRAM</sub></td>
     <td align="center"><b>🌐 Microdot</b><br/><sub>servidor web estilo Flask</sub></td>
     <td align="center"><b>🌦️ Open-Meteo</b><br/><sub>previsão e geocodificação</sub></td>
-    <td align="center"><b>🖨️ STL / 3MF</b><br/><sub>gabaritos impressos em 3D</sub></td>
+    <td align="center"><b>🖨️ STL / 3MF</b><br/><sub>case e gabaritos impressos em 3D</sub></td>
   </tr>
 </table>
 
@@ -256,6 +256,14 @@ As tabelas de cada módulo e a explicação de cada ligação estão na [seção
 
 <img src="images/esquema_nfc.png" alt="Ligação do leitor NFC PN532 no XIAO" width="820"/>
 
+---
+
+**GPS NEO-6M (GY-GPS6MV2)**
+
+<img src="images/esquema_gps.png" alt="Ligação do GPS NEO-6M no XIAO" width="820"/>
+
+*Opcional. O GPS usa o D6: vale para a [placa de circuito impresso](#-placa-de-circuito-impresso-e-gabaritos), em que o CS do cartão fica no D10. Na protoboard, com o CS do cartão no D6, os dois não funcionam juntos*
+
 </div>
 
 </details>
@@ -420,6 +428,7 @@ O guia completo está em [9. Usando o Mirim](docs/mirim_tutorial_3ed.md#9-usando
 pocket_computer/
 ├── system/                  # gravado na flash da placa
 │   ├── main.py              # boot: splash, SD, alarme, menu
+│   ├── tema.py              # design system: as cores de todas as telas (docs/design-system.md)
 │   ├── term.py              # driver ST7789 + terminal + CardKB + REPL na tela
 │   ├── ui.py                # componentes de interface (menus, telas, prompts)
 │   ├── shell.py             # menu principal e gerenciador de arquivos
@@ -447,6 +456,7 @@ pocket_computer/
 │   ├── emergencia.py        # app SOS DF: perto de mim, telefones, alertas da cidade e ocorrências por região
 │   ├── emergencia_dados.py  # dados do SOS DF: CNES, INMET, Open-Meteo, InfoDengue, ANA e consultas
 │   ├── painel.py            # telas no estilo painel (moldura, números em blocos, barras e listas)
+│   ├── espera.py            # tela de espera animada: conexões, buscas, downloads e contas demoradas
 │   └── icons.py, logo.py    # bitmaps 1 bpp
 ├── sd/                      # exemplos para o cartão microSD
 │   ├── clima_local.py, matrix.py, locomotiva.py, sol.py
@@ -455,7 +465,8 @@ pocket_computer/
 │   ├── emergencia/          # SOS DF: locais de emergência e ocorrências da SSP-DF (gerados no PC)
 │   └── wifi.example.json    # modelo de configuração do Wi-Fi
 ├── descktop/                # scripts do PC: atualizar pela rede, métricas do Claude Code, mapas do GPS
-├── stl/gabaritos/           # gabaritos 3D (STL / 3MF) + gerador
+├── stl/                     # case do Mirim: case_pocket_computer_mirim (.stl, .3mf e .f3d do Fusion)
+│   └── gabaritos/           # gabaritos 3D (STL / 3MF) + gerador
 ├── docs/                    # tutorial completo (MD e PDF) e notas técnicas
 └── images/                  # logo, fotos, telas, esquemas e placa
 ```
@@ -591,6 +602,7 @@ Lista completa em [8. Problemas encontrados e soluções](docs/mirim_tutorial_3e
 - [x] App GPS Bike: mapa offline, rotas com curvas, A-GPS, busca de destino, recálculo, vento e subidas
 - [x] GPS: voltas cronometradas por trecho na rota, recorde e comparação das voltas no app Web
 - [x] GPS: ciclovias do DF inteiro no mapa (dados abertos da Semob-DF), sem internet
+- [x] Design system: cores e telas padronizadas em todos os apps ([guia](docs/design-system.md))
 - [x] App Ônibus: linhas, paradas e horários do DF sem internet, ônibus ao vivo e aviso da hora de descer
 - [x] App SOS DF: emergência perto de mim, telefones, alertas da cidade e ocorrências por região
 - [ ] GPS: mapa sob demanda (baixar a próxima região perto da borda do mapa e ao longo da rota)

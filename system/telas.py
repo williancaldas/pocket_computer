@@ -1,29 +1,20 @@
 # telas.py — listas, avisos e textos coloridos para as telas dos apps (GPS e Onibus)
 #
-# O verde do terminal fica so nos destaques; o texto comum e branco/cinza, os numeros importantes
-# em amarelo ou laranja e os erros em vermelho. Linhas com 11 px de altura (o ui usa 8) para ler melhor.
+# O verde fica so nos destaques; o texto comum e branco/cinza, os numeros importantes em amarelo ou laranja
+# e os erros em vermelho (cores do tema.py). Linhas com 11 px de altura (o ui.text usa 8) para ler melhor.
 
 import framebuf
-import ui
+import tema, ui
 
 W, H = ui.W, ui.H
 
 
-def _c565(r, g, b):
-    """Cor RGB565 normal, como o ui.text usa (o canvas.rgb e outra coisa: troca os bytes)."""
-    return ((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3)
-
-
-T_BRANCO = _c565(236, 244, 240)
-T_CLARO = _c565(186, 204, 200)
-T_CINZA = _c565(104, 122, 122)
-T_LARANJA = _c565(250, 178, 84)
-T_AMARELO = _c565(255, 222, 60)
-T_VERDE = _c565(72, 214, 150)
-T_VERMELHO = _c565(240, 100, 84)
+_c565 = tema.c565
+T_BRANCO, T_CLARO, T_CINZA = tema.BRANCO, tema.TXT, tema.DIM
+T_LARANJA, T_AMARELO, T_VERDE, T_VERMELHO = tema.LARANJA, tema.AMARELO, tema.VERDE, tema.VERMELHO
 T_FUNDO_PROX = _c565(70, 58, 0)
-T_SEL = _c565(16, 50, 38)                              # fundo do item escolhido
-T_MARCA = T_VERDE                                      # barrinha verde a esquerda do item escolhido
+T_SEL = tema.SEL                                       # fundo do item escolhido
+T_MARCA = tema.VERDE                                   # barrinha verde a esquerda do item escolhido
 
 LH = 11                                                # altura da linha de texto
 Y_FIM = H - ui.BAR - ui.B - 3                          # fim da area de conteudo
@@ -44,7 +35,7 @@ def linha(n, s, cor=T_CLARO, col=0):
 
 
 def separador(y):
-    ui.lcd().fill_rect(ui.X0, y, W - 2 * ui.X0, 1, _c565(40, 64, 60))
+    ui.lcd().fill_rect(ui.X0, y, W - 2 * ui.X0, 1, tema.LINHA)
 
 
 def grande(col, y, s, cor):
@@ -136,6 +127,8 @@ def escolher(titulo, itens, sel=0, cab=None, rodape='setas  Enter  Esc volta', t
                 ui.lcd().fill_rect(ui.B + 1, y - 2, 3, alt[n] - 1, T_MARCA)
             for j, segs in enumerate(ls[n]):
                 for col, t, cor in segs:
+                    if n == sel and cor == T_BRANCO:
+                        cor = T_VERDE                           # o item escolhido fica verde em todas as listas
                     escreve(col, y + j * LH, t, cor, T_SEL if n == sel else None)
             y += alt[n]
             n += 1
@@ -143,6 +136,9 @@ def escolher(titulo, itens, sel=0, cab=None, rodape='setas  Enter  Esc volta', t
             escreve(ui.COLS - 1, y0, '^', T_CINZA)
         if n < len(ls):
             escreve(ui.COLS - 1, Y_FIM - 9, 'v', T_CINZA)
+        pos = '%d/%d' % (sel + 1, len(ls))
+        if len(rodape) + len(pos) < ui.COLS:
+            ui.lcd().text(W - ui.X0 - 8 * len(pos), 229, pos, T_CINZA, ui.BG)
         k = ui.getkey()
         if k == 'up':
             sel = (sel - 1) % len(ls)
@@ -185,26 +181,6 @@ def erro(titulo, oque, detalhe='', dica=None):
         ls.append('')
         ls += dica
     aviso(titulo, ls)
-
-
-class Painel:
-    """Tela de andamento: cada `escreve` vai para a linha seguinte; quando enche, volta ao topo (depois de
-    `fixas` linhas que ficam paradas)."""
-
-    def __init__(self, titulo, rodape, right=None, fixas=0, ate=LINHAS):
-        ui.screen(titulo, rodape, right=right)
-        self.fixas = fixas
-        self.ate = ate
-        self.n = fixas
-
-    def escreve(self, s, cor=T_CLARO):
-        for parte in quebrar(txt(s), ui.COLS, 3) or ['']:
-            linha(self.n, parte, cor)
-            self.n += 1
-            if self.n >= self.ate:
-                self.n = self.fixas
-        if self.n < self.ate:
-            linha(self.n, '', cor)                         # apaga a linha seguinte: mostra onde parou
 
 
 def tabela(titulo, linhas, cab=None, rodape='setas rolam  Enter volta'):

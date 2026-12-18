@@ -50,8 +50,11 @@ def log(msg):
         ini = 0
     else:
         ini = max(0, len(_LOG) - 2)
+    if ui.lcd().anima:                       # ainda conectando: a tela e a de espera
+        ui.lcd().anima(msg)
+        return
     for i in range(ini, len(_LOG)):
-        ui.text(0, 3 + i, ui.pad(_LOG[i], ui.COLS), ui.FG if i == len(_LOG) - 1 else ui.DIM, ui.BG)
+        ui.linha(ui.Y0 + 36 + i * 12, _LOG[i], ui.FG if i == len(_LOG) - 1 else ui.DIM)
 
 
 # ---------------- wifi ----------------
@@ -172,36 +175,60 @@ def conectar(cfg, offline=False):
 
 
 # ---------------- layout ----------------
-CSS = '''
-:root{--bg:#0b0f0c;--card:#121a14;--b:#1f3a26;--fg:#d8f5dc;--acc:#22c55e;--dim:#7fa68a;--warn:#f59e0b;--err:#ef4444}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
-a{color:var(--acc);text-decoration:none}header{display:flex;align-items:center;gap:12px;padding:10px 16px;background:#0f1711;border-bottom:1px solid var(--b);position:sticky;top:0}
-header img{height:36px;image-rendering:pixelated}header b{font-size:18px;letter-spacing:1px}nav{margin-left:auto;display:flex;gap:4px;flex-wrap:wrap}
-nav a{padding:6px 10px;border-radius:8px;color:var(--fg)}nav a.on,nav a:hover{background:var(--b)}
-main{max-width:900px;margin:0 auto;padding:16px}h1{font-size:22px;margin:4px 0 14px}h2{font-size:16px;color:var(--dim);margin:18px 0 8px;text-transform:uppercase;letter-spacing:1px}
-.card{background:var(--card);border:1px solid var(--b);border-radius:12px;padding:14px;margin-bottom:12px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
-.tile{display:block;background:var(--card);border:1px solid var(--b);border-radius:12px;padding:18px 14px;color:var(--fg);text-align:center}
-.tile:hover{border-color:var(--acc)}.tile .i{font-size:34px;display:block;margin-bottom:6px}.tile small{color:var(--dim)}
-input,select,textarea,button{font:inherit;color:var(--fg);background:#0e1510;border:1px solid var(--b);border-radius:8px;padding:8px 10px}
-input:focus,textarea:focus{outline:none;border-color:var(--acc)}button{cursor:pointer}button.p{background:var(--acc);color:#04120a;border-color:var(--acc);font-weight:600}
-button.d{color:var(--err);border-color:#4a1d1d}button.s{padding:4px 8px;font-size:13px}
-textarea{width:100%;min-height:62vh;font:14px/1.4 ui-monospace,Menlo,Consolas,monospace;white-space:pre;tab-size:4}
+def _cores():
+    """As cores do tema.py (RGB565) em #rrggbb: {'verde': '#52f3ad', ...}. A pagina muda junto com as telas."""
+    import tema
+    out = {}
+    for n in ('FUNDO', 'PAINEL', 'GRADE', 'SEL', 'LINHA', 'BRANCO', 'TXT', 'DIM', 'CINZA', 'VERDE', 'VERDE_ESC', 'LARANJA',
+              'AMARELO', 'VERMELHO', 'AZUL', 'ROXO'):
+        c = getattr(tema, n)
+        r, g, b = c >> 11, (c >> 5) & 63, c & 31
+        out[n.lower()] = '#%02x%02x%02x' % (r << 3 | r >> 2, g << 2 | g >> 4, b << 3 | b >> 2)
+    return out
+
+
+COR = _cores()                 # no CSS: var(--verde); no JavaScript (canvas): COR.verde
+CSS = ':root{--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;' + ''.join(['--%s:%s;' % x for x in COR.items()]) + """color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--fundo);color:var(--txt);font:14px/1.55 var(--mono);min-height:100vh;display:flex;flex-direction:column}
+a{color:var(--verde);text-decoration:none}a:hover{text-decoration:underline}:focus-visible{outline:1px solid var(--verde);outline-offset:1px}
+header{background:var(--fundo);border-bottom:1px solid var(--linha);position:sticky;top:0;z-index:9}
+.topo{display:flex;align-items:center;gap:10px;max-width:1000px;margin:0 auto;padding:10px 16px 6px}.topo img{height:26px;image-rendering:pixelated}
+.topo a{color:var(--dim);letter-spacing:2px;white-space:nowrap}.topo a:hover{text-decoration:none;color:var(--verde)}
+h1{flex:1;min-width:0;font-size:15px;font-weight:600;margin:0;color:var(--branco);letter-spacing:2px;text-transform:uppercase;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bat{color:var(--verde);white-space:nowrap}.bat i{display:inline-block;width:22px;height:11px;border:1px solid;padding:1px;margin-left:6px;vertical-align:-1px}.bat b{display:block;height:100%;background:currentColor}
+nav{display:flex;max-width:1000px;margin:0 auto;padding:0 12px;overflow-x:auto;scrollbar-width:none}nav::-webkit-scrollbar{display:none}
+nav a{padding:6px 10px;color:var(--dim);white-space:nowrap;border-bottom:2px solid transparent}nav a:hover{color:var(--branco);text-decoration:none}
+nav a.on{color:var(--verde);background:var(--sel);border-color:var(--verde)}
+main{width:100%;max-width:1000px;margin:0 auto;padding:16px;flex:1}
+footer{border-top:1px solid var(--linha);color:var(--dim);font-size:12px}footer div{max-width:1000px;margin:0 auto;padding:8px 16px;display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap}
+h2{font-size:12px;font-weight:500;color:var(--dim);margin:20px 0 8px;text-transform:uppercase;letter-spacing:2px}.card>h2:first-child{margin-top:0}
+.card{background:var(--painel);border:1px solid var(--linha);padding:14px;margin-bottom:12px;overflow-wrap:anywhere}b{color:var(--branco);font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:12px}
+.tile{display:block;background:var(--painel) radial-gradient(var(--grade) 1px,transparent 1px) 0 0/14px 14px;border:1px solid var(--linha);padding:18px 10px 14px;color:var(--branco);text-align:center}
+.tile:hover{border-color:var(--verde);background:var(--sel);text-decoration:none}.tile .i{display:block;height:48px;margin-bottom:10px;font-size:34px;line-height:48px;color:var(--verde)}.tile .i img{width:48px;height:48px}.tile small{color:var(--dim);font-size:12px}
+input,select,textarea,button{font:inherit;color:var(--branco);background:var(--painel);border:1px solid var(--linha);border-radius:0;padding:8px 10px;max-width:100%}::placeholder{color:var(--cinza)}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--verde)}input[type=checkbox],input[type=range]{accent-color:var(--verde)}
+button{cursor:pointer;color:var(--txt)}button:hover{border-color:var(--verde);background:var(--sel)}input::file-selector-button{font:inherit;font-size:12px;color:var(--txt);background:var(--sel);border:1px solid var(--linha);padding:4px 8px;margin-right:10px;cursor:pointer}button:disabled{opacity:.5;cursor:default}
+button.p{background:var(--verde);color:var(--fundo);border-color:var(--verde);font-weight:600}button.p:hover{background:var(--branco);border-color:var(--branco)}
+button.d{color:var(--vermelho)}button.d:hover{border-color:var(--vermelho);background:var(--painel)}button.s{padding:4px 8px;font-size:12px}
+textarea{width:100%;min-height:62vh;font:14px/1.5 var(--mono);white-space:pre;tab-size:4}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>*{margin:0}
-table{width:100%;border-collapse:collapse}td,th{padding:8px 6px;border-bottom:1px solid var(--b);text-align:left;vertical-align:middle}th{color:var(--dim);font-weight:500;font-size:13px}
-.crumb a{color:var(--dim)}.crumb b{color:var(--fg)}.drop{border:2px dashed var(--b);border-radius:12px;padding:18px;text-align:center;color:var(--dim)}.drop.over{border-color:var(--acc);color:var(--acc)}
-.msg{padding:10px 12px;border-radius:8px;background:#122a1a;border:1px solid var(--acc);margin-bottom:12px}.msg.e{background:#2a1212;border-color:var(--err)}
-.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}.cal>div{background:#0e1510;border-radius:6px;min-height:52px;padding:4px;font-size:13px;position:relative}
-.cal>.h{background:none;min-height:0;text-align:center;color:var(--dim)}.cal>.hoje{outline:2px solid var(--acc)}.cal>.n{background:none}.cal .d{position:absolute;bottom:4px;left:4px;display:flex;gap:2px}
-.dot{width:8px;height:8px;border-radius:50%}.dot.pend{background:#42a5f5}.dot.feita{background:#34a853}.dot.atr{background:#ea4335}
-li.t{display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--b)}li.t .hora{background:#42a5f5;color:#04120a;padding:2px 8px;border-radius:6px;font-weight:600;min-width:58px;text-align:center}
-li.t.feita .hora{background:#34a853}li.t.atr .hora{background:#ea4335}li.t.feita span.tt{text-decoration:line-through;color:var(--dim)}ul{list-style:none;padding:0;margin:0}
-pre{background:#0e1510;border:1px solid var(--b);border-radius:8px;padding:10px;overflow-x:auto;font:13px/1.4 ui-monospace,Menlo,Consolas,monospace}code{font-family:ui-monospace,Menlo,Consolas,monospace}summary{cursor:pointer;font-weight:600}
-.k{color:var(--dim)}.v{font-weight:600}.bar{height:10px;background:#0e1510;border-radius:5px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
-@media(max-width:600px){nav a{padding:6px 7px;font-size:14px}main{padding:10px}}
-'''
-CSS_VER = '4'
-TILES_EXTRA = []      # cartoes da pagina inicial acrescentados pelos web_*.py: (href, icone, nome, legenda)
+table{width:100%;border-collapse:collapse}td,th{padding:8px 6px;border-bottom:1px solid var(--linha);text-align:left;vertical-align:middle}th{color:var(--dim);font-weight:500;font-size:12px}tr:last-child td{border-bottom:0}
+.crumb{margin:0 0 12px}.crumb a{color:var(--dim)}.drop{border:1px dashed var(--cinza);padding:18px;text-align:center;color:var(--dim);background:var(--painel) radial-gradient(var(--grade) 1px,transparent 1px) 0 0/14px 14px}.drop.over{border-color:var(--verde);color:var(--verde)}
+.msg{padding:10px 12px;background:var(--sel);border-left:3px solid var(--verde);color:var(--branco);margin-bottom:12px}.msg.e{background:var(--painel);border-color:var(--vermelho);color:var(--vermelho)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-top:10px}.cal>div{background:var(--fundo);border:1px solid var(--grade);min-height:52px;padding:4px;font-size:13px;position:relative}
+.cal>.h,.cal>.n{background:none;border:0;color:var(--dim)}.cal>.h{min-height:0;text-align:center}.cal>.sel{background:var(--sel);color:var(--branco)}.cal>.hoje{border-color:var(--verde);color:var(--verde)}.cal .d{position:absolute;bottom:6px;left:5px;display:flex;gap:4px}
+.dot{width:7px;height:7px;transform:rotate(45deg)}.dot.pend{background:var(--azul)}.dot.feita{background:var(--verde)}.dot.atr{background:var(--laranja)}
+li.t{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--linha)}li.t .hora{color:var(--azul);font-weight:600;min-width:50px}
+li.t.feita .hora{color:var(--verde)}li.t.atr .hora{color:var(--laranja)}li.t.feita span.tt{text-decoration:line-through;color:var(--dim)}ul{list-style:none;padding:0;margin:0}
+pre{background:var(--fundo);border:1px solid var(--linha);padding:10px;overflow-x:auto;font:13px/1.5 var(--mono)}code{font-family:var(--mono)}summary{cursor:pointer;color:var(--branco)}
+.k{color:var(--dim)}.v{color:var(--branco)}.ok{color:var(--verde)}.bar{height:8px;background:var(--grade)}.bar i{display:block;height:100%;background:var(--verde)}
+.esp{display:inline-flex;gap:7px;margin-right:10px;vertical-align:1px}.esp i{width:8px;height:8px;background:var(--grade);transform:rotate(45deg);animation:esp 1s infinite}.esp i:nth-child(2){animation-delay:.15s}.esp i:nth-child(3){animation-delay:.3s}
+@keyframes esp{0%,60%,to{background:var(--grade)}20%{background:var(--verde)}40%{background:var(--verde_esc)}}
+@media(max-width:600px){.topo{padding:8px 10px 4px}nav{padding:0 4px}main{padding:10px}.card{padding:10px}.grid{grid-template-columns:repeat(2,1fr)}input,select,textarea{font-size:16px}footer div{padding:8px 10px}.arqs td:nth-child(2){white-space:nowrap}.arqs td.row{flex-wrap:nowrap}.arqs tr{display:flex;flex-wrap:wrap;justify-content:space-between;border-bottom:1px solid var(--linha)}.arqs td{border:0}.arqs td.row{width:100%;padding-top:0}.arqs th{display:none}}
+"""
+CSS_VER = '5'
+TILES_EXTRA = []      # cartoes da pagina inicial acrescentados pelos web_*.py: (href, icone do icons.py, nome, legenda)
 NAV = (('/', 'Inicio'), ('/arquivos', 'Arquivos'), ('/tarefas', 'Tarefas'), ('/estudo', 'Estudo'), ('/tela', 'Tela'), ('/config', 'Config'), ('/info', 'Info'))
 
 
@@ -209,12 +236,47 @@ def esc(s):
     return str(s).replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;').replace('"', '&quot;')
 
 
+def _bateria():
+    try:
+        import bateria
+        p = bateria.pct()
+    except Exception:
+        p = None
+    if p is None:
+        return ''
+    return '<span class="bat"%s>%d%%<i><b style="width:%d%%"></b></i></span>' % (
+        ' style="color:var(--vermelho)"' if p < 15 else '', p, p)
+
+
 def pagina(titulo, corpo, ativo='/', script=''):
     nav = ''.join('<a href="%s"%s>%s</a>' % (h, ' class="on"' if h == ativo else '', n) for h, n in NAV)
     return ('<!doctype html><html lang="pt-br"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-            '<title>Mirim - %s</title><link rel="stylesheet" href="/estilo.css?v=%s"><link rel="icon" href="/logo.bmp"></head>'
-            '<body><header><img src="/logo.bmp" alt=""><b>MIRIM</b><nav>%s</nav></header>'
-            '<main><h1>%s</h1>%s</main>%s</body></html>' % (esc(titulo), CSS_VER, nav, esc(titulo), corpo, script))
+            '<title>Mirim - %s</title><link rel="stylesheet" href="/estilo.css?v=%s"><link rel="icon" href="/logo.bmp"><script>const COR=%s,ESP=\'<span class="esp"><i></i><i></i><i></i></span>\'</script></head>'
+            '<body><header><div class="topo"><a href="/">MIRIM /</a><h1>%s</h1>%s</div><nav>%s</nav></header>'
+            '<main>%s</main><footer><div><span>Mirim pocket computer</span><span>%s</span></div></footer>'
+            "<script>{const a=document.querySelector('nav .on');if(a)a.parentNode.scrollLeft=a.offsetLeft-60}</script>%s</body></html>"
+            % (esc(titulo), CSS_VER, json.dumps(COR), esc(titulo), _bateria(), nav, corpo, esc(modo_rede[0]), script))
+
+
+def icone_svg(nome):
+    """Icone de icons.py (24x24, 1 bit) em SVG, na cor do tema: um retangulo por trecho aceso de cada linha."""
+    import icons
+    d = icons.ICONES.get(nome)
+    if d is None:
+        return None
+    out = []
+    for y in range(24):
+        v = int.from_bytes(d[y * 3:y * 3 + 3], 'big')
+        x = 0
+        while x < 24:
+            x0 = x
+            while x < 24 and v & (0x800000 >> x):
+                x += 1
+            if x > x0:
+                out.append('M%d %dh%dv1h-%dz' % (x0, y, x - x0, x - x0))
+            x += 1
+    return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" shape-rendering="crispEdges"><path fill="%s" d="%s"/></svg>'
+            % (COR['verde'], ''.join(out)))
 
 
 def msg_html(m, erro=False):
@@ -222,6 +284,10 @@ def msg_html(m, erro=False):
 
 
 _logo_bmp = None
+
+
+def _bgr(c):
+    return bytes([int(c[5:7], 16), int(c[3:5], 16), int(c[1:3], 16), 0])
 
 
 def logo_bmp():
@@ -241,7 +307,7 @@ def logo_bmp():
         cab = (b'BM' + tam.to_bytes(4, 'little') + b'\x00\x00\x00\x00' + off.to_bytes(4, 'little') +
                (40).to_bytes(4, 'little') + w.to_bytes(4, 'little') + h.to_bytes(4, 'little') +
                (1).to_bytes(2, 'little') + (1).to_bytes(2, 'little') + b'\x00' * 4 + len(pix).to_bytes(4, 'little') +
-               b'\x00' * 16 + bytes([12, 15, 11, 0]) + bytes([94, 197, 34, 0]))   # paleta: fundo, verde
+               b'\x00' * 16 + _bgr(COR['fundo']) + _bgr(COR['verde']))
         _logo_bmp = bytes(cab + pix)
     return _logo_bmp
 
@@ -295,9 +361,9 @@ def crumb(p):
 
 JS_UPLOAD = '''<script>
 const z=document.getElementById('drop'),inp=document.getElementById('arq'),st=document.getElementById('st');
-function envia(files){let n=0;const tot=files.length;st.textContent='Enviando 0/'+tot+'...';
+function envia(files){let n=0;const tot=files.length;st.innerHTML=ESP+'enviando 0/'+tot;
  (async()=>{for(const f of files){const r=await fetch('/api/upload?p='+encodeURIComponent(P)+'&name='+encodeURIComponent(f.name),{method:'PUT',body:f});
-   n++;st.textContent=(r.ok?'Enviado ':'ERRO em ')+f.name+' ('+n+'/'+tot+')';if(!r.ok){st.textContent+=': '+await r.text();await new Promise(r=>setTimeout(r,1500));}}
+   n++;st.innerHTML=n<tot?ESP:'';st.append((r.ok?'enviado ':'ERRO em ')+f.name+' ('+n+'/'+tot+')');if(!r.ok){st.append(': '+await r.text());await new Promise(r=>setTimeout(r,1500));}}
   location.reload();})();}
 z.ondragover=e=>{e.preventDefault();z.classList.add('over')};z.ondragleave=()=>z.classList.remove('over');
 z.ondrop=e=>{e.preventDefault();z.classList.remove('over');envia(e.dataTransfer.files)};inp.onchange=()=>envia(inp.files);
@@ -314,9 +380,17 @@ def registrar_rotas():
     def estilo(req):
         return Response(body=CSS, headers={'Content-Type': 'text/css', 'Cache-Control': 'max-age=86400'})
 
+    @app.route('/icone/<nome>')
+    def icone(req, nome):
+        svg = icone_svg(nome)
+        if svg is None:
+            return 'sem icone', 404
+        return Response(body=svg, headers={'Content-Type': 'image/svg+xml', 'Cache-Control': 'max-age=86400'})
+
     # ---- inicio ----
     @app.route('/')
     def inicio(req):
+        import icons
         try:
             import tarefas
             hoje = tarefas.do_dia()
@@ -325,12 +399,12 @@ def registrar_rotas():
         except Exception:
             res = ''
         sd = ('%d MB, %s livres' % (storage.size_mb(), tamanho(storage.free_kb() * 1024))) if storage.mounted() else 'nao montado'
-        tiles = (('/arquivos', '&#128193;', 'Arquivos', 'flash e cartao SD'), ('/tarefas', '&#128197;', 'Tarefas', res or 'agenda e alarmes'),
-                 ('/estudo', '&#128218;', 'Estudo', 'exercicios de Python')) + tuple(TILES_EXTRA) + (
-                 ('/tela', '&#128187;', 'Tela', 'escrever no display'), ('/config', '&#9881;', 'Config', 'Wi-Fi, cidade, LED'),
-                 ('/info', '&#8505;', 'Info', 'RAM %dK, SD %s' % (gc.mem_free() // 1024, sd.split(',')[0])))
-        corpo = '<div class="grid">' + ''.join('<a class="tile" href="%s"><span class="i">%s</span>%s<br><small>%s</small></a>' % t for t in tiles) + '</div>'
-        corpo += '<div class="card" style="margin-top:14px"><b>Mirim pocket computer</b> &middot; XIAO ESP32-S3 &middot; MicroPython<br><span class="k">%s</span></div>' % esc(modo_rede[0])
+        tiles = (('/arquivos', 'arquivos', 'Arquivos', 'flash e cartao SD'), ('/tarefas', 'tarefas', 'Tarefas', res or 'agenda e alarmes'),
+                 ('/estudo', 'estudo', 'Estudo', 'exercicios de Python')) + tuple(TILES_EXTRA) + (
+                 ('/tela', 'terminal', 'Tela', 'escrever no display'), ('/config', 'config', 'Config', 'Wi-Fi, cidade, LED'),
+                 ('/info', 'info', 'Info', 'RAM %dK, SD %s' % (gc.mem_free() // 1024, sd.split(',')[0])))
+        corpo = '<div class="grid">' + ''.join('<a class="tile" href="%s"><span class="i">%s</span>%s<br><small>%s</small></a>' % (
+            t[0], '<img src="/icone/%s?v=%s" alt="">' % (t[1], CSS_VER) if t[1] in icons.ICONES else t[1], t[2], t[3]) for t in tiles) + '</div>'
         return pagina('Inicio', corpo, '/')
 
     # ---- arquivos ----
@@ -379,17 +453,17 @@ def registrar_rotas():
         pastas, arqs = listar(p)
         linhas = []
         if p != '/':
-            linhas.append('<tr><td colspan="3"><a href="/arquivos?p=%s">&#11014; pasta acima</a></td></tr>' % (p.rsplit('/', 1)[0] or '/'))
+            linhas.append('<tr><td colspan="3"><a href="/arquivos?p=%s">.. pasta acima</a></td></tr>' % (p.rsplit('/', 1)[0] or '/'))
         for d in pastas:
             cam = p.rstrip('/') + '/' + d
             if cam in ('/sd',) and not storage.mounted():
                 continue
-            linhas.append('<tr><td>&#128193; <a href="/arquivos?p=%s"><b>%s</b></a></td><td></td><td class="row">%s</td></tr>'
+            linhas.append('<tr><td><span class="ok">&#9670;</span> <a href="/arquivos?p=%s"><b>%s/</b></a></td><td></td><td class="row">%s</td></tr>'
                           % (cam, esc(d), botoes(cam, True)))
         for n, tam in arqs:
             cam = p.rstrip('/') + '/' + n
             link = ('<a href="/editar?f=%s">%s</a>' % (cam, esc(n))) if n.lower().endswith(EDITAVEIS) else esc(n)
-            linhas.append('<tr><td>&#128196; %s</td><td class="k">%s</td><td class="row">%s</td></tr>' % (link, tamanho(tam), botoes(cam, False)))
+            linhas.append('<tr><td><span class="k">&#9671;</span> %s</td><td class="k">%s</td><td class="row">%s</td></tr>' % (link, tamanho(tam), botoes(cam, False)))
         corpo = msg_html(msg, erro) + crumb(p)
         corpo += ('<div class="card"><div class="row"><form method="post" class="row"><input type="hidden" name="acao" value="pasta">'
                   '<input name="nome" placeholder="nova pasta" required><button class="p">Criar pasta</button></form>'
@@ -397,13 +471,13 @@ def registrar_rotas():
                   '<input name="nome" placeholder="novo.py" required><button>Novo arquivo</button></form></div></div>')
         corpo += ('<div class="drop" id="drop">Arraste arquivos aqui para enviar para <b>%s</b><br><small>ou</small> '
                   '<input type="file" id="arq" multiple><div id="st"></div></div>' % esc(p))
-        corpo += '<div class="card" style="margin-top:12px"><table><tr><th>Nome</th><th>Tamanho</th><th></th></tr>%s</table></div>' % ''.join(linhas)
+        corpo += '<div class="card" style="margin-top:12px"><table class="arqs"><tr><th>Nome</th><th>Tamanho</th><th></th></tr>%s</table></div>' % ''.join(linhas)
         return pagina('Arquivos', corpo, '/arquivos', '<script>const P=%s;</script>' % json.dumps(p) + JS_UPLOAD)
 
     def botoes(cam, pasta):
         b = ''
         if not pasta:
-            b += '<a class="s" href="/baixar?f=%s">&#11015; baixar</a> ' % cam
+            b += '<a class="s" href="/baixar?f=%s">&#8595; baixar</a> ' % cam
         b += ('<form method="post" class="row" onsubmit="const n=prompt(\'Novo nome:\',%s);if(!n)return false;this.novo.value=n">'
               '<input type="hidden" name="acao" value="renomear"><input type="hidden" name="alvo" value="%s"><input type="hidden" name="novo">'
               '<button class="s">renomear</button></form>' % (json.dumps(cam.rsplit('/', 1)[-1]), esc(cam)))
@@ -528,7 +602,7 @@ function cal(){const g=document.getElementById('cal');g.innerHTML='';document.ge
  for(const d of ['S','T','Q','Q','S','S','D'])g.insertAdjacentHTML('beforeend','<div class="h">'+d+'</div>');
  const p=(new Date(ano,mes-1,1).getDay()+6)%%7,n=new Date(ano,mes,0).getDate();for(let i=0;i<p;i++)g.insertAdjacentHTML('beforeend','<div class="n"></div>');
  for(let d=1;d<=n;d++){const ds=ano+'-'+String(mes).padStart(2,'0')+'-'+String(d).padStart(2,'0'),ts=T.filter(t=>t.data==ds);
-  g.insertAdjacentHTML('beforeend','<div class="'+(ds==HOJE?'hoje':'')+(ds==sel?' sel':'')+'" data-d="'+ds+'" style="cursor:pointer'+(ds==sel?';background:#1f3a26':'')+'">'+d+'<div class="d">'+ts.slice(0,5).map(t=>'<i class="dot '+cls(t)+'"></i>').join('')+'</div></div>')}
+  g.insertAdjacentHTML('beforeend','<div class="'+(ds==HOJE?'hoje':'')+(ds==sel?' sel':'')+'" data-d="'+ds+'" style="cursor:pointer">'+d+'<div class="d">'+ts.slice(0,5).map(t=>'<i class="dot '+cls(t)+'"></i>').join('')+'</div></div>')}
  g.querySelectorAll('[data-d]').forEach(e=>e.onclick=()=>{sel=e.dataset.d;cal();lista()})}
 function lista(){const l=document.getElementById('lista');const ts=T.filter(t=>t.data==sel).sort((a,b)=>a.hora<b.hora?-1:1);
  document.getElementById('tit').textContent=(sel==HOJE?'Hoje':'')+' '+sel.slice(8)+'/'+sel.slice(5,7)+' - '+ts.length+' tarefa(s)';
@@ -565,7 +639,7 @@ document.getElementById('ant').onclick=()=>{mes--;if(mes<1){mes=12;ano--}cal()};
             corpo += '<div class="bar" style="margin-bottom:10px"><i style="width:%d%%"></i></div><table>' % (100 * feitos // max(1, len(exs)))
             for e in exs:
                 corpo += '<tr><td style="width:28px">%s</td><td class="k" style="width:44px">%s</td><td><a href="/estudo/ver?id=%s">%s</a></td><td class="k">%s()</td></tr>' % (
-                    '&#9989;' if p.get(e['id']) else '&#11036;', e['id'], e['id'], esc(e['titulo']), esc(e['funcao']))
+                    '<span class="ok">&#9670;</span>' if p.get(e['id']) else '<span class="k">&#9671;</span>', e['id'], e['id'], esc(e['titulo']), esc(e['funcao']))
             corpo += '</table></div>'
         return pagina('Estudo de Python', corpo, '/estudo')
 
@@ -802,15 +876,19 @@ def run():
                 continue
         break
     offline = (i == 1)
-    ui.screen('Web', 'Esc desliga o servidor')
+    import espera
+    espera.abrir('Web', 'Ligando o Wi-Fi', 'Esc: rede propria' if not offline else 'aguarde')
     ip, modo = conectar(cfg, offline)
+    ui.screen('Web', 'Esc desliga o servidor')
     modo_rede[0] = 'http://%s/  (%s)' % (ip, modo)
-    ui.text(0, 0, ui.pad('Abra: http://%s/' % ip, ui.COLS), ui.FG, ui.BG)
+    ui.linha(ui.Y0 + 3, 'Abra: http://%s/' % ip, ui.tema.VERDE)
     if modo.startswith('rede propria'):          # offline: diz em qual rede o celular/PC deve entrar
-        ui.text(0, 1, ui.pad('Wi-Fi "%s"  senha %s' % (AP_NOME, AP_SENHA), ui.COLS), ui.DIM, ui.BG)
+        ui.linha(ui.Y0 + 15, 'Wi-Fi "%s"  senha %s' % (AP_NOME, AP_SENHA), ui.DIM)
     else:
-        ui.text(0, 1, ui.pad(modo, ui.COLS), ui.DIM, ui.BG)
-    ui.hline(1)
+        ui.linha(ui.Y0 + 15, modo, ui.DIM)
+    ui.hline(2)
+    for i, ln in enumerate(_LOG):                # o que aconteceu durante a conexao
+        ui.linha(ui.Y0 + 36 + i * 12, ln, ui.DIM)
     if not app.url_map:
         registrar_rotas()
     log('Servidor no ar. Abra o endereco acima.')

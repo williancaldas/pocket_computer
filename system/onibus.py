@@ -12,23 +12,23 @@
 
 import math, time, json, framebuf
 from array import array
-import ui, storage, canvas
+import tema, ui, storage, canvas, espera
 import onibus_dados as D
 
 W, H = canvas.W, canvas.H
 rgb = canvas.rgb
-FUNDO = rgb(9, 17, 19)
-FUNDO_MAPA = rgb(6, 13, 15)
-LINHA = rgb(38, 58, 60)
-TXT = rgb(196, 214, 212)
-DIM = rgb(105, 128, 128)
-VERDE = rgb(72, 214, 150)
-VERDE_ESC = rgb(30, 104, 76)
-BRANCO = rgb(232, 248, 242)
-LARANJA = rgb(240, 182, 92)
-AMARELO = rgb(250, 220, 70)
-AZUL = rgb(90, 176, 224)
-VERMELHO = rgb(236, 96, 80)
+FUNDO = tema.tela(tema.FUNDO)
+FUNDO_MAPA = tema.tela(tema.PAINEL)
+LINHA = tema.tela(tema.LINHA)
+TXT = tema.tela(tema.TXT)
+DIM = tema.tela(tema.DIM)
+VERDE = tema.tela(tema.VERDE)
+VERDE_ESC = tema.tela(tema.VERDE_ESC)
+BRANCO = tema.tela(tema.BRANCO)
+LARANJA = tema.tela(tema.LARANJA)
+AMARELO = tema.tela(tema.AMARELO)
+AZUL = tema.tela(tema.AZUL)
+VERMELHO = tema.tela(tema.VERMELHO)
 COR_VIA = (rgb(70, 92, 92), rgb(56, 76, 78), rgb(36, 54, 56), rgb(36, 54, 56))
 ZOOM = (1.2, 0.6, 0.3, 0.15, 0.08, 0.04, 0.02, 0.01, 0.006, 0.0035)   # pixels por metro
 ESCALA = (50, 100, 200, 500, 1000, 2000, 5000, 10000, 10000, 20000)
@@ -44,6 +44,7 @@ _ruas = [None, None]                                       # (nome do mapa do GP
 
 def base():
     if _base[0] is None:
+        espera.abrir('Onibus', 'Abrindo as linhas do DF', atraso=250)
         _base[0] = D.Base()
     return _base[0]
 
@@ -254,16 +255,8 @@ def conectar():
     import gps, gps_online as O
     if O.conectado():
         return ''
-    ui.screen('Onibus: conectando', 'Esc cancela')
-    escreve(0, ui.Y0 + 3, 'Ligando o Wi-Fi...', T_BRANCO)
-    y = [ui.Y0 + 3 + LH + 4]
-
-    def mostra(s):
-        if y[0] > Y_FIM - 8:
-            return
-        escreve(0, y[0], ui.pad(s[:ui.COLS], ui.COLS), T_CINZA)
-        y[0] += LH
-    return O.rede(gps.ler_cfg(), mostra)
+    e = espera.abrir('Onibus', 'Ligando o Wi-Fi', 'Esc cancela a conexao')
+    return O.rede(gps.ler_cfg(), e)
 
 
 def ao_vivo(cd):
@@ -271,12 +264,12 @@ def ao_vivo(cd):
     e = conectar()
     if e:
         raise OSError(e)
+    espera.abrir('Onibus ao vivo', 'perguntando a Semob onde estao')
     return D.ao_vivo(cd)
 
 
 # ---------------- telas ----------------
 def baixar():
-    ui.screen('Onibus: baixar as linhas do DF', 'Esc cancela antes de comecar')
     if not storage.mounted():
         aviso('Onibus', [('Sem cartao SD.', T_AMARELO), '', 'As linhas ficam em /sd/onibus.'])
         return False
@@ -285,26 +278,9 @@ def baixar():
         aviso('Onibus', [('Sem internet', T_AMARELO), (e, T_CINZA), '',
                          'Salve uma rede no app Web (Config) ou ligue o hotspot do celular no GPS.'])
         return False
-    ui.screen('Onibus: baixando da Semob-DF', 'leva uns 25 minutos')
-    y = ui.Y0 + 3
-    escreve(0, y, 'Linhas, paradas e horarios do DF', T_BRANCO)
-    escreve(0, y + LH, 'dados abertos da Semob-DF', T_CINZA)
-    yb = y + 4 * LH
-    larg = W - 2 * ui.X0
-    t0 = time.ticks_ms()
-
-    def progresso(t, f=None):
-        escreve(0, yb, ui.pad(t[:ui.COLS], ui.COLS), T_CLARO)
-        if f is not None:
-            n = int(larg * min(1.0, f))
-            d = ui.lcd()
-            d.fill_rect(ui.X0, yb + LH + 4, larg, 8, _c565(30, 44, 44))
-            d.fill_rect(ui.X0, yb + LH + 4, n, 8, T_MARCA)
-            escreve(0, yb + 2 * LH + 8, ui.pad('%d%%' % int(100 * min(1.0, f)), 6), T_AMARELO)
-        seg = time.ticks_diff(time.ticks_ms(), t0) // 1000
-        escreve(ui.COLS - 12, yb + 2 * LH + 8, '%12s' % ('%d min %02d s' % (seg // 60, seg % 60)), T_CINZA)
+    e = espera.abrir('Onibus: baixar linhas', 'baixando da Semob-DF', 'uns 25 minutos')
     try:
-        inf = D.baixar(progresso)
+        inf = D.baixar(e)
     except Exception as e:
         aviso('Onibus', [('Nao baixou', T_AMARELO), (str(e), T_CINZA), '', 'Os dados antigos (se houver) ficaram.'])
         return False
@@ -533,8 +509,7 @@ def abrir_linha(l):
 
 
 def vivo_lista(B, l, it):
-    ui.screen('Onibus ao vivo ' + l[0], 'Esc volta')
-    escreve(0, ui.Y0 + 3, 'perguntando a Semob...', T_AMARELO)
+    espera.abrir('Onibus ao vivo', 'Linha ' + l[0])
     try:
         bs, ref = ao_vivo(l[0])
     except Exception as e:
@@ -572,6 +547,7 @@ def mapa_linha(B, l, it, onibus=None):
     vivo = [bool(onibus), time.ticks_ms(), hora_local() if onibus else '', '', onibus or []]
 
     def atualizar_vivo(est):
+        m = espera.mini(126, H - 13)
         try:
             bs, _ = ao_vivo(l[0])
             vivo[4] = bs
@@ -579,6 +555,7 @@ def mapa_linha(B, l, it, onibus=None):
             vivo[2] = hora_local()
         except Exception as e:
             vivo[3] = str(e)
+        m.fim()
         vivo[1] = time.ticks_ms()
         est['onibus'] = [(b['x'], b['y']) for b in vivo[4]]
 
@@ -835,6 +812,7 @@ def buscar_linha():
     q = ui.prompt('Buscar linha', 'Numero (0.111) ou parte do nome:')
     if not q:
         return
+    espera.abrir('Buscar linha', 'Procurando "%s"' % q[:24], atraso=250)
     lista_linhas('Linhas: ' + q, base().buscar(q))
 
 
@@ -849,6 +827,7 @@ def buscar_bairro():
             import gps_online as O
             if O.conectado() or escolher('Nao conheco "%s"' % q[:16], [('Buscar na internet', 'precisa de Wi-Fi'), 'Voltar']) == 0:
                 if not conectar():
+                    espera.abrir('Buscar bairro', 'perguntando ao OpenStreetMap')
                     caixa = (-15.40, -48.40, -16.40, -47.20)
                     lugares = [(n, la, lo) for n, la, lo in O.nominatim(q + ', Distrito Federal', caixa)]
         except Exception as e:
@@ -861,8 +840,7 @@ def buscar_bairro():
     if i is None:
         return
     nome, la, lo = lugares[i]
-    ui.screen('Onibus: ' + nome[:24], '')
-    escreve(0, ui.Y0 + 3, 'procurando linhas...', T_AMARELO)
+    espera.abrir('Onibus', 'Linhas perto de ' + nome[:20], atraso=250)
     x, y = D.xy(la, lo)
     r = B.perto(x, y, 800, 60)
     lista_linhas(nome[:22], [v[1] for v in r], ['%d m' % int(v[0]) for v in r])
@@ -874,6 +852,7 @@ def perto_de_mim():
     pos = gps._posicao_gps(cfg)
     if not pos:
         return
+    espera.abrir('Perto de mim', 'Procurando paradas e linhas')
     B = base()
     x, y = D.xy(*pos)
     ps = B.paradas_perto(x, y, 500, 10)

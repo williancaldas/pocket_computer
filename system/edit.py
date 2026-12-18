@@ -8,7 +8,7 @@
 #   Pelo USB tambem funcionam Ctrl+S, Ctrl+X, Ctrl+W, Ctrl+G, Ctrl+K, Ctrl+U.
 
 import sys, os
-import ui
+import tema, ui
 import term as T
 
 COLS = ui.COLS
@@ -22,24 +22,24 @@ PALAVRAS = ('False', 'None', 'True', 'and', 'as', 'assert', 'async', 'await', 'b
             'self', 'print', 'range', 'len')
 
 ATALHOS = [('S', 'Salvar'), ('X', 'Sair'), ('R', 'Rodar'), ('W', 'Buscar'),
-           ('G', 'Ir linha'), ('K', 'Cortar'), ('U', 'Colar'), ('C', 'Posicao')]
+           ('G', 'Linha'), ('K', 'Cortar'), ('U', 'Colar'), ('C', 'Posic.')]
 POR_LINHA = 4
 CTRL = {'\x13': 'S', '\x18': 'X', '\x12': 'R', '\x17': 'W', '\x07': 'G',
         '\x0b': 'K', '\x15': 'U', '\x03': 'C'}
 
 
-# ---------- cores do realce de sintaxe (RGB565) ----------
-C_KW = 0xFD20        # palavras-chave: laranja
-C_STR = 0xFFE0       # strings: amarelo
-C_COM = 0x5BEF       # comentarios: cinza-esverdeado
-C_NUM = 0x07FF       # numeros: ciano
-C_FUN = 0x5DFF       # funcoes e metodos: azul-claro
-C_CLS = 0xAFE5       # classes: verde-claro
-C_DEC = 0xC9FF       # decoradores: lilas
-C_OP = 0x8FF1        # operadores e pontuacao
-C_TXT = 0xB7F6       # texto comum: verde-menta claro (diferente do verde do sistema)
-C_CMD = 0xF800       # teclas dos atalhos (^S ^X ...): vermelho
-C_CMDTXT = 0xFD20    # nome dos atalhos (Salvar, Sair...): laranja
+# ---------- cores do realce de sintaxe (tema.py) ----------
+C_KW = tema.LARANJA              # palavras-chave
+C_STR = tema.AMARELO             # strings
+C_COM = tema.CINZA               # comentarios
+C_NUM = tema.ROXO                # numeros
+C_FUN = tema.AZUL                # funcoes e metodos
+C_CLS = tema.VERDE               # classes
+C_DEC = tema.ROXO                # decoradores
+C_OP = tema.DIM                  # operadores e pontuacao
+C_TXT = tema.TXT                 # texto comum
+C_CMD = tema.SEL                 # fundo das teclas dos atalhos (^S ^X ...)
+C_CMDTXT = tema.DIM              # nome dos atalhos (Salvar, Sair...)
 _BUILTINS = set(dir(__import__('builtins')))
 _KW = set(PALAVRAS) - {'self', 'print', 'range', 'len'}
 
@@ -130,7 +130,7 @@ class Editor:
         for i, (k, nome) in enumerate(ATALHOS):
             r = HELP_ROW + i // POR_LINHA
             c = (i % POR_LINHA) * larg
-            ui.text(c, r, '^' + k, 0xFFFF, C_CMD)
+            ui.text(c, r, '^' + k, tema.VERDE, C_CMD)
             ui.text(c + 2, r, ui.pad(' ' + nome, larg - 2), C_CMDTXT, ui.BG)
         ui.footer('^ = Esc   Tab completa')
 
@@ -139,7 +139,7 @@ class Editor:
         if s:
             s = '[ ' + s + ' ]'
         pad = (COLS - len(s)) // 2
-        ui.text(0, STATUS_ROW, ui.pad(' ' * pad + s, COLS), ui.FG, ui.BG)
+        ui.text(0, STATUS_ROW, ui.pad(' ' * pad + s, COLS), tema.LARANJA, ui.BG)
 
     def clamp(self):
         self.cy = max(0, min(self.cy, len(self.lines) - 1))
@@ -170,7 +170,7 @@ class Editor:
                 self.draw_line(i, n if n < len(self.lines) else None, s)
                 if i == crow:
                     ch = s[ccol] if ccol < len(s) else ' '
-                    ui.text(ccol, i, ch, ui.BG, C_TXT)
+                    ui.text(ccol, i, ch, ui.BG, tema.VERDE)
                 self.shown[i] = key
 
     def draw_line(self, row, n, visivel):
@@ -201,7 +201,7 @@ class Editor:
         buf = initial
         while True:
             s = label + buf
-            ui.text(0, STATUS_ROW, ui.pad(s, COLS), ui.BG, ui.FG)
+            ui.text(0, STATUS_ROW, ui.pad(s, COLS), tema.BRANCO, tema.SEL)
             k = ui.getkey()
             if k == 'enter':
                 return buf
@@ -395,10 +395,10 @@ class Editor:
                 k = topo + i
                 item = (' ' + cands[k])[:larg] if k < len(cands) else ''
                 if k == sel:
-                    ui.text(col, linha + i, ui.pad(item, larg), ui.BG, ui.FG)
+                    ui.text(col, linha + i, ui.pad(item, larg), ui.BG, tema.VERDE)
                 else:
                     ui.text(col, linha + i, ui.pad(item, larg), ui.FG, ui.ACC)
-            ui.text(0, STATUS_ROW, ui.pad(' %d sugestoes  Enter escolhe  Esc cancela' % len(cands), COLS), ui.BG, ui.FG)
+            ui.text(0, STATUS_ROW, ui.pad(' %d opcoes  Enter escolhe  Esc sai' % len(cands), COLS), tema.BRANCO, tema.SEL)
             k = ui.getkey()
             if k in ('down', '\t'):
                 sel = (sel + 1) % len(cands)

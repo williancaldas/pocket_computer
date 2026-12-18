@@ -6,22 +6,16 @@
 # Telas (setas <- -> trocam):  1 Resumo   2 Tokens por dia   3 Custo por dia   4 Modelos   5 Horas do dia
 # R recarrega o arquivo, Esc volta.
 
-import json, time
+import json
 import ui, storage, canvas
+import painel as P
 
 ARQ = (storage.MOUNT if storage.mounted() else '') + '/metricas.json'
 W, H = canvas.W, canvas.H
 c = None
-FUNDO = canvas.rgb(14, 14, 20)
-TXT = canvas.rgb(235, 235, 240)
-DIM = canvas.rgb(130, 135, 150)
-LARANJA = canvas.rgb(217, 119, 66)        # cor "Claude"
-AZUL = canvas.rgb(80, 160, 255)
-VERDE = canvas.rgb(60, 200, 120)
-AMARELO = canvas.rgb(250, 200, 60)
-ROXO = canvas.rgb(170, 120, 255)
-LINHA = canvas.rgb(50, 54, 66)
-BARRA = canvas.rgb(30, 32, 44)
+TXT, DIM, LARANJA, AZUL, VERDE, AMARELO = P.TXT, P.DIM, P.LARANJA, P.AZUL, P.VERDE, P.AMARELO
+ROXO = P.ROXO
+LINHA = P.LINHA
 
 
 def carregar():
@@ -40,117 +34,133 @@ def k(n):
     return str(int(n))
 
 
-def topo(titulo, pagina, total, gerado):
-    c.rect(0, 0, W, 20, BARRA, True)
-    c.text(titulo, 8, 6, LARANJA)
-    c.text('%d/%d' % (pagina, total), W - 40, 6, DIM)
-    c.text('dados de ' + gerado, 8, H - 10, DIM)
-    c.text('<- -> R Esc', W - 8 - 11 * 8, H - 10, DIM)
-
-
 def soma(ds, chave):
     return sum(d[chave] for d in ds)
 
 
+def custo(v):
+    """Custo em blocos grandes: centavos so quando cabem."""
+    return '%.1f' % v if v < 100 else '%d' % v
+
+
+def datas(ds, x, w, y):
+    if ds:
+        c.text(ds[0]['dia'][5:], x, y, DIM)
+        P.direita(ds[-1]['dia'][5:], x + w, y, DIM)
+
+
 def tela_resumo(m):
     dias = m['dias']
-    y = 30
-    c.text('periodo   msgs  sess  entrada   saida   custo', 8, y, DIM); y += 12
-    c.hline(8, y - 2, W - 16, LINHA)
-    for rot, n, cor in (('hoje', 1, VERDE), ('7 dias', 7, AZUL), ('30 dias', 30, LARANJA)):
+    for i, (rot, n, cor) in enumerate((('HOJE US$', 1, VERDE), ('7 DIAS', 7, P.BRANCO), ('30 DIAS', 30, P.CINZA))):
+        x = 8 + i * 104
+        c.text(rot, x, 22, DIM)
+        P.digitos(custo(soma(dias[-n:], 'custo')), x, 34, cor)
+    y = 64
+    for i, t in enumerate(('MSGS', 'SESS', 'ENTRADA', 'SAIDA')):
+        P.direita(t, 124 + i * 62, y, DIM)
+    c.hline(8, y + 10, W - 16, LINHA)
+    for rot, n in (('hoje', 1), ('7 dias', 7), ('30 dias', 30)):
         ds = dias[-n:]
-        c.text('%-8s %5d %5d %8s %7s $%6.2f' % (rot, soma(ds, 'msgs'), soma(ds, 'sessoes'),
-                                                  k(soma(ds, 'in') + soma(ds, 'cw')), k(soma(ds, 'out')), soma(ds, 'custo')), 8, y, cor)
-        y += 12
-    y += 6
-    c.text('cache lido (30 dias): ' + k(soma(dias, 'cr')), 8, y, DIM); y += 12
-    c.text('modelo mais usado: ' + (m['modelos'][0]['modelo'][:20] if m['modelos'] else '-'), 8, y, DIM); y += 16
-    # mini grafico de custo dos ultimos 14 dias
-    c.text('custo por dia (14 dias)', 8, y, TXT); y += 10
+        y += 14
+        c.text(rot, 8, y, DIM)
+        for i, v in enumerate((str(soma(ds, 'msgs')), str(soma(ds, 'sessoes')), k(soma(ds, 'in') + soma(ds, 'cw')), k(soma(ds, 'out')))):
+            P.direita(v, 124 + i * 62, y, TXT)
+    c.text('CACHE LIDO', 8, 124, DIM)
+    c.text(k(soma(dias, 'cr')), 96, 124, TXT)
+    P.direita((m['modelos'][0]['modelo'][:20] if m['modelos'] else '-'), W - 8, 124, VERDE)
     ds = dias[-14:]
     mx = max([d['custo'] for d in ds] + [0.01])
-    gx, gw, gh = 8, W - 16, 60
-    c.rect(gx, y, gw, gh, BARRA, True)
-    bw = gw // 14
+    c.text('CUSTO POR DIA', 8, 138, DIM)
+    P.direita('max $%.2f' % mx, W - 8, 138, DIM)
+    gx, gy, gw, gh = 8, 149, W - 16, 60
+    P.quadro(gx, gy, gw, gh)
+    bw = (gw - 4) // 14
     for i, d in enumerate(ds):
-        h = int(d['custo'] / mx * (gh - 4))
-        c.rect(gx + i * bw + 2, y + gh - h, bw - 4, h, LARANJA if i == 13 else AZUL, True)
-    c.text('max $%.2f' % mx, gx + gw - 11 * 8, y + 2, DIM)
-    c.text(ds[0]['dia'][5:], gx, y + gh + 2, DIM); c.text(ds[-1]['dia'][5:], gx + gw - 40, y + gh + 2, DIM)
+        h = int(d['custo'] / mx * (gh - 8))
+        c.rect(gx + 4 + i * bw, gy + gh - 1 - h, bw - 4, h, VERDE if i == len(ds) - 1 else P.CINZA, True)
+    datas(ds, gx, gw, 212)
 
 
-def barras(ds, chave_a, chave_b, cor_a, cor_b, rot_a, rot_b, y, titulo, fmt=k):
-    c.text(titulo, 8, y, TXT)
+def barras(ds, chave_a, chave_b, cor_a, cor_b, rot_a, rot_b, titulo, fmt=k):
+    c.text(titulo, 8, 20, TXT)
     if rot_a:
-        c.rect(W - 8 - 9 * 8, y, 7, 7, cor_a, True); c.text(rot_a, W - 8 - 8 * 8, y, DIM)
-        c.rect(W - 8 - 20 * 8, y, 7, 7, cor_b, True); c.text(rot_b, W - 8 - 19 * 8, y, DIM)
-    y += 12
-    gx, gw, gh = 8, W - 16, 120
-    c.rect(gx, y, gw, gh, BARRA, True)
-    n = len(ds)
-    bw = gw // n
-    mx = max([d[chave_a] + (d[chave_b] if chave_b else 0) for d in ds] + [1])
+        x = W - 8
+        for rot, cor in ((rot_b, cor_b), (rot_a, cor_a)):
+            P.direita(rot, x, 20, DIM)
+            x -= len(rot) * 8 + 12
+            c.rect(x, 21, 7, 5, cor, True)
+            x -= 10
+    gx, gy, gw, gh = 8, 32, W - 16, 130
+    P.quadro(gx, gy, gw, gh)
+    n = len(ds) or 1
+    bw = (gw - 4) // n
+    mx = max([d[chave_a] + (d[chave_b] if chave_b else 0) for d in ds] + [0.01])
     for i, d in enumerate(ds):
-        ha = int(d[chave_a] / mx * (gh - 4))
-        hb = int(d[chave_b] / mx * (gh - 4)) if chave_b else 0
-        x = gx + i * bw + 1
-        c.rect(x, y + gh - ha - hb, bw - 2, hb, cor_b, True) if hb else None
-        c.rect(x, y + gh - ha, bw - 2, ha, cor_a, True)
-    c.text('max ' + fmt(mx), gx + 4, y + 2, DIM)
-    c.text(ds[0]['dia'][5:], gx, y + gh + 2, DIM)
-    c.text(ds[-1]['dia'][5:], gx + gw - 40, y + gh + 2, DIM)
-    return y + gh + 14
+        ha = int(d[chave_a] / mx * (gh - 16))
+        hb = int(d[chave_b] / mx * (gh - 16)) if chave_b else 0
+        x = gx + 3 + i * bw
+        if hb:
+            c.rect(x, gy + gh - 1 - ha - hb, bw - 2, hb, cor_b, True)
+        c.rect(x, gy + gh - 1 - ha, bw - 2, ha, cor_a, True)
+    c.text('max ' + fmt(mx), gx + 4, gy + 3, DIM)
+    datas(ds, gx, gw, gy + gh + 3)
+
+
+def rodape_numeros(itens):
+    """Tres numeros embaixo do grafico: [(rotulo, texto, cor)]."""
+    for i, (rot, v, cor) in enumerate(itens):
+        x = 8 + i * 104
+        c.text(rot, x, 182, DIM)
+        c.text(v, x, 196, cor)
 
 
 def tela_tokens(m):
     ds = m['dias'][-14:]
-    y = barras(ds, 'out', 'in', LARANJA, AZUL, 'saida', 'entrada', 28, 'tokens/dia')
-    c.text('14 dias: saida %s  entrada %s  cache %s' % (k(soma(ds, 'out')), k(soma(ds, 'in') + soma(ds, 'cw')), k(soma(ds, 'cr'))), 8, y + 4, DIM)
+    barras(ds, 'out', 'in', VERDE, AZUL, 'saida', 'entrada', 'ultimos 14 dias')
+    rodape_numeros((('SAIDA', k(soma(ds, 'out')), VERDE), ('ENTRADA', k(soma(ds, 'in') + soma(ds, 'cw')), AZUL),
+                    ('CACHE', k(soma(ds, 'cr')), TXT)))
 
 
 def tela_custo(m):
     ds = m['dias'][-30:]
-    y = barras(ds, 'custo', None, VERDE, VERDE, '', '', 28, 'custo estimado por dia (30 dias)', lambda v: '$%.2f' % v)
-    c.text('total 30 dias: $%.2f   media/dia: $%.2f' % (soma(ds, 'custo'), soma(ds, 'custo') / 30), 8, y + 4, DIM)
-    c.text('(estimativa pela tabela de precos do script)', 8, y + 16, DIM)
+    barras(ds, 'custo', None, VERDE, VERDE, '', '', 'custo estimado em 30 dias', lambda v: '$%.2f' % v)
+    t = soma(ds, 'custo')
+    rodape_numeros((('TOTAL', '$%.2f' % t, VERDE), ('MEDIA/DIA', '$%.2f' % (t / 30), TXT)))
+    c.text('pela tabela de precos do script', 8, 212, DIM)
 
 
 def tela_modelos(m):
-    y = 30
-    c.text('modelo              msgs    saida   custo', 8, y, DIM); y += 12
-    c.hline(8, y - 2, W - 16, LINHA)
-    cores = (LARANJA, AZUL, VERDE, AMARELO, ROXO)
+    cores = (VERDE, AZUL, LARANJA, AMARELO, ROXO, P.CINZA)
     mods = m['modelos'][:6]
     tot = sum(x['out'] for x in mods) or 1
-    for i, x in enumerate(mods):
-        cor = cores[i % len(cores)]
-        c.text('%-18s %5d %8s $%6.2f' % (x['modelo'][:18], x['msgs'], k(x['out']), x['custo']), 8, y, cor); y += 12
-    y += 8
-    c.text('participacao na saida:', 8, y, TXT); y += 12
-    x0 = 8
-    for i, x in enumerate(mods):
-        w = int((W - 16) * x['out'] / tot)
-        c.rect(x0, y, w, 14, cores[i % len(cores)], True); x0 += w
     if not mods:
-        c.text('sem dados', 8, y, DIM)
+        c.text('sem dados', 8, 24, DIM)
+    for i, x in enumerate(mods):
+        y = 22 + i * 33
+        c.text(x['modelo'][:24], 8, y, cores[i])
+        P.direita('$%.2f' % x['custo'], W - 8, y, TXT)
+        P.barra(8, y + 10, 250, x['out'] / tot, cores[i], 5)
+        P.direita('%d%%' % (100 * x['out'] / tot + 0.5), W - 8, y + 10, DIM)
+        c.text('%d msgs   saida %s' % (x['msgs'], k(x['out'])), 8, y + 18, DIM)
 
 
 def tela_horas(m):
     hs = m.get('horas', [0] * 24)
-    c.text('tokens de saida por hora do dia (30 dias)', 8, 28, TXT)
-    gx, gy, gw, gh = 8, 44, W - 16, 120
-    c.rect(gx, gy, gw, gh, BARRA, True)
-    mx = max(hs + [1]); bw = gw // 24
+    c.text('saida por hora (30 dias)', 8, 20, TXT)
+    gx, gy, gw, gh = 8, 32, W - 16, 130
+    P.quadro(gx, gy, gw, gh)
+    mx = max(hs + [1])
+    pico = hs.index(mx) if mx in hs else 0
+    bw = (gw - 4) // 24
     for h in range(24):
-        hh = int(hs[h] / mx * (gh - 4))
-        c.rect(gx + h * bw + 1, gy + gh - hh, bw - 2, hh, ROXO, True)
+        hh = int(hs[h] / mx * (gh - 8))
+        c.rect(gx + 4 + h * bw, gy + gh - 1 - hh, bw - 2, hh, VERDE if h == pico else P.CINZA, True)
     for h in (0, 6, 12, 18, 23):
-        c.text('%02d' % h, gx + h * bw, gy + gh + 2, DIM)
-    pico = hs.index(mx) if mx else 0
-    c.text('hora de pico: %02dh (%s tokens)' % (pico, k(mx)), 8, gy + gh + 16, DIM)
+        c.text('%02d' % h, gx + min(h * bw, gw - 16), gy + gh + 3, DIM)
+    rodape_numeros((('HORA DE PICO', '%02dh' % pico, VERDE), ('', '', TXT), ('TOKENS', k(mx), TXT)))
 
 
-TELAS = (('Metricas Claude Code', tela_resumo), ('Tokens por dia', tela_tokens), ('Custo por dia', tela_custo),
+TELAS = (('Metricas', tela_resumo), ('Tokens por dia', tela_tokens), ('Custo por dia', tela_custo),
          ('Por modelo', tela_modelos), ('Horas do dia', tela_horas))
 
 
@@ -161,13 +171,15 @@ def run():
         ui.message('Metricas', ['Nao achei /sd/metricas.json.', '', 'No computador, com o app Web do Mirim', 'aberto, rode:',
                                 'python3 metricas_claude.py --mirim <ip>', '', 'Ele le ~/.claude e envia o resumo.'])
         return
-    c = canvas.Canvas()
+    c = P.abrir()
     pag = 0
     try:
         while True:
-            c.fill(FUNDO)
             titulo, fn = TELAS[pag]
-            topo(titulo, pag + 1, len(TELAS), m.get('gerado', '?'))
+            P.moldura(titulo.upper(), '%d/%d' % (pag + 1, len(TELAS)), rodape='<- ->  R  Esc')
+            g = m.get('gerado', '?')[:16]
+            c.rect(150, 226, W - 150, 12, P.FUNDO, True)            # no lugar da hora: de quando sao os dados
+            P.direita(g, W - 6, 229, DIM)
             try:
                 fn(m)
             except Exception as e:
@@ -184,3 +196,4 @@ def run():
                 m = carregar() or m
     finally:
         c = None
+        P.soltar()

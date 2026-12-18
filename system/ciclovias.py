@@ -6,13 +6,13 @@
 
 import math, struct
 from array import array
-import ui, canvas
+import tema, ui, canvas
 
 ARQ = 'ciclovias.cic'
 PASSO = 2.0                                            # metros por unidade do arquivo
 TIPOS = ('ciclovia', 'ciclofaixa', 'dividida')         # separada da rua / pintada na rua / com pedestres ou carros
 LUZ = ('nao', 'sim', 'nao consta')
-CORES = (canvas.rgb(90, 176, 224), canvas.rgb(250, 220, 70), canvas.rgb(176, 130, 226))
+CORES = (tema.tela(tema.AZUL), tema.tela(tema.AMARELO), tema.tela(tema.ROXO))
 
 
 class Ciclovias:
@@ -129,7 +129,8 @@ def abrir():
 
 def ver(mapa, cfg):
     """Tela "Ciclovias do DF": passear pelo mapa com as setas. Diz o nome da ciclovia que esta na mira."""
-    import framebuf, gps, telas as TL
+    import espera, framebuf, gps, telas as TL
+    espera.abrir('Ciclovias do DF', 'Abrindo o mapa das ciclovias', atraso=250)
     cic = abrir()
     if cic is None:
         return TL.aviso('Ciclovias do DF', [('Falta o arquivo ciclovias.cic', TL.T_AMARELO), '',
@@ -153,7 +154,8 @@ def ver(mapa, cfg):
             raio = max(40, min(1500, 20 / s))          # a mira pega o que esta a uns 20 pixels
             q = cic.mais_perto(pj, x, y, raio)
             c.fill(gps.FUNDO)
-            c.text('MIRIM  /  CICLOVIAS DO DF', 6, 4, gps.DIM)
+            c.text(ui.MARCA, 6, 4, gps.DIM)
+            c.text('CICLOVIAS DO DF', 6 + len(ui.MARCA) * 8, 4, gps.BRANCO)
             t = '%d KM' % (cic.metros / 1000 + 0.5)
             c.text(t, W - 6 - len(t) * 8, 4, gps.VERDE)
             c.hline(4, 14, W - 8, gps.LINHA)

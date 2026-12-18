@@ -4,6 +4,7 @@
 
 import io, os, time, framebuf
 from machine import Pin, SPI, SoftSPI, I2C, Timer
+import tema
 
 # ---------------- pinos (numeração GPIO do XIAO ESP32-S3) ----------------
 LCD_SCK, LCD_MOSI = 7, 8            # D8, D9 (placa face simples)
@@ -19,9 +20,9 @@ CW = CH = 8 * SCALE
 COLS, ROWS = W // CW, H // CH
 
 # ---------------- cores (RGB565) ----------------
-FG, BG = 0x07E0, 0x0000             # verde-fósforo / preto
-ACCENT = 0x0340                     # verde escuro: barras de título e rodapé
-DIM = 0x03C0                        # verde médio: molduras
+FG, BG = tema.TXT, tema.FUNDO       # texto comum / fundo (as outras cores estao no tema.py)
+ACCENT = tema.SEL                   # fundo das faixas
+DIM = tema.DIM                      # rotulos e detalhes
 WHITE, BLACK = 0xFFFF, 0x0000
 
 _luts = {}
@@ -60,6 +61,8 @@ class ST7789:
         self.aviso = None          # texto do aviso de tarefa (faixa piscando no topo), ou None
         self._aviso_t = 0
         self._no_aviso = False
+        self.usando = False        # True no meio de um desenho ou do cartao SD (mesmos fios)
+        self.anima = None          # tela de espera aberta (espera.py), ou None
         if LCD_RES is not None:                  # reset por hardware, se o pino existir
             rst = Pin(LCD_RES, Pin.OUT)
             rst(1); time.sleep_ms(50)
@@ -92,9 +95,11 @@ class ST7789:
         self.cmd(0x2C)
 
     def blit(self, x, y, w, h, buf):
+        u = self.usando; self.usando = True
         self.window(x, y, w, h)
         self.cs(0); self.dc(1); self.spi.write(buf); self.cs(1)
         self._mostrar_aviso()
+        self.usando = u
 
     def _mostrar_aviso(self):
         """Se ha um aviso de tarefa, redesenha a faixa no topo (piscando) depois de cada operacao
@@ -110,13 +115,14 @@ class ST7789:
             s = self.aviso[:30]
             x = W - len(s) * 8 - 8
             inv = (t // 400) % 2 == 0
-            self.text(x, 3, s, BG if inv else FG, FG if inv else BG)
+            self.text(x, 3, s, BG if inv else tema.LARANJA, tema.LARANJA if inv else BG)
         finally:
             self._no_aviso = False
 
     def fill_rect(self, x, y, w, h, color):
         if w <= 0 or h <= 0:
             return
+        u = self.usando; self.usando = True
         self.window(x, y, w, h)
         rows = max(1, 4096 // (w * 2))
         chunk = color.to_bytes(2, 'big') * (w * rows)
@@ -128,6 +134,7 @@ class ST7789:
             left -= n
         self.cs(1)
         self._mostrar_aviso()
+        self.usando = u
 
     def bitmap(self, x, y, w, h, data, fg=FG, bg=BG):
         """Desenha um bitmap 1 bpp (MONO_HLSB, linhas de w/8 bytes) na posição em pixels."""
@@ -136,6 +143,7 @@ class ST7789:
         rowlen = w * 2
         buf = bytearray(rowlen * 8)        # 8 linhas por vez
         mv = memoryview(buf)
+        u = self.usando; self.usando = True
         self.window(x, y, w, h)
         self.cs(0); self.dc(1)
         for y0 in range(0, h, 8):
@@ -146,6 +154,7 @@ class ST7789:
             self.spi.write(mv[:n * rowlen])
         self.cs(1)
         self._mostrar_aviso()
+        self.usando = u
 
     def text(self, x, y, s, fg=FG, bg=BG, scale=1):
         """Escreve s (ASCII) na posição em pixels, fonte 8x8 vezes scale."""
@@ -156,6 +165,7 @@ class ST7789:
             n = max(0, (W - x) // (8 * scale)); s = s[:n]
             if n == 0:
                 return
+        u = self.usando; self.usando = True        # os buffers abaixo sao reaproveitados
         mono = memoryview(self._mono)[:n * 8]
         fb = framebuf.FrameBuffer(mono, n * 8, 8, framebuf.MONO_HLSB)
         fb.fill(0); fb.text(s, 0, 0, 1)
@@ -172,6 +182,7 @@ class ST7789:
                 off = (r * scale + k) * rowlen
                 mv[off:off + rowlen] = rb
         self.blit(x, y, n * 8 * scale, 8 * scale, buf)
+        self.usando = u
 
     def char(self, x, y, ch, fg=FG, bg=BG, scale=1):
         """Um caractere, com cache: ideal para animacoes que mudam poucas celulas."""
@@ -202,7 +213,7 @@ class Terminal:
         s = self.lines[r].decode()
         self.lcd.text(0, r * CH, s, FG, BG, SCALE)
         if r == self.row and self.col < COLS:          # cursor em vídeo reverso
-            self.lcd.text(self.col * CW, r * CH, s[self.col], BG, FG, SCALE)
+            self.lcd.text(self.col * CW, r * CH, s[self.col], BG, tema.VERDE, SCALE)
 
     def set_line(self, r, s):
         b = s.encode()[:COLS]

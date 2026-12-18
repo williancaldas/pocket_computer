@@ -94,10 +94,8 @@ def escolher_cidade():
     if not nome:
         return False
     nome = nome.split(',')[0].strip()
-    ui.screen('Tempo', 'aguarde...')
-    linha = [1]
-    def log(m):
-        ui.text(0, linha[0], ui.pad(m, ui.COLS)); linha[0] += 1
+    import espera
+    log = espera.abrir('Tempo', 'Ligando o Wi-Fi')
     if not conectar(log):
         ui.message('Tempo', ['Sem rede: nao da para procurar a cidade.', 'Confira o Wi-Fi no app Web.'])
         return False
@@ -485,10 +483,8 @@ def run(protetor=False):
             cfg.update({'cidade': 'Coari, Amazonas', 'lat': -4.085, 'lon': -63.141, 'fuso': -4})
         elif not escolher_cidade():
             return
-    ui.screen('Tempo', 'aguarde...')
-    linha = [1]
-    def log(m):
-        ui.text(0, linha[0], ui.pad(m, ui.COLS)); linha[0] += 1
+    import espera
+    log = espera.abrir('Tempo', 'Ligando o Wi-Fi')
     rede = conectar(log, silencioso=protetor)
     import relogio
     hora_ok = relogio.confiavel()        # RTC externo ou NTP feito no boot
@@ -507,9 +503,12 @@ def run(protetor=False):
                     return
                 if k in ('c', 'C'):
                     if escolher_cidade():
+                        espera.abrir('Tempo', 'Buscando previsao para ' + cfg['cidade'][:20])
                         buscar()
                 elif k in ('r', 'R') and rede:
+                    m = espera.mini()
                     buscar()
+                    m.fim()
             if rede and dados['quando'] is not None and time.ticks_diff(time.ticks_ms(), dados['quando']) > ATUALIZA_MS:
                 buscar()
             quadro += 1

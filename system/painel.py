@@ -8,25 +8,26 @@
 # Um Canvas so (150 KB) serve para todas as telas do app; solte com P.soltar() antes de abrir outro app de
 # tela cheia (o mapa do GPS). As cores sao do Canvas: no ui.text elas saem trocadas.
 
-import canvas, ui
+import tema, canvas, ui
 
 W, H = canvas.W, canvas.H
 rgb = canvas.rgb
-FUNDO = rgb(9, 17, 19)
-FUNDO_Q = rgb(6, 13, 15)
-GRADE = rgb(28, 44, 46)
-LINHA = rgb(38, 58, 60)
-TXT = rgb(196, 214, 212)
-DIM = rgb(105, 128, 128)
-CINZA = rgb(84, 106, 108)
-VERDE = rgb(72, 214, 150)
-VERDE_ESC = rgb(30, 104, 76)
-SEL = rgb(16, 44, 36)
-BRANCO = rgb(232, 248, 242)
-LARANJA = rgb(240, 182, 92)
-AMARELO = rgb(250, 220, 70)
-VERMELHO = rgb(236, 96, 80)
-AZUL = rgb(90, 176, 224)
+FUNDO = tema.tela(tema.FUNDO)
+FUNDO_Q = tema.tela(tema.PAINEL)
+GRADE = tema.tela(tema.GRADE)
+LINHA = tema.tela(tema.LINHA)
+TXT = tema.tela(tema.TXT)
+DIM = tema.tela(tema.DIM)
+CINZA = tema.tela(tema.CINZA)
+VERDE = tema.tela(tema.VERDE)
+VERDE_ESC = tema.tela(tema.VERDE_ESC)
+SEL = tema.tela(tema.SEL)
+BRANCO = tema.tela(tema.BRANCO)
+LARANJA = tema.tela(tema.LARANJA)
+AMARELO = tema.tela(tema.AMARELO)
+VERMELHO = tema.tela(tema.VERMELHO)
+AZUL = tema.tela(tema.AZUL)
+ROXO = tema.tela(tema.ROXO)
 GRAVIDADE = (VERDE, AMARELO, LARANJA, VERMELHO)
 DX, DL = 212, 102                                      # painel da direita: onde comeca e a largura (12 letras)
 
@@ -108,13 +109,19 @@ def quadro(x, y, w, h, pontos=True):
     c.rect(x, y, w, h, LINHA)
 
 
+def topo(titulo):
+    """MIRIM / TITULO e a linha fina de cima."""
+    c.text(ui.MARCA, 6, 4, DIM)
+    c.text(titulo, 6 + len(ui.MARCA) * 8, 4, BRANCO)
+    c.hline(4, 14, W - 8, LINHA)
+
+
 def moldura(titulo, estado='', cor=VERDE, rodape='setas  Enter  Esc volta'):
     """Apaga tudo e desenha o topo e o rodape."""
     abrir().fill(FUNDO)
-    c.text('MIRIM  /  ' + titulo, 6, 4, DIM)
+    topo(titulo)
     if estado:
         direita(estado, W - 6, 4, cor)
-    c.hline(4, 14, W - 8, LINHA)
     c.hline(4, 224, W - 8, LINHA)
     c.text(rodape[:33], 6, 229, DIM)
     direita(hora(), W - 6, 229, DIM)
@@ -200,25 +207,3 @@ def lista(titulo, itens, sel=0, sub='', rodape='setas  Enter  Esc volta'):
             return sel
         elif k == 'esc':
             return None
-
-
-class Andamento:
-    """Tela de espera: cada chamada escreve uma linha; `progresso` (0 a 1) enche a barra de baixo."""
-
-    def __init__(self, titulo, sub, rodape='Esc cancela'):
-        moldura(titulo, 'AGUARDE', LARANJA, rodape)
-        texto(sub, 8, 18, TXT, 38)
-        quadro(8, 28, W - 16, 170)
-        self.ls = []
-        mostra()
-
-    def __call__(self, s, progresso=None, cor=TXT):
-        self.ls += [(t, cor) for t in quebrar(s, 35)]
-        self.ls = self.ls[-13:]
-        quadro(8, 28, W - 16, 170)
-        for i, (t, cr) in enumerate(self.ls):
-            c.text(t, 16, 36 + i * 12, cr if i == len(self.ls) - 1 or cr != TXT else DIM)
-        if progresso is not None:
-            c.rect(8, 206, W - 16, 6, FUNDO, True)
-            barra(8, 206, W - 16, progresso, VERDE, 5)
-        mostra()

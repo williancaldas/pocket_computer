@@ -28,7 +28,7 @@
 
 import math, time, struct, json, framebuf
 from array import array
-import ui, storage, canvas
+import tema, ui, storage, canvas, espera
 import term as T
 import telas as TL
 from telas import T_BRANCO, T_CLARO, T_CINZA, T_LARANJA, T_AMARELO, T_VERDE, T_VERMELHO
@@ -131,18 +131,18 @@ def pino_nome(n):
 W, H = canvas.W, canvas.H
 NOME_MAPA = ''
 rgb = canvas.rgb
-FUNDO = rgb(9, 17, 19)
-FUNDO_MAPA = rgb(6, 13, 15)
-GRADE = rgb(20, 34, 36)
-LINHA = rgb(38, 58, 60)
-TXT = rgb(196, 214, 212)
-DIM = rgb(105, 128, 128)
-CINZA = rgb(80, 104, 104)
-VERDE = rgb(72, 214, 150)
-VERDE_ESC = rgb(30, 104, 76)
-BRANCO = rgb(232, 248, 242)
-LARANJA = rgb(240, 182, 92)
-VERMELHO = rgb(236, 96, 80)
+FUNDO = tema.tela(tema.FUNDO)
+FUNDO_MAPA = tema.tela(tema.PAINEL)
+GRADE = tema.tela(tema.GRADE)
+LINHA = tema.tela(tema.LINHA)
+TXT = tema.tela(tema.TXT)
+DIM = tema.tela(tema.DIM)
+CINZA = tema.tela(tema.CINZA)
+VERDE = tema.tela(tema.VERDE)
+VERDE_ESC = tema.tela(tema.VERDE_ESC)
+BRANCO = tema.tela(tema.BRANCO)
+LARANJA = tema.tela(tema.LARANJA)
+VERMELHO = tema.tela(tema.VERMELHO)
 # cor de cada tipo de via (0 grande, 1 media, 2 rua, 3 ciclovia)
 COR_VIA = (rgb(92, 118, 116), rgb(70, 94, 94), rgb(44, 64, 66), rgb(44, 96, 118))
 ORDEM = {2: 0, 3: 1, 1: 2, 0: 3}         # desenha as ruas pequenas primeiro e as grandes por cima
@@ -721,7 +721,8 @@ def fmt_dist(m):
 def desenhar(fonte, mapa, rota, trilha, est):
     c.fill(FUNDO)
     # topo
-    c.text('MIRIM  /  GPS BIKE', 6, 4, DIM)
+    c.text(ui.MARCA, 6, 4, DIM)
+    c.text('GPS BIKE', 6 + len(ui.MARCA) * 8, 4, BRANCO)
     if isinstance(fonte, Simulacao):
         dir_ = 'PAUSA' if fonte.pausa else 'SIMULACAO  %dx' % fonte.mult
         corr = LARANJA if fonte.pausa else VERDE
@@ -1060,6 +1061,7 @@ def navegar(fonte, mapa, rota, cfg=None, gravar=False, destino=None):
     est['pontos'] = [(p.get('nome', ''), p['lat'], p['lon']) for p in ler_pontos() if 'lat' in p]
     est['proj'] = mapa.proj if mapa else getattr(fonte, 'proj', None)
     if cfg.get('ciclovias', True):
+        espera.abrir('GPS Bike', 'Abrindo as ciclovias', atraso=250)
         est['cic'] = abrir_ciclovias()
     grav = Gravador() if gravar else None
     crono = orig = None
@@ -1368,8 +1370,7 @@ def preparar(g, cfg, mapa):
     quer_vento = cfg.get('vento', True) and not O.clima_valido(cfg)
     if not cfg.get('agps', True) and int(cfg.get('hz', 1)) <= 1 and not quer_vento:
         return
-    pn = TL.Painel('Preparando o GPS', 'Esc pula')
-    aviso = pn.escreve
+    aviso = espera.abrir('Preparando o GPS', 'falando com o modulo', 'Esc pula a conexao').escreve
 
     g.atualizar()
     if cfg.get('agps', True) and not g.fix:
@@ -1396,16 +1397,15 @@ def preparar(g, cfg, mapa):
 
 def detectar_baud(cfg):
     """Le a UART em cada baud ate achar frases NMEA validas; salva o que achou."""
-    ui.screen('Detectar o baud', 'Esc cancela')
-    TL.linha(0, 'Ouvindo a UART em cada velocidade:', T_CINZA)
+    e = espera.abrir('Detectar o baud', '', 'Esc cancela')
     for i, b in enumerate(BAUDS):
         c2 = dict(cfg)
         c2.update(modo='uart', baud=b)
-        TL.linha(2 + i, '%6d  ouvindo...' % b, T_BRANCO)
+        e('ouvindo a %d baud' % b, i / len(BAUDS))
         try:
             g = GPS(None, c2)
-        except Exception as e:
-            TL.erro('Detectar o baud', 'Nao abri a UART', e)
+        except Exception as ex:
+            TL.erro('Detectar o baud', 'Nao abri a UART', ex)
             return
         try:
             t = time.ticks_ms()
@@ -1417,9 +1417,8 @@ def detectar_baud(cfg):
         finally:
             g.fechar()
         ok = len(g.ultimas)
-        TL.linha(2 + i, '%6d  %s' % (b, ('%d frases validas' % ok) if ok else
-                                     ('%d bytes, nada valido' % g.bytes) if g.bytes else 'nada'),
-                 T_VERDE if ok >= 2 else T_CINZA)
+        e.feito('%d baud: %s' % (b, ('%d frases validas' % ok) if ok else
+                                 ('%d bytes, nada valido' % g.bytes) if g.bytes else 'nada'), ok >= 2)
         if ok >= 2:
             cfg['baud'] = b
             if cfg['modo'] == 'i2c':
@@ -1439,8 +1438,7 @@ def testar_agps(cfg):
         TL.erro('Testar o A-GPS', 'Nao abri o GPS', e)
         return
     import gps_online as O
-    pn = TL.Painel('Testar o A-GPS', 'Esc volta', right=g.desc, ate=TL.LINHAS - 3)
-    aviso = pn.escreve
+    aviso = espera.abrir('Testar o A-GPS', g.desc, 'Esc volta').escreve
 
     try:
         g.atualizar()
@@ -1451,15 +1449,17 @@ def testar_agps(cfg):
         except Exception as e:
             aviso('falhou: ' + str(e)[:28], T_VERMELHO)
         t0 = time.ticks_ms()
+        feito = 0
         while True:
             if ui.key_available() and ui.getkey() == 'esc':
                 return
             g.atualizar()
             seg = time.ticks_diff(time.ticks_ms(), t0) // 1000
             if g.fix:
-                TL.linha(TL.LINHAS - 1, 'FIX em %d s  (%d satelites)' % (seg, g.sats), T_VERDE)
+                feito = feito or max(1, seg)
+                aviso('FIX em %d s  (%d satelites)' % (feito, g.sats), T_VERDE)
             else:
-                TL.linha(TL.LINHAS - 1, 'esperando o fix: %d s   sat %d' % (seg, g.sats), T_AMARELO)
+                aviso('esperando o fix: %d s   sat %d' % (seg, g.sats), T_AMARELO)
             time.sleep_ms(200)
     finally:
         g.fechar()
@@ -1649,7 +1649,7 @@ def _posicao_gps(cfg):
     except Exception as e:
         TL.erro('GPS', 'Nao abri o GPS', e)
         return None
-    ui.screen('GPS: onde estou', 'Esc cancela', right=g.desc)
+    e = espera.abrir('GPS: onde estou', g.desc, 'Esc cancela')
     t0 = time.ticks_ms()
     try:
         while time.ticks_diff(time.ticks_ms(), t0) < 120_000:
@@ -1658,8 +1658,10 @@ def _posicao_gps(cfg):
             g.atualizar()
             if g.fix and g.lat is not None:
                 return g.lat, g.lon
-            TL.linha(1, 'Esperando os satelites... %d s' % (time.ticks_diff(time.ticks_ms(), t0) // 1000), T_BRANCO)
-            TL.linha(3, 'satelites %d   bytes %d' % (g.sats, g.bytes), T_AMARELO if g.sats else T_CINZA)
+            if g.bytes:
+                e('satelites %d   (precisa de ceu aberto)' % g.sats, time.ticks_diff(time.ticks_ms(), t0) / 120_000)
+            else:
+                e('nada chega do modulo: ele esta ligado?', time.ticks_diff(time.ticks_ms(), t0) / 120_000, T_LARANJA)
             time.sleep_ms(250)
     finally:
         g.fechar()
@@ -1705,11 +1707,7 @@ def baixar_mapa(cfg, mapa):
         TL.aviso('Baixar mapa', [('Nome invalido: ' + nome[:20], T_VERMELHO), '',
                                  'Use letras sem acento, numeros, - e _.'])
         return False
-    pn = TL.Painel('Baixando o mapa', 'Esc cancela', fixas=3)
-    TL.linha(0, nome, T_LARANJA)
-    TL.linha(1, '%.4f, %.4f   %d km para cada lado' % (pos[0], pos[1], raio), T_CINZA)
-    TL.separador(ui.Y0 + 3 + 2 * TL.LH + 4)
-    aviso = pn.escreve
+    aviso = espera.abrir('Baixar mapa', '%s: %d km para cada lado' % (nome, raio), 'Esc cancela').escreve
 
     def parar():
         return ui.key_available() and ui.getkey() == 'esc'
@@ -1849,9 +1847,7 @@ def run():
         abrir = recarregar == 'rota'
         if recarregar:
             recarregar = False
-            ui.screen('GPS Bike', 'aguarde')
-            TL.linha(1, 'Carregando o mapa', T_CLARO)
-            TL.linha(2, cfg.get('mapa') or '', T_LARANJA)
+            espera.abrir('GPS Bike', 'Abrindo o mapa ' + (cfg.get('mapa') or ''), atraso=250)
             try:
                 import gc
                 mapa = rota = None

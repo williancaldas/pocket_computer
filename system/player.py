@@ -13,7 +13,7 @@
 
 import os, time, struct
 from machine import I2S, Pin
-import ui, storage
+import tema, ui, storage
 import term as T
 import micropython
 
@@ -141,7 +141,7 @@ class Player:
         return self.lista[i].rsplit('/', 1)[-1][:-4]
 
     def desenhar_tudo(self):
-        ui.screen('Musica', 'Enter toca/pausa  <> troca  ^v vol  Esc')
+        ui.screen('Musica', 'Enter toca  <> troca  ^v volume  Esc')
         if not self.lista:
             ui.text(0, 2, 'Nenhum .wav no cartao SD.')
             ui.text(0, 4, 'Coloque arquivos em /sd/musicas')
@@ -157,14 +157,14 @@ class Player:
             i = top + r
             if i < len(self.lista):
                 s = ('> ' if i == self.idx else '  ') + self.nome(i)
-                ui.text(0, 1 + r, ui.pad(s, ui.COLS), ui.BG if i == self.idx else ui.FG,
-                        ui.FG if i == self.idx else ui.BG)
+                ui.linha(ui.Y0 + 5 + r * 11, s, tema.VERDE if i == self.idx else ui.FG,
+                         tema.SEL if i == self.idx else ui.BG)
             else:
-                ui.text(0, 1 + r, ' ' * ui.COLS)
+                ui.linha(ui.Y0 + 5 + r * 11, '')
 
     def desenhar_status(self):
-        r = 12
-        ui.hline(r - 1)
+        r = 15
+        ui.hline(r - 2)
         estado = 'Pausado' if self.pausado else ('Tocando' if self.tocando else 'Parado')
         ui.text(0, r, ui.pad(estado + ': ' + (self.nome(self.idx) if self.lista else ''), ui.COLS))
         # volume
@@ -172,17 +172,14 @@ class Player:
         self.desenhar_progresso()
 
     def desenhar_progresso(self):
-        r = 15
-        d = T.LCD
-        x, y, w = ui.X0, ui.Y0 + r * 8, (ui.COLS - 10) * 8
-        d.fill_rect(x, y, w, 8, ui.DIM)
+        r = 19
+        ui.barra(ui.X0, ui.Y0 + r * 8, (ui.COLS - 10) * 8, self.pos / self.tam if self.tam else 0, h=8)
         if self.tam:
-            d.fill_rect(x, y, w * self.pos // self.tam, 8, ui.FG)
             seg = self.pos // self.bytes_por_seg
             tot = self.tam // self.bytes_por_seg
             ui.text(ui.COLS - 9, r, '%d:%02d/%d:%02d' % (seg // 60, seg % 60, tot // 60, tot % 60))
         if getattr(self, 'erro', ''):
-            ui.text(0, r + 2, ui.pad('Erro: ' + self.erro, ui.COLS))
+            ui.text(0, r + 2, ui.pad('Erro: ' + self.erro, ui.COLS), tema.VERMELHO)
 
     # ---------- laco ----------
     def run(self):
