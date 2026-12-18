@@ -409,7 +409,7 @@ Em todas as telas: **setas** movem, **Enter** escolhe, **Esc** volta. Num progra
 | Amiibo | Ler, diagnosticar, gravar, verificar e selar tags |
 | Ônibus | Linhas de ônibus do DF (dados abertos da Semob-DF): busca por linha, bairro ou perto de mim, horários, paradas, mapa do trajeto, ônibus ao vivo e **Acompanhar a viagem** com o GPS, que avisa a hora de descer |
 | SOS DF | Emergência no DF sem internet: UPA, hospital, delegacia e bombeiros **mais perto** com distância, seta e rota pelo GPS, **telefones** de emergência e **ocorrências** da sua região (SSP-DF). Com Wi-Fi, **alertas da cidade**: avisos do INMET, qualidade do ar, UV, dengue e nível dos reservatórios (Descoberto, Santa Maria e Paranoá) |
-| Web | Escolha entre **conectar na rede** salva ou o **modo offline**, em que o Mirim cria a rede própria `Mirim` (IP `192.168.4.1`). A tela mostra o endereço para abrir no navegador e, no modo offline, a rede e a senha |
+| Web | Escolha entre **conectar na rede** salva ou o **modo offline**, em que o Mirim cria a rede própria `Mirim` (IP `192.168.4.1`). A tela mostra o endereço para abrir no navegador e, no modo offline, a rede e a senha. Enquanto o servidor está no ar, mostra ao vivo CPU, memória, aparelhos conectados, sinal, pedidos e tempo de resposta; ← → trocam a lista de baixo (registro, aparelhos, sistema e recado) |
 | Config | Submenu de configurações com **Info**, **Métricas**, **Terminal**, **Teclas**, **Cartão SD** e **Reiniciar** |
 | Config → Info | Dados do sistema no estilo do *neofetch*, incluindo a fonte da hora (RTC, NTP ou aprox.) |
 | Config → Métricas | Uso da IA: tokens, sessões e custo estimado (dados enviados do computador) |
@@ -457,6 +457,7 @@ pocket_computer/
 │   ├── emergencia_dados.py  # dados do SOS DF: CNES, INMET, Open-Meteo, InfoDengue, ANA e consultas
 │   ├── painel.py            # telas no estilo painel (moldura, números em blocos, barras e listas)
 │   ├── espera.py            # tela de espera animada: conexões, buscas, downloads e contas demoradas
+│   ├── monitor.py           # painel ao vivo do app Web: CPU, memória, aparelhos, sinal e registro
 │   └── icons.py, logo.py    # bitmaps 1 bpp
 ├── sd/                      # exemplos para o cartão microSD
 │   ├── clima_local.py, matrix.py, locomotiva.py, sol.py

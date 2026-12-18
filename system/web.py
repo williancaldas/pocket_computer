@@ -39,22 +39,18 @@ Response.default_content_type = 'text/html; charset=utf-8'
 
 # ---------------- tela do Mirim ----------------
 MAX_LOG = 12
+monitor = None                               # painel ao vivo (monitor.py) enquanto o servidor esta no ar
 
 
 def log(msg):
-    """Mostra a mensagem no log da tela; so redesenha as linhas que mudaram."""
-    cheio = len(_LOG) >= MAX_LOG
+    """Guarda a mensagem no registro e mostra na tela."""
     _LOG.append(msg)
-    if cheio:
+    if len(_LOG) > MAX_LOG:
         del _LOG[0]
-        ini = 0
-    else:
-        ini = max(0, len(_LOG) - 2)
     if ui.lcd().anima:                       # ainda conectando: a tela e a de espera
         ui.lcd().anima(msg)
-        return
-    for i in range(ini, len(_LOG)):
-        ui.linha(ui.Y0 + 36 + i * 12, _LOG[i], ui.FG if i == len(_LOG) - 1 else ui.DIM)
+    elif monitor:
+        monitor.registro()
 
 
 # ---------------- wifi ----------------
@@ -686,17 +682,15 @@ document.getElementById('ant').onclick=()=>{mes--;if(mes<1){mes=12;ano--}cal()};
             form = req.form or {}
             if form.get('acao') == 'limpar':
                 _LOG.clear()
-                ui.clear_content()
+                monitor.recado([])
                 log('Tela limpa.')
             else:
                 texto = form.get('m', '')
-                for linha in texto.replace('\r', '').split('\n')[:10]:
-                    if linha.strip():
-                        log('> ' + linha[:ui.COLS - 2])
-        corpo = ('<div class="card"><form method="post"><textarea name="m" style="min-height:120px" placeholder="o que escrever aqui aparece na tela do Mirim (ate 10 linhas)">%s</textarea>'
+                monitor.recado([ln for ln in texto.replace('\r', '').split('\n') if ln.strip()])
+        corpo = ('<div class="card"><form method="post"><textarea name="m" style="min-height:120px" placeholder="o que escrever aqui aparece na tela do Mirim (ate 6 linhas de 38 letras)">%s</textarea>'
                  '<div class="row" style="margin-top:8px"><button class="p">Mostrar na tela</button>'
                  '<button name="acao" value="limpar">Limpar tela</button></div></form></div>'
-                 '<div class="card"><b>Ultimas linhas na tela</b><pre style="white-space:pre-wrap;color:var(--dim)">%s</pre></div>'
+                 '<div class="card"><b>Registro do servidor</b><pre style="white-space:pre-wrap;color:var(--dim)">%s</pre></div>'
                  % (esc(texto), esc('\n'.join(_LOG[-10:]))))
         return pagina('Tela', corpo, '/tela')
 
@@ -799,11 +793,24 @@ document.getElementById('ant').onclick=()=>{mes--;if(mes<1){mes=12;ano--}cal()};
             bp = bateria.pct()
         except Exception:
             bp = None
-        return {'nome': 'Mirim', 'ram_livre': gc.mem_free(), 'uptime_s': time.ticks_ms() // 1000, 'bateria_pct': bp,
+        d = monitor.d if monitor else {}
+        return {'cpu_pct': d.get('cpu'), 'cpu_nucleos': d.get('nucleos'), 'aparelhos': d.get('aparelhos'),
+                'sinal_dbm': d.get('sinal'), 'chip_c': d.get('chip'), 'ram_chip_livre': d.get('interna'),
+                'pedidos': monitor.pedidos if monitor else 0, 'erros': monitor.erros if monitor else 0,
+                'nome': 'Mirim', 'ram_livre': gc.mem_free(), 'uptime_s': time.ticks_ms() // 1000, 'bateria_pct': bp,
                 'sd_montado': storage.mounted(), 'sd_livre_kb': storage.free_kb() if storage.mounted() else 0}
 
+    @app.before_request
+    def chegou(req):
+        req.g.t = time.ticks_ms()
+
+    @app.after_error_request                 # 404, 413 e 500 so passam por aqui
     @app.after_request
     def registrar(req, resp):
+        if not req:                          # pedido que nao deu para entender (400)
+            return resp
+        if monitor:
+            monitor.pedido(req, resp.status_code, time.ticks_diff(time.ticks_ms(), getattr(req.g, 't', time.ticks_ms())))
         if not req.path.startswith(('/logo', '/estilo', '/favicon')):
             log('%s %s %d' % (req.method, req.path[:24], resp.status_code))
         return resp
@@ -842,21 +849,41 @@ modo_rede = ['']
 
 async def _teclado():
     while True:
-        if ui.key_available() and ui.getkey() == 'esc':
-            app.shutdown()
-            return
+        if ui.key_available():
+            k = ui.getkey()
+            if k == 'esc':
+                app.shutdown()
+                return
+            if k == 'alarme':                # a janela do alarme apagou o painel
+                monitor.desenha()
+            elif k in ('left', 'up'):
+                monitor.muda(-1)
+            elif k in ('right', 'down', 'enter', '\t'):
+                monitor.muda(1)
         await asyncio.sleep_ms(100)
 
 
+async def _painel():
+    import monitor as M
+    while True:
+        try:
+            monitor.atualiza()
+        except Exception as e:
+            log('painel erro: ' + str(e)[:24])
+        await asyncio.sleep_ms(M.PASSO_MS)
+
+
 async def _principal():
-    t = asyncio.create_task(_teclado())
+    ts = [asyncio.create_task(_teclado()), asyncio.create_task(_painel())]
     try:
         await app.start_server(port=PORTA)
     finally:
-        t.cancel()
+        for t in ts:
+            t.cancel()
 
 
 def run():
+    global monitor
     cfg = ler_config()
     sel = 0
     while True:
@@ -879,29 +906,28 @@ def run():
     import espera
     espera.abrir('Web', 'Ligando o Wi-Fi', 'Esc: rede propria' if not offline else 'aguarde')
     ip, modo = conectar(cfg, offline)
-    ui.screen('Web', 'Esc desliga o servidor')
     modo_rede[0] = 'http://%s/  (%s)' % (ip, modo)
-    ui.linha(ui.Y0 + 3, 'Abra: http://%s/' % ip, ui.tema.VERDE)
-    if modo.startswith('rede propria'):          # offline: diz em qual rede o celular/PC deve entrar
-        ui.linha(ui.Y0 + 15, 'Wi-Fi "%s"  senha %s' % (AP_NOME, AP_SENHA), ui.DIM)
-    else:
-        ui.linha(ui.Y0 + 15, modo, ui.DIM)
-    ui.hline(2)
-    for i, ln in enumerate(_LOG):                # o que aconteceu durante a conexao
-        ui.linha(ui.Y0 + 36 + i * 12, ln, ui.DIM)
+    proprio = modo.startswith('rede propria')    # offline: diz em qual rede o celular/PC deve entrar
+    import monitor as M
+    monitor = M.Monitor(ip, 'Wi-Fi "%s"  senha %s' % (AP_NOME, AP_SENHA) if proprio else modo, proprio, _LOG)
     if not app.url_map:
         registrar_rotas()
     log('Servidor no ar. Abra o endereco acima.')
+    monitor.desenha()
     try:
         asyncio.run(_principal())
     except Exception as e:
         ui.message('Web', ['Erro no servidor:', str(e)])
+        monitor.desenha()
     finally:
         try:
             asyncio.new_event_loop()
         except Exception:
             pass
+    monitor.aba = 0
     log('Servidor desligado.')
+    monitor._abas()
+    monitor = None
     ui.footer('Enter volta')
     while ui.getkey() not in ('enter', 'esc'):
         pass
