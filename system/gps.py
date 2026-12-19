@@ -332,6 +332,8 @@ class GPS:
         else:
             from machine import UART, Pin
             rx, tx, baud = int(cfg.get('uart_rx', 43)), int(cfg.get('uart_tx', 42)), int(cfg.get('baud', 9600))
+            # o D6 e o TX do console serial do MicroPython (UART0): sem isto ele segue como saida e cala o GPS
+            Pin(rx, Pin.IN, Pin.PULL_UP)
             self.u = UART(UART_ID, baudrate=baud, tx=Pin(tx), rx=Pin(rx), rxbuf=2048, txbuf=1024)
             self.tx, self.baud = tx, baud
             self.tx_fio = bool(cfg.get('tx_fio'))

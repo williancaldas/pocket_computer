@@ -632,6 +632,8 @@ O [**tutorial do Mirim (3ª edição)**](docs/mirim_tutorial_3ed.md) reconstrói
 
 Os problemas com tarefas em segundo plano (o NTP do boot disputando o Wi-Fi e a tentativa de manter a web do Estudo no ar durante a digitação) estão em [**Tarefas em segundo plano**](docs/segundo_plano.md): sintomas, causas, correções e o que ficou em aberto.
 
+A falha em que o GPS pela UART não recebia nada no D6 está em [**GPS pela UART: nada chega no D6**](docs/gps_pino_d6.md): sintoma, medições, causa, correção e como diagnosticar.
+
 ## 🩺 Troubleshooting
 
 <details>
@@ -648,6 +650,7 @@ Os problemas com tarefas em segundo plano (o NTP do boot disputando o Wi-Fi e a 
 | Cartão SD: "no SD card" / ENODEV | Fios curtos, cartão em **FAT32** (exFAT não funciona) |
 | Thonny: `Could not get raw-paste confirmation` | RESET com o Thonny conectado; o Ctrl+C pega na espera de 2 s do `main.py` |
 | A página web não abre | Mesma rede no celular; sem rede, conectar no AP `Mirim` |
+| GPS pela UART: 0 byte, com a fiação certa | O console serial do firmware segurava o D6; o `gps.py` agora solta o pino. Detalhes em [GPS pela UART: nada chega no D6](docs/gps_pino_d6.md) |
 | "Conectar na rede" cai sempre na rede própria | Ler as linhas `Motivo:` e `Rede vista:` no log do app Web. Detalhes em [Tarefas em segundo plano](docs/segundo_plano.md#2-problema-1-o-ntp-do-boot-disputando-o-wi-fi) |
 
 Ordem de diagnóstico: **firmware** (`gc.mem_free()`) → **teclado** (`I2C.scan()` → `[95]`) → **display** (teste do vermelho) → **programa**.
