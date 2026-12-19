@@ -463,7 +463,7 @@ Em todas as telas: **setas** movem, **Enter** escolhe, **Esc** volta. Num progra
 | Estudo → Circuitos | Lei de Ohm, resistor para LED, divisor de tensão, cores do resistor, pinos do XIAO com o que o Mirim usa em cada um, e rodadas de 10 perguntas |
 | Estudo → SQL | 30 exercícios em 3 níveis, num banco pequeno que roda no próprio Mirim e corrigidos pelo resultado, e um modo livre. Tem `JOIN`, grupos, subconsultas, `INSERT`, `UPDATE` e `DELETE` |
 | Estudo → Concursos | 130 questões de português, lógica, direito constitucional e administrativo, Lei Orgânica do DF e LC 840: rodadas de 10 por matéria, simulado de 20 e revisão do que você errou |
-| Estudo → Pentest | Segurança de rede, só para estudar: laboratório **simulado** com 10 missões e relatório, 50 perguntas, treino de portas e cartões de comandos. O app não varre nem conecta em nada |
+| Estudo → Pentest | Segurança de rede, só para estudar: laboratório **simulado** com 11 missões e relatório, 50 perguntas, treino de portas e cartões de comandos. O app não varre nem conecta em nada |
 | Amiibo | Ler, diagnosticar, gravar, verificar e selar tags |
 | Brasília | Categoria com os apps da cidade: **Rotas**, **Ônibus** e **SOS DF** |
 | Brasília → Rotas | Navegação de bicicleta com o GPS: mapa offline, rotas com curvas, ciclovias do DF, busca de destino e passeios gravados |
