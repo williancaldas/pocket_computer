@@ -1,0 +1,116 @@
+{
+ "nivel": "Avançado",
+ "resumo": "LEFT JOIN, subconsultas e mudanças",
+ "exercicios": [
+  {
+   "id": "c01",
+   "titulo": "Quem nunca comprou",
+   "pergunta": "Mostre o nome dos clientes que não fizeram nenhum pedido.",
+   "tabelas": [
+    "clientes",
+    "pedidos"
+   ],
+   "dica": "LEFT JOIN mantém quem não tem par, com NULL do outro lado. Ou use NOT IN com uma subconsulta.",
+   "solucao": "SELECT c.nome FROM clientes c LEFT JOIN pedidos p ON p.cliente_id = c.id WHERE p.id IS NULL"
+  },
+  {
+   "id": "c02",
+   "titulo": "Pedidos por cliente",
+   "pergunta": "Mostre o nome de todos os clientes e quantos pedidos cada um fez. Quem não fez aparece com 0.",
+   "tabelas": [
+    "clientes",
+    "pedidos"
+   ],
+   "dica": "Com LEFT JOIN, COUNT(p.id) não conta os NULL, mas COUNT(*) conta.",
+   "solucao": "SELECT c.nome, COUNT(p.id) FROM clientes c LEFT JOIN pedidos p ON p.cliente_id = c.id GROUP BY c.id, c.nome"
+  },
+  {
+   "id": "c03",
+   "titulo": "Acima da média",
+   "pergunta": "Mostre o nome e o preço dos produtos mais caros que a média de preço.",
+   "tabelas": [
+    "produtos"
+   ],
+   "dica": "A média sai de uma subconsulta entre parênteses: (SELECT AVG(preco) FROM produtos)",
+   "solucao": "SELECT nome, preco FROM produtos WHERE preco > (SELECT AVG(preco) FROM produtos)"
+  },
+  {
+   "id": "c04",
+   "titulo": "Três tabelas",
+   "pergunta": "Mostre o id do pedido, o nome do produto e a quantidade de cada item dos pedidos do cliente 1.",
+   "tabelas": [
+    "pedidos",
+    "itens",
+    "produtos"
+   ],
+   "dica": "São dois JOIN seguidos: pedidos com itens, e itens com produtos.",
+   "solucao": "SELECT p.id, r.nome, i.quantidade FROM pedidos p JOIN itens i ON i.pedido_id = p.id JOIN produtos r ON r.id = i.produto_id WHERE p.cliente_id = 1"
+  },
+  {
+   "id": "c05",
+   "titulo": "Total do pedido",
+   "pergunta": "Mostre o id de cada pedido e o valor total dele (soma de preço vezes quantidade), por ordem de id.",
+   "tabelas": [
+    "itens",
+    "produtos"
+   ],
+   "dica": "SUM(preco * quantidade), com GROUP BY no pedido.",
+   "solucao": "SELECT i.pedido_id, SUM(p.preco * i.quantidade) FROM itens i JOIN produtos p ON p.id = i.produto_id GROUP BY i.pedido_id ORDER BY i.pedido_id",
+   "ordem": true
+  },
+  {
+   "id": "c06",
+   "titulo": "O melhor cliente",
+   "pergunta": "Mostre o nome do cliente que mais gastou em pedidos pagos, e quanto gastou.",
+   "tabelas": [
+    "clientes",
+    "pedidos",
+    "itens",
+    "produtos"
+   ],
+   "dica": "Junte as quatro tabelas, filtre por pago, agrupe pelo cliente, ordene pelo total e use LIMIT 1.",
+   "solucao": "SELECT c.nome, SUM(r.preco * i.quantidade) AS total FROM clientes c JOIN pedidos p ON p.cliente_id = c.id JOIN itens i ON i.pedido_id = p.id JOIN produtos r ON r.id = i.produto_id WHERE p.situacao = 'pago' GROUP BY c.id, c.nome ORDER BY total DESC LIMIT 1"
+  },
+  {
+   "id": "c07",
+   "titulo": "Nova linha",
+   "pergunta": "Cadastre o produto de id 13: nome Buzina, tipo acessorio, preco 55 e estoque 10.",
+   "tabelas": [
+    "produtos"
+   ],
+   "dica": "INSERT INTO tabela (colunas) VALUES (valores), na mesma ordem.",
+   "solucao": "INSERT INTO produtos (id, nome, tipo, preco, estoque) VALUES (13, 'Buzina', 'acessorio', 55, 10)"
+  },
+  {
+   "id": "c08",
+   "titulo": "Mudar o preço",
+   "pergunta": "Aumente em 10 o preço de todos os produtos do tipo luz.",
+   "tabelas": [
+    "produtos"
+   ],
+   "dica": "UPDATE tabela SET coluna = conta WHERE condição. Sem o WHERE, muda tudo!",
+   "solucao": "UPDATE produtos SET preco = preco + 10 WHERE tipo = 'luz'"
+  },
+  {
+   "id": "c09",
+   "titulo": "Apagar com cuidado",
+   "pergunta": "Apague os pedidos cancelados.",
+   "tabelas": [
+    "pedidos"
+   ],
+   "dica": "DELETE FROM tabela WHERE condição. Sem o WHERE, apaga tudo!",
+   "solucao": "DELETE FROM pedidos WHERE situacao = 'cancelado'"
+  },
+  {
+   "id": "c10",
+   "titulo": "Mudar com subconsulta",
+   "pergunta": "Ponha ativo = 0 nos clientes que nunca fizeram um pedido.",
+   "tabelas": [
+    "clientes",
+    "pedidos"
+   ],
+   "dica": "No WHERE do UPDATE, use id NOT IN (SELECT ...).",
+   "solucao": "UPDATE clientes SET ativo = 0 WHERE id NOT IN (SELECT cliente_id FROM pedidos)"
+  }
+ ]
+}

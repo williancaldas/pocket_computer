@@ -1,0 +1,110 @@
+{
+ "nivel": "Intermediário",
+ "resumo": "contas, grupos, NULL e JOIN",
+ "exercicios": [
+  {
+   "id": "b01",
+   "titulo": "Contar linhas",
+   "pergunta": "Quantos clientes há na tabela?",
+   "tabelas": [
+    "clientes"
+   ],
+   "dica": "COUNT(*) conta as linhas.",
+   "solucao": "SELECT COUNT(*) FROM clientes"
+  },
+  {
+   "id": "b02",
+   "titulo": "Valor vazio",
+   "pergunta": "Mostre o nome dos clientes em que ativo não foi preenchido (NULL).",
+   "tabelas": [
+    "clientes"
+   ],
+   "dica": "NULL não se compara com =. Use IS NULL.",
+   "solucao": "SELECT nome FROM clientes WHERE ativo IS NULL"
+  },
+  {
+   "id": "b03",
+   "titulo": "Conta na coluna",
+   "pergunta": "Mostre o nome de cada produto e o valor do estoque dele (preço vezes estoque).",
+   "tabelas": [
+    "produtos"
+   ],
+   "dica": "Dá para fazer conta no SELECT: preco * estoque",
+   "solucao": "SELECT nome, preco * estoque FROM produtos"
+  },
+  {
+   "id": "b04",
+   "titulo": "Maior, menor e média",
+   "pergunta": "Mostre, numa linha só, o menor preço, o maior preço e a média de preço dos produtos.",
+   "tabelas": [
+    "produtos"
+   ],
+   "dica": "Use MIN, MAX e AVG, separados por vírgula.",
+   "solucao": "SELECT MIN(preco), MAX(preco), AVG(preco) FROM produtos"
+  },
+  {
+   "id": "b05",
+   "titulo": "Contar por grupo",
+   "pergunta": "Mostre cada cidade e quantos clientes moram nela.",
+   "tabelas": [
+    "clientes"
+   ],
+   "dica": "GROUP BY cidade faz um grupo para cada cidade.",
+   "solucao": "SELECT cidade, COUNT(*) FROM clientes GROUP BY cidade"
+  },
+  {
+   "id": "b06",
+   "titulo": "Filtrar grupos",
+   "pergunta": "Mostre os tipos que têm três produtos ou mais, e quantos são.",
+   "tabelas": [
+    "produtos"
+   ],
+   "dica": "Para filtrar depois de agrupar, use HAVING no lugar do WHERE.",
+   "solucao": "SELECT tipo, COUNT(*) FROM produtos GROUP BY tipo HAVING COUNT(*) >= 3"
+  },
+  {
+   "id": "b07",
+   "titulo": "Juntar tabelas",
+   "pergunta": "Mostre o nome do cliente e a data de cada pedido.",
+   "tabelas": [
+    "pedidos",
+    "clientes"
+   ],
+   "dica": "JOIN clientes ON clientes.id = pedidos.cliente_id",
+   "solucao": "SELECT clientes.nome, pedidos.data FROM pedidos JOIN clientes ON clientes.id = pedidos.cliente_id"
+  },
+  {
+   "id": "b08",
+   "titulo": "Juntar e filtrar",
+   "pergunta": "Mostre, sem repetir, o nome dos clientes que têm pedido em aberto (situacao aberto).",
+   "tabelas": [
+    "pedidos",
+    "clientes"
+   ],
+   "dica": "Faça o JOIN e depois o WHERE pela situação. DISTINCT tira os repetidos.",
+   "solucao": "SELECT DISTINCT c.nome FROM clientes c JOIN pedidos p ON p.cliente_id = c.id WHERE p.situacao = 'aberto'"
+  },
+  {
+   "id": "b09",
+   "titulo": "Entre duas datas",
+   "pergunta": "Mostre o id e a data dos pedidos de fevereiro de 2026, por ordem de data.",
+   "tabelas": [
+    "pedidos"
+   ],
+   "dica": "As datas são textos como 2026-02-01, e a ordem dos textos é a das datas: use BETWEEN ou LIKE '2026-02%'",
+   "solucao": "SELECT id, data FROM pedidos WHERE data LIKE '2026-02%' ORDER BY data",
+   "ordem": true
+  },
+  {
+   "id": "b10",
+   "titulo": "Somar por grupo",
+   "pergunta": "Mostre o nome de cada produto vendido e a quantidade total vendida (some a quantidade dos itens).",
+   "tabelas": [
+    "produtos",
+    "itens"
+   ],
+   "dica": "Junte produtos com itens, agrupe pelo produto e use SUM(quantidade).",
+   "solucao": "SELECT p.nome, SUM(i.quantidade) FROM produtos p JOIN itens i ON i.produto_id = p.id GROUP BY p.id, p.nome"
+  }
+ ]
+}

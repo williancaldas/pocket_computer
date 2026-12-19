@@ -11,7 +11,7 @@ APP = 'Mirim'
 SYSTEM = ('tema.py', 'boot.py', 'main.py', 'term.py', 'ui.py', 'edit.py', 'shell.py',
           'logo.py', 'sdcard.py', 'storage.py', 'icons.py', 'player.py', 'pn532.py', 'nfc.py', 'amiibo.py', 'amiitool.py',
           'web.py', 'microdot.py', 'bateria.py', 'canvas.py', 'tempo.py', 'tarefas.py', 'metricas.py',
-          'relogio.py', 'estudo.py', 'gps.py', 'mapas.py', 'web_gps.py', 'gps_online.py', 'bussola.py', 'onibus.py', 'onibus_dados.py', 'web_onibus.py', 'telas.py', 'painel.py', 'espera.py', 'monitor.py', 'wifi.py', 'cartoes.py', 'quiz.py', 'contas.py', 'morse.py', 'circuitos.py', 'comandos.py', 'emergencia.py', 'emergencia_dados.py', 'ciclovias.py')   # nao aparecem na lista nem podem ser sobrescritos
+          'relogio.py', 'estudo.py', 'gps.py', 'mapas.py', 'web_gps.py', 'gps_online.py', 'bussola.py', 'onibus.py', 'onibus_dados.py', 'web_onibus.py', 'telas.py', 'painel.py', 'espera.py', 'monitor.py', 'wifi.py', 'cartoes.py', 'quiz.py', 'contas.py', 'morse.py', 'circuitos.py', 'sql.py', 'sqlmini.py', 'comandos.py', 'emergencia.py', 'emergencia_dados.py', 'ciclovias.py')   # nao aparecem na lista nem podem ser sobrescritos
 
 FLASH, SD = '/', storage.MOUNT
 OCIOSO_MIN = 3        # minutos sem teclas no menu para abrir o app Tempo como protetor de tela (0 = nunca)
@@ -365,7 +365,8 @@ def categoria(titulo, itens):
 CATEGORIAS = {
     'Estudo': [('Python', 'python', 'estudo', ()), ('Cartoes', 'cartoes', 'cartoes', ('painel',)),
                ('Contas', 'contas', 'contas', ('quiz', 'painel')), ('Terminal', 'terminal', 'comandos', ('cartoes', 'painel')),
-               ('Morse', 'morse', 'morse', ('quiz', 'painel')), ('Circuitos', 'circuitos', 'circuitos', ('quiz', 'painel'))],
+               ('Morse', 'morse', 'morse', ('quiz', 'painel')), ('Circuitos', 'circuitos', 'circuitos', ('quiz', 'painel')),
+               ('SQL', 'sql', 'sql', ('sqlmini', 'quiz', 'painel'))],
     'Brasilia': [('Rotas', 'gps', 'gps', ('gps_online', 'mapas', 'bussola', 'ciclovias', 'telas')),
                  ('Onibus', 'onibus', 'onibus', ('onibus_dados', 'telas')),
                  ('SOS DF', 'sos', 'emergencia', ('emergencia_dados', 'painel', 'onibus_dados', 'gps', 'gps_online', 'mapas',
