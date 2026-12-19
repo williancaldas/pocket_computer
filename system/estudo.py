@@ -1,4 +1,4 @@
-# estudo.py — app "Estudo": exercicios de Python em niveis, digitados e testados no Mirim
+# estudo.py — app "Python" (categoria Estudo): exercicios de Python em niveis, digitados e testados no Mirim
 #
 # Tudo fica no cartao SD, em /sd/estudo:
 #   N_nome.json       um arquivo por nivel: {"nivel", "resumo", "exercicios": [...]}
@@ -305,7 +305,7 @@ def _lista(n):
         itens = ['%s %s %s' % ('[x]' if p.get(e['id']) else '[ ]', e['id'], ui.sem_acento(e['titulo']))
                  for e in exs]
         feitos = sum(1 for e in exs if p.get(e['id']))
-        i = ui.menu('Estudo: ' + ui.sem_acento(n['nivel']), itens, sel=sel,
+        i = ui.menu('Python: ' + ui.sem_acento(n['nivel']), itens, sel=sel,
                     right='%d/%d' % (feitos, len(exs)), header=ui.sem_acento(n.get('resumo', ''))[:ui.COLS])
         if i is None:
             return
@@ -315,7 +315,7 @@ def _lista(n):
 
 def run():
     if not disponivel():
-        ui.message('Estudo', ['Exercicios nao encontrados.', '',
+        ui.message('Python', ['Exercicios nao encontrados.', '',
                               'Copie a pasta estudo/ do', 'repositorio (sd/estudo) para', 'a raiz do cartao SD.'])
         return
     niveis = carregar()
@@ -326,7 +326,7 @@ def run():
         for n in niveis:
             feitos = sum(1 for e in n['exercicios'] if p.get(e['id']))
             itens.append(ui.pad(ui.sem_acento(n['nivel']), 20) + '%2d/%d' % (feitos, len(n['exercicios'])))
-        i = ui.menu('Estudo de Python', itens, spacing=2, sel=sel,
+        i = ui.menu('Python', itens, spacing=2, sel=sel,
                     header='Enunciados completos: app Web > Estudo')
         if i is None:
             return

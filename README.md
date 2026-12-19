@@ -383,7 +383,7 @@ Os exercícios, as descrições, as suas respostas e o progresso ficam **no cart
 | `respostas/<id>.py` | O código digitado no Mirim; começa com o enunciado em comentários |
 | `progresso.json` | Exercícios concluídos (todos os testes passaram) |
 
-Fluxo: abra o app **Web** e leia o exercício em **Estudo** no celular ou PC. A página continua aberta mesmo depois que o servidor é desligado. Depois, no Mirim, vá em **Estudo** → nível → exercício → *Escrever solucao*. Ao sair do editor, o app oferece rodar os testes, e o resultado mostra cada chamada, o que a sua função devolveu e o que era esperado. Laços infinitos são interrompidos com **Esc três vezes**. Para criar exercícios novos, acrescente itens nos JSON ou um arquivo `4_meu_nivel.json` com o mesmo formato.
+Fluxo: abra o app **Web** e leia o exercício em **Estudo** no celular ou PC. A página continua aberta mesmo depois que o servidor é desligado. Depois, no Mirim, vá em **Estudo → Python** → nível → exercício → *Escrever solucao*. Ao sair do editor, o app oferece rodar os testes, e o resultado mostra cada chamada, o que a sua função devolveu e o que era esperado. Laços infinitos são interrompidos com **Esc três vezes**. Para criar exercícios novos, acrescente itens nos JSON ou um arquivo `4_meu_nivel.json` com o mesmo formato.
 
 ### Amiibo (NFC)
 
@@ -407,7 +407,8 @@ Em todas as telas: **setas** movem, **Enter** escolhe, **Esc** volta. Num progra
 | Novo | Cria um arquivo e abre o editor |
 | Tempo | Relógio e previsão (**C** cidade, **R** atualiza) |
 | Tarefas | Calendário e agenda (**N** nova, **D** concluída, **T** apaga) |
-| Estudo | 30 exercícios de Python em 3 níveis (Iniciante, Intermediário, Avançado). Leia o enunciado no app Web (**Estudo**), digite a função no Mirim e rode os testes |
+| Estudo | Categoria com os apps de estudo. Por enquanto, só o **Python** |
+| Estudo → Python | 30 exercícios de Python em 3 níveis (Iniciante, Intermediário, Avançado). Leia o enunciado no app Web (**Estudo**), digite a função no Mirim e rode os testes |
 | Amiibo | Ler, diagnosticar, gravar, verificar e selar tags |
 | Brasília | Categoria com os apps da cidade: **Rotas**, **Ônibus** e **SOS DF** |
 | Brasília → Rotas | Navegação de bicicleta com o GPS: mapa offline, rotas com curvas, ciclovias do DF, busca de destino e passeios gravados |

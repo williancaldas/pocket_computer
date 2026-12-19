@@ -346,25 +346,29 @@ def config():
         itens[i][2]()
 
 
-def brasilia():
-    """Categoria com os apps de Brasilia: Rotas (o gps.py), Onibus e SOS DF."""
+def categoria(titulo, itens):
+    """Submenu de icones do menu principal. itens = [(rotulo, icone, modulo, outros modulos a recarregar), ...]"""
     import icons
-    def abre(nome, *junto):
-        for m in (nome,) + junto:                         # abre sempre a versao gravada mais recente
-            sys.modules.pop(m, None)
-        __import__(nome).run()
-    itens = [('Rotas', 'gps', lambda: abre('gps', 'gps_online', 'mapas', 'bussola', 'ciclovias', 'telas')),
-             ('Onibus', 'onibus', lambda: abre('onibus', 'onibus_dados', 'telas')),
-             ('SOS DF', 'sos', lambda: abre('emergencia', 'emergencia_dados', 'painel', 'onibus_dados', 'gps', 'gps_online',
-                                            'mapas', 'bussola', 'telas'))]
     sel = 0
     while True:
-        i = ui.icon_menu('Brasilia' + sd_tag(), [(r, icons.ICONES.get(n) or icons.ICONES['info']) for r, n, _ in itens],
-                         sel=sel, cols=3, foot='Setas movem  Enter abre  Esc volta')
+        i = ui.icon_menu(titulo + sd_tag(), [(r, icons.ICONES.get(n) or icons.ICONES['info']) for r, n, _, _ in itens],
+                         sel=sel, cols=min(4, len(itens)), foot='Setas movem  Enter abre  Esc volta')
         if i is None:
             return
         sel = i
-        itens[i][2]()
+        _, _, nome, junto = itens[i]
+        for m in (nome,) + junto:                         # abre sempre a versao gravada mais recente
+            sys.modules.pop(m, None)
+        __import__(nome).run()
+
+
+CATEGORIAS = {
+    'Estudo': [('Python', 'python', 'estudo', ())],
+    'Brasilia': [('Rotas', 'gps', 'gps', ('gps_online', 'mapas', 'bussola', 'ciclovias', 'telas')),
+                 ('Onibus', 'onibus', 'onibus', ('onibus_dados', 'telas')),
+                 ('SOS DF', 'sos', 'emergencia', ('emergencia_dados', 'painel', 'onibus_dados', 'gps', 'gps_online', 'mapas',
+                                                  'bussola', 'telas'))],
+}
 
 
 def _salvar_hora(forcar=False):
@@ -409,11 +413,8 @@ def main():
             elif nome == 'Tarefas':
                 import tarefas
                 tarefas.run()
-            elif nome == 'Estudo':
-                import estudo
-                estudo.run()
-            elif nome == 'Brasilia':                      # categoria: Rotas (GPS), Onibus e SOS DF
-                brasilia()
+            elif nome in CATEGORIAS:
+                categoria(nome, CATEGORIAS[nome])
             elif nome == 'Config':
                 if config() == 'terminal':                # Terminal fica dentro de Config
                     T.TERM.clear()
