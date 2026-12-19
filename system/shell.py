@@ -347,19 +347,20 @@ def config():
 
 
 def brasilia():
-    """Categoria com os apps de Brasilia: Onibus e SOS DF."""
+    """Categoria com os apps de Brasilia: Rotas (o gps.py), Onibus e SOS DF."""
     import icons
     def abre(nome, *junto):
         for m in (nome,) + junto:                         # abre sempre a versao gravada mais recente
             sys.modules.pop(m, None)
         __import__(nome).run()
-    itens = [('Onibus', 'onibus', lambda: abre('onibus', 'onibus_dados', 'telas')),
+    itens = [('Rotas', 'gps', lambda: abre('gps', 'gps_online', 'mapas', 'bussola', 'ciclovias', 'telas')),
+             ('Onibus', 'onibus', lambda: abre('onibus', 'onibus_dados', 'telas')),
              ('SOS DF', 'sos', lambda: abre('emergencia', 'emergencia_dados', 'painel', 'onibus_dados', 'gps', 'gps_online',
                                             'mapas', 'bussola', 'telas'))]
     sel = 0
     while True:
         i = ui.icon_menu('Brasilia' + sd_tag(), [(r, icons.ICONES.get(n) or icons.ICONES['info']) for r, n, _ in itens],
-                         sel=sel, cols=2, foot='Setas movem  Enter abre  Esc volta')
+                         sel=sel, cols=3, foot='Setas movem  Enter abre  Esc volta')
         if i is None:
             return
         sel = i
@@ -382,7 +383,7 @@ def main():
             import icons
             def I(n):                                     # icone que faltar vira o generico
                 return icons.ICONES.get(n) or icons.ICONES['info']
-            itens = ['Arquivos', 'Novo', 'Amiibo', 'Web', 'Tempo', 'Tarefas', 'Estudo', 'GPS', 'Brasilia', 'Config']
+            itens = ['Arquivos', 'Novo', 'Amiibo', 'Web', 'Tempo', 'Tarefas', 'Estudo', 'Brasilia', 'Config']
             ic = {'Amiibo': 'nfc'}
             i = ui.icon_menu(APP + sd_tag(), [(n, I(ic.get(n, n.lower()))) for n in itens], sel=sel,
                              idle_ms=OCIOSO_MIN * 60_000 if OCIOSO_MIN else None, on_idle=protetor, inicio=True)
@@ -411,12 +412,7 @@ def main():
             elif nome == 'Estudo':
                 import estudo
                 estudo.run()
-            elif nome == 'GPS':
-                for m in ('gps', 'gps_online', 'mapas', 'bussola', 'ciclovias', 'telas'):   # abre sempre a versao gravada mais recente
-                    sys.modules.pop(m, None)
-                import gps
-                gps.run()
-            elif nome == 'Brasilia':                      # categoria: Onibus e SOS DF
+            elif nome == 'Brasilia':                      # categoria: Rotas (GPS), Onibus e SOS DF
                 brasilia()
             elif nome == 'Config':
                 if config() == 'terminal':                # Terminal fica dentro de Config

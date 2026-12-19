@@ -857,7 +857,7 @@ b.onclick=async()=>{const nome=document.getElementById('nm').value.trim(),ll=doc
                 elif f.get('hotspot_senha', ''):
                     cfg['hotspot_senha'] = f['hotspot_senha'][:64]
                 gps.salvar_cfg(cfg)
-                msg = 'Configuracao salva. Vale na proxima vez que o app GPS abrir.'
+                msg = 'Configuracao salva. Vale na proxima vez que o app Rotas abrir.'
             except ValueError:
                 msg, erro = 'Valor invalido.', True
 
