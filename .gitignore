@@ -20,6 +20,7 @@ amiibo_keys.bin
 sd/amiibo/**/*.bin
 metricas.json
 descktop/.mirim_enviados.json
+descktop/.mirim_acesso.json
 sd/estudo/respostas/
 sd/estudo/progresso.json
 sd/cartoes/progresso/

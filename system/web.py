@@ -10,6 +10,7 @@
 #           /config      rede Wi-Fi, cidade do app Tempo, LED, reiniciar
 #           /info        dados da placa, bateria, cartao
 #           /api/...     JSON (info, tarefas, upload, listar)
+#           /entrar      aparelho novo pede acesso; a resposta e dada na tela do Mirim (acesso.py)
 #           extras       todo web_*.py da flash e carregado e ganha a chance de criar abas (registrar(web))
 #
 # Wi-Fi: ssid/senha em /sd/wifi.json (ou /wifi.json). Ao abrir o app da para escolher entre
@@ -364,6 +365,9 @@ z.ondrop=e=>{e.preventDefault();z.classList.remove('over');envia(e.dataTransfer.
 
 
 def registrar_rotas():
+    import sys, acesso
+    acesso.registrar(sys.modules.get(__name__) or sys.modules.get('web'))     # antes de tudo: sem ele o servidor nao sobe
+
     @app.route('/logo.bmp')
     @app.route('/favicon.ico')
     def logo_rota(req):
@@ -667,6 +671,11 @@ document.getElementById('ant').onclick=()=>{mes--;if(mes<1){mes=12;ano--}cal()};
                     for _ in range(3):
                         p.value(0); time.sleep_ms(120); p.value(1); time.sleep_ms(120)
                     msg = 'LED da placa piscou 3 vezes.'
+                elif acao == 'esquecer':
+                    import acesso
+                    acesso.esquecer()
+                    log('acesso: aparelhos esquecidos')
+                    return redirect('/entrar')
                 elif acao == 'reiniciar':
                     log('Reiniciando...')
                     async def _reset():
@@ -693,6 +702,12 @@ document.getElementById('ant').onclick=()=>{mes--;if(mes<1){mes=12;ano--}cal()};
                   '<input name="cidade" placeholder="cidade (ex.: Coari)" value="%s"><select name="fuso">%s</select><button class="p">Salvar</button></form>'
                   '<small class="k">A cidade e localizada pela Open-Meteo. Fuso: Manaus -4, Brasilia -3.</small></div>'
                   % (esc(tc.get('cidade', '')), ''.join('<option value="%d"%s>UTC%+d</option>' % (f, ' selected' if tc.get('fuso', -4) == f else '', f) for f in range(-5, 1))))
+        import acesso
+        corpo += ('<div class="card"><h2>Aparelhos com acesso</h2><p style="margin-top:0">%s</p>'
+                  '<form method="post" onsubmit="return confirm(\'Tirar o acesso de todos os aparelhos, inclusive deste?\')">'
+                  '<input type="hidden" name="acao" value="esquecer"><button class="d">Esquecer todos</button></form>'
+                  '<small class="k">Cada aparelho novo pede acesso e é aprovado na tela do Mirim.</small></div>'
+                  % (', '.join(['%s (%s)' % (esc(a.get('nome', '?')), esc(a.get('ip', '?'))) for a in acesso.aparelhos()]) or 'nenhum'))
         corpo += ('<div class="card"><h2>Placa</h2><div class="row"><form method="post"><input type="hidden" name="acao" value="led"><button>Piscar LED da placa</button></form>'
                   '<form method="post" onsubmit="return confirm(\'Reiniciar o Mirim?\')"><input type="hidden" name="acao" value="reiniciar"><button class="d">Reiniciar</button></form></div>'
                   '<small class="k">O LED RGB do CardKB e controlado pelo proprio teclado (modos Shift/Sym/Fn) e nao pode ser acionado pelo Mirim.</small></div>')
@@ -786,7 +801,20 @@ modo_rede = ['']
 
 
 async def _teclado():
+    import acesso
+
+    def pedido_na_tela():
+        if acesso.pendente():
+            monitor.na_tela = False          # o painel para de escrever por cima do pedido
+        else:
+            monitor.desenha()
+    porteiro = acesso.Porteiro(pedido_na_tela, log)
     while True:
+        if acesso.pendente():
+            monitor.na_tela = False
+        if porteiro.olha():
+            await asyncio.sleep_ms(50)
+            continue
         if ui.key_available():
             k = ui.getkey()
             if k == 'esc':

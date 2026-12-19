@@ -420,6 +420,14 @@ As questões do app **Concursos** ficam em `/sd/concursos` (vêm de [`sd/concurs
 
 O laboratório do app **Pentest** está em `/sd/perguntas/pentest_lab.json`: aparelhos, portas, missões e achados de uma rede que não existe. O "terminal" só lê esse arquivo. As perguntas ficam em `/sd/perguntas/pentest.txt` e os cartões de comandos em `/sd/pentest`. Use o que aprender somente em redes suas ou com autorização por escrito: invadir aparelho alheio é crime (Código Penal, art. 154-A).
 
+### Acesso ao app Web
+
+O app Web só atende aparelhos aprovados. Na primeira vez, o navegador mostra um código de 4 dígitos, e o mesmo código aparece na tela do Mirim com o IP de quem pediu. **Enter** permite e **Esc** nega. O aparelho aprovado recebe um cookie e não pede de novo; o Mirim lembra os 8 últimos. Em **Config → Aparelhos com acesso** dá para tirar o acesso de todos.
+
+O `atualizar_mirim.py` faz o mesmo pedido na primeira vez e guarda o cookie em `descktop/.mirim_acesso.json`, que não vai para o Git.
+
+A conexão é HTTP, sem cifra: quem captura o tráfego da rede pode copiar o cookie. Use o app Web só em rede sua.
+
 ### Estudo no app Web
 
 A aba **Estudo** do app Web tem os mesmos apps da categoria no Mirim. Dá para ver o progresso, ler os exercícios de Python e SQL, buscar nos baralhos e treinar as questões com correção na própria página. Também dá para **criar baralhos, cartões, matérias e questões** sem editar o arquivo à mão. O progresso só muda quando você estuda no Mirim.
@@ -506,6 +514,7 @@ pocket_computer/
 │   ├── onibus_dados.py      # download dos dados abertos da Semob-DF e consultas (linhas, paradas, horários)
 │   ├── web_onibus.py        # aba Ônibus do app Web: busca, mapa da linha, horários e ônibus ao vivo
 │   ├── web_estudo.py        # aba Estudo do app Web: progresso, baralhos, questões, SQL e Python
+│   ├── acesso.py            # quem pode usar o app Web: cada aparelho novo é aprovado na tela do Mirim
 │   ├── telas.py             # listas, avisos e cores do texto usados pelos apps GPS e Ônibus
 │   ├── emergencia.py        # app SOS DF: perto de mim, telefones, alertas da cidade e ocorrências por região
 │   ├── emergencia_dados.py  # dados do SOS DF: CNES, INMET, Open-Meteo, InfoDengue, ANA e consultas

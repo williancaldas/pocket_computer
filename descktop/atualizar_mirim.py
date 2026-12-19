@@ -4,6 +4,9 @@
 # Usa a API do proprio web.py: GET /api/info (testa a conexao), PUT /api/upload (grava o arquivo
 # na raiz da flash) e POST /config acao=reiniciar (reinicia para carregar o codigo novo).
 #
+# Acesso: o app Web so atende aparelhos aprovados. Na primeira vez o script pede acesso e mostra um codigo:
+# confira o mesmo codigo na tela do Mirim e aperte Enter. O cookie fica em descktop/.mirim_acesso.json.
+#
 # Quais arquivos vao:
 #   padrao       os que mudaram desde o ultimo envio (hash guardado em descktop/.mirim_enviados.json)
 #   --git REF    os de system/ que mudaram em relacao a um commit/branch (ex.: --git main)
@@ -25,6 +28,7 @@ ESTADO = os.path.join(os.path.dirname(os.path.abspath(__file__)), '.mirim_enviad
 RENOMEAR = {'mycrodot.py': 'microdot.py'}     # nome no repositorio -> nome na placa
 CRITICOS = ('term.py', 'main.py', 'boot.py')  # enviados por ultimo: sem eles a placa nao liga
 TIMEOUT_S = 30
+ACESSO = os.path.join(os.path.dirname(os.path.abspath(__file__)), '.mirim_acesso.json')
 
 
 def sha1(caminho):
@@ -84,7 +88,57 @@ def url(host, caminho):
     return 'http://%s%s' % (host, caminho)
 
 
+def _cookies():
+    try:
+        with open(ACESSO) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def _usa(cookie):
+    op = urllib.request.build_opener()
+    op.addheaders = [('User-Agent', 'Python atualizar_mirim'), ('Cookie', cookie)]
+    urllib.request.install_opener(op)
+
+
+def pedir_acesso(host):
+    """Pede acesso ao Mirim e espera a resposta dada no teclado dele."""
+    import time
+    req = urllib.request.Request(url(host, '/entrar/pedir'), data=b'', method='POST')
+    with urllib.request.urlopen(req, timeout=TIMEOUT_S) as r:
+        p = json.loads(r.read())
+    if p.get('erro'):
+        sys.exit('O Mirim nao aceitou o pedido: ' + p['erro'])
+    print('Pedido de acesso enviado. Na tela do Mirim, confira o codigo %s e aperte Enter.' % p['codigo'])
+    for _ in range(70):
+        time.sleep(1)
+        with urllib.request.urlopen(url(host, '/entrar/estado?id=' + p['id']), timeout=TIMEOUT_S) as r:
+            e = json.loads(r.read())['estado']
+            cookie = (r.headers.get('Set-Cookie') or '').split(';')[0]
+        if e == 'sim' and cookie:
+            c = _cookies()
+            c[host] = cookie
+            with open(ACESSO, 'w') as f:
+                json.dump(c, f)
+            os.chmod(ACESSO, 0o600)
+            _usa(cookie)
+            return
+        if e != 'espera':
+            sys.exit('Pedido negado no Mirim.' if e == 'nao' else 'O pedido venceu sem resposta.')
+    sys.exit('O pedido venceu sem resposta.')
+
+
 def info(host):
+    if host in _cookies():
+        _usa(_cookies()[host])
+    try:
+        with urllib.request.urlopen(url(host, '/api/info'), timeout=TIMEOUT_S) as r:
+            return json.loads(r.read())
+    except urllib.error.HTTPError as e:
+        if e.code != 401:
+            raise
+    pedir_acesso(host)
     with urllib.request.urlopen(url(host, '/api/info'), timeout=TIMEOUT_S) as r:
         return json.loads(r.read())
 
