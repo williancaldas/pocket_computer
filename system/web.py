@@ -67,11 +67,9 @@ def ler_config():
 
 
 def salvar_config(ssid, senha):
-    c = {'ssid': ssid, 'senha': senha}
-    p = (storage.MOUNT if storage.mounted() else '') + '/wifi.json'
-    with open(p, 'w') as f:
-        json.dump(c, f)
-    return c
+    import wifi
+    wifi.salvar(ssid, senha)                   # as outras redes lembradas continuam no arquivo
+    return {'ssid': ssid, 'senha': senha}
 
 
 def editar_wifi(atual=None):

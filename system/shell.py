@@ -11,7 +11,7 @@ APP = 'Mirim'
 SYSTEM = ('tema.py', 'boot.py', 'main.py', 'term.py', 'ui.py', 'edit.py', 'shell.py',
           'logo.py', 'sdcard.py', 'storage.py', 'icons.py', 'player.py', 'pn532.py', 'nfc.py', 'amiibo.py', 'amiitool.py',
           'web.py', 'microdot.py', 'bateria.py', 'canvas.py', 'tempo.py', 'tarefas.py', 'metricas.py',
-          'relogio.py', 'estudo.py', 'gps.py', 'mapas.py', 'web_gps.py', 'gps_online.py', 'bussola.py', 'onibus.py', 'onibus_dados.py', 'web_onibus.py', 'telas.py', 'painel.py', 'espera.py', 'monitor.py', 'emergencia.py', 'emergencia_dados.py', 'ciclovias.py')   # nao aparecem na lista nem podem ser sobrescritos
+          'relogio.py', 'estudo.py', 'gps.py', 'mapas.py', 'web_gps.py', 'gps_online.py', 'bussola.py', 'onibus.py', 'onibus_dados.py', 'web_onibus.py', 'telas.py', 'painel.py', 'espera.py', 'monitor.py', 'wifi.py', 'emergencia.py', 'emergencia_dados.py', 'ciclovias.py')   # nao aparecem na lista nem podem ser sobrescritos
 
 FLASH, SD = '/', storage.MOUNT
 OCIOSO_MIN = 3        # minutos sem teclas no menu para abrir o app Tempo como protetor de tela (0 = nunca)
@@ -322,13 +322,17 @@ def reiniciar():
 
 
 def config():
-    """Configuracoes: Info, Metricas da IA, Terminal, Teclas, Cartao SD e Reiniciar num submenu de icones.
+    """Configuracoes: Info, Wi-Fi, Metricas da IA, Terminal, Teclas, Cartao SD e Reiniciar num submenu de icones.
     Devolve 'terminal' quando a pessoa escolhe o Terminal (o menu principal sai para o REPL)."""
     import icons
     def metricas():
         import metricas as m
         m.run()
-    itens = [('Info', 'info', info), ('Metricas', 'metricas', metricas), ('Terminal', 'terminal', None),
+    def rede():
+        sys.modules.pop('wifi', None)          # abre sempre a versao gravada mais recente
+        import wifi
+        wifi.run()
+    itens = [('Info', 'info', info), ('Wi-Fi', 'wifi', rede), ('Metricas', 'metricas', metricas), ('Terminal', 'terminal', None),
              ('Teclas', 'teclas', keytest), ('Cartao SD', 'cartao', sdcard_menu), ('Reiniciar', 'reiniciar', reiniciar)]
     sel = 0
     while True:
