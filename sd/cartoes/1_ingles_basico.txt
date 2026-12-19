@@ -1,0 +1,179 @@
+# titulo: Ingles basico
+# frente: Ingles
+# verso: Portugues
+
+[Verbos do dia a dia]
+to be | ser; estar | I want to be a pilot. | Eu quero ser piloto.
+to have | ter | I have two brothers. | Eu tenho dois irmãos.
+to do | fazer (uma tarefa) | I do my homework at night. | Eu faço meu dever à noite.
+to make | fazer (criar); criar | She makes good coffee. | Ela faz um café bom.
+to go | ir | We go to school by bus. | Nós vamos à escola de ônibus.
+to come | vir | Come here, please. | Venha aqui, por favor.
+to get | conseguir; obter; receber | I got a new job. | Eu consegui um emprego novo.
+to want | querer | I want some water. | Eu quero água.
+to need | precisar | I need your help. | Eu preciso da sua ajuda.
+to know | saber; conhecer | I know the answer. | Eu sei a resposta.
+to think | pensar; achar | I think it is late. | Eu acho que está tarde.
+to say | dizer | What did you say? | O que você disse?
+to tell | contar; dizer (a alguém) | Tell me the truth. | Conte-me a verdade.
+to ask | perguntar; pedir | Can I ask a question? | Posso fazer uma pergunta?
+to give | dar | Give me the keys. | Dê-me as chaves.
+to take | pegar; levar | Take an umbrella. | Leve um guarda-chuva.
+to bring | trazer | Bring your friends. | Traga seus amigos.
+to find | encontrar; achar (algo perdido) | I can't find my phone. | Não encontro meu celular.
+to leave | sair; partir; deixar | The bus leaves at six. | O ônibus sai às seis.
+to see | ver | I see a bird in the tree. | Eu vejo um pássaro na árvore.
+to look | olhar | Look at the sky. | Olhe para o céu.
+to watch | assistir | We watch movies on Sunday. | Assistimos filmes no domingo.
+to hear | ouvir; escutar | Can you hear me? | Você consegue me ouvir?
+to speak | falar | Do you speak English? | Você fala inglês?
+to read | ler | I read before bed. | Eu leio antes de dormir.
+to write | escrever | Write your name here. | Escreva seu nome aqui.
+to learn | aprender | I learn ten words a day. | Aprendo dez palavras por dia.
+to work | trabalhar; funcionar | This computer works well. | Este computador funciona bem.
+to buy | comprar | I need to buy bread. | Preciso comprar pão.
+to pay | pagar | Can I pay by card? | Posso pagar com cartão?
+to eat | comer | They eat rice every day. | Eles comem arroz todo dia.
+to drink | beber; tomar | I drink coffee in the morning. | Eu tomo café de manhã.
+to sleep | dormir | The baby sleeps a lot. | O bebê dorme muito.
+to wake up | acordar | I wake up at six. | Eu acordo às seis.
+to open | abrir | Open the window. | Abra a janela.
+to close | fechar | Close the door, please. | Feche a porta, por favor.
+to wait | esperar | Wait for me! | Espere por mim!
+to try | tentar; experimentar | Try again. | Tente de novo.
+to help | ajudar | Can you help me? | Você pode me ajudar?
+to forget | esquecer | Don't forget your keys. | Não esqueça suas chaves.
+to remember | lembrar | I remember that day. | Eu me lembro daquele dia.
+
+[Tempo]
+today | hoje | Today is Monday. | Hoje é segunda-feira.
+tomorrow | amanhã | See you tomorrow. | Até amanhã.
+yesterday | ontem | It rained yesterday. | Choveu ontem.
+week | semana | The week has seven days. | A semana tem sete dias.
+month | mês | I was born in this month. | Eu nasci neste mês.
+year | ano | Happy new year! | Feliz ano novo!
+morning | manhã | Good morning! | Bom dia!
+night | noite | The night is quiet. | A noite está tranquila.
+early | cedo | She arrives early. | Ela chega cedo.
+late | tarde; atrasado | Sorry, I'm late. | Desculpe, estou atrasado.
+always | sempre | He is always happy. | Ele está sempre feliz.
+never | nunca | I never drink soda. | Eu nunca bebo refrigerante.
+sometimes | às vezes | Sometimes I walk to work. | Às vezes vou a pé ao trabalho.
+often | com frequência; frequentemente | We often eat fish. | Comemos peixe com frequência.
+now | agora | I am busy now. | Estou ocupado agora.
+again | de novo; novamente | Say that again, please. | Diga isso de novo, por favor.
+
+[Perguntas]
+what | o que; qual | What is your name? | Qual é o seu nome?
+where | onde | Where do you live? | Onde você mora?
+when | quando | When is your birthday? | Quando é seu aniversário?
+who | quem | Who is that man? | Quem é aquele homem?
+why | por que | Why are you sad? | Por que você está triste?
+how | como | How are you? | Como você está?
+how much | quanto; quanto custa | How much is this shirt? | Quanto custa esta camisa?
+how many | quantos; quantas | How many cats do you have? | Quantos gatos você tem?
+which | qual (entre opções); qual | Which color do you prefer? | Qual cor você prefere?
+
+[Pessoas e casa]
+people | pessoas; gente | There are many people here. | Há muitas pessoas aqui.
+friend | amigo; amiga | He is my best friend. | Ele é meu melhor amigo.
+child | criança; filho | The child is playing. | A criança está brincando.
+children | crianças; filhos | The children are at school. | As crianças estão na escola.
+parents | pais | My parents live in Goias. | Meus pais moram em Goiás.
+relatives | parentes | My relatives came for lunch. | Meus parentes vieram almoçar.
+husband | marido; esposo | Her husband is a teacher. | O marido dela é professor.
+wife | esposa; mulher (esposa) | His wife is from Bahia. | A esposa dele é da Bahia.
+neighbor | vizinho; vizinha | My neighbor has a dog. | Meu vizinho tem um cachorro.
+house | casa | The house is yellow. | A casa é amarela.
+kitchen | cozinha | She is in the kitchen. | Ela está na cozinha.
+bedroom | quarto | My bedroom is small. | Meu quarto é pequeno.
+bathroom | banheiro | Where is the bathroom? | Onde fica o banheiro?
+key | chave; tecla | I lost my key. | Perdi minha chave.
+table | mesa; tabela | The book is on the table. | O livro está na mesa.
+chair | cadeira | This chair is broken. | Esta cadeira está quebrada.
+
+[Cidade e viagem]
+street | rua | Our street is very quiet. | Nossa rua é bem tranquila.
+airport | aeroporto | The airport is far. | O aeroporto fica longe.
+ticket | passagem; bilhete; ingresso | I bought two tickets. | Comprei duas passagens.
+luggage | bagagem; malas | My luggage is heavy. | Minha bagagem está pesada.
+bike | bicicleta; bike | I go to work by bike. | Vou ao trabalho de bicicleta.
+map | mapa | I don't need a map. | Eu não preciso de um mapa.
+left | esquerda | Turn left at the corner. | Vire à esquerda na esquina.
+right | direita; certo | The store is on the right. | A loja fica à direita.
+straight ahead | em frente; sempre em frente | Go straight ahead. | Siga em frente.
+far | longe | Is it far from here? | É longe daqui?
+near | perto | The bank is near the park. | O banco fica perto do parque.
+between | entre | It is between the two shops. | Fica entre as duas lojas.
+store | loja | The store opens at nine. | A loja abre às nove.
+hospital | hospital | The hospital is open all night. | O hospital abre a noite toda.
+
+[Comida e compras]
+breakfast | café da manhã | Breakfast is at seven. | O café da manhã é às sete.
+lunch | almoço | Let's have lunch. | Vamos almoçar.
+dinner | jantar | Dinner is ready. | O jantar está pronto.
+bread | pão | I love fresh bread. | Adoro pão fresco.
+milk | leite | The milk is cold. | O leite está gelado.
+chicken | frango; galinha | Chicken with rice, please. | Frango com arroz, por favor.
+meat | carne | I don't eat meat. | Eu não como carne.
+fruit | fruta | Mango is my favorite fruit. | Manga é minha fruta favorita.
+bill | conta | The bill, please. | A conta, por favor.
+cheap | barato | This phone is cheap. | Este celular é barato.
+expensive | caro | That car is expensive. | Aquele carro é caro.
+money | dinheiro | I don't have money. | Eu não tenho dinheiro.
+change | troco; mudança | Keep the change. | Fique com o troco.
+
+[Como as coisas são]
+big | grande | Brazil is a big country. | O Brasil é um país grande.
+small | pequeno | It is a small town. | É uma cidade pequena.
+new | novo | I have a new bike. | Tenho uma bicicleta nova.
+old | velho; antigo | This is an old song. | Esta é uma música antiga.
+easy | fácil | The test was easy. | A prova foi fácil.
+hard | difícil; duro | This question is hard. | Esta pergunta é difícil.
+fast | rápido | This train is fast. | Este trem é rápido.
+slow | lento; devagar | My internet is slow. | Minha internet está lenta.
+hot | quente | The coffee is hot. | O café está quente.
+cold | frio | It is cold today. | Está frio hoje.
+tired | cansado | I am tired today. | Estou cansado hoje.
+hungry | com fome; faminto | The kids are hungry. | As crianças estão com fome.
+thirsty | com sede; sedento | Are you thirsty? | Você está com sede?
+busy | ocupado | She is busy now. | Ela está ocupada agora.
+enough | suficiente; bastante | That is enough. | Isso é suficiente.
+together | juntos; junto | We work together. | Nós trabalhamos juntos.
+
+[Palavras que ligam]
+but | mas | I like it, but it is expensive. | Eu gosto, mas é caro.
+because | porque | I stayed because it rained. | Fiquei porque choveu.
+if | se | If it rains, I stay home. | Se chover, fico em casa.
+so | então; por isso | It was late, so I left. | Era tarde, então eu saí.
+although | embora; apesar de | Although it rained, we went. | Embora chovesse, nós fomos.
+while | enquanto | I read while I wait. | Eu leio enquanto espero.
+until | até | Wait until Monday. | Espere até segunda-feira.
+without | sem | Coffee without sugar. | Café sem açúcar.
+about | sobre; cerca de | A book about birds. | Um livro sobre pássaros.
+
+[Falsos amigos]
+actually | na verdade; na realidade | Actually, I live in Brasilia. | Na verdade, moro em Brasília.
+to pretend | fingir | He pretends to be asleep. | Ele finge que está dormindo.
+to push | empurrar | Push the door to open it. | Empurre a porta para abrir.
+to pull | puxar | Pull the chair closer. | Puxe a cadeira para perto.
+library | biblioteca | I study at the library. | Eu estudo na biblioteca.
+eventually | no fim; por fim; finalmente | Eventually, he found it. | No fim, ele encontrou.
+to realize | perceber | I realized it was late. | Percebi que era tarde.
+to attend | comparecer; participar; frequentar | I attend classes at night. | Frequento aulas à noite.
+exquisite | requintado; refinado | An exquisite dinner. | Um jantar requintado.
+fabric | tecido | This fabric is soft. | Este tecido é macio.
+
+[Frases prontas]
+I don't understand | não entendo; eu não entendo; não entendi | Sorry, I don't understand. | Desculpe, não entendo.
+thank you | obrigado; obrigada | Thank you for your help. | Obrigado pela ajuda.
+you're welcome | de nada | Thanks! - You're welcome. | Obrigado! - De nada.
+excuse me | com licença | Excuse me, where is the bus stop? | Com licença, onde é o ponto?
+I'm sorry | desculpe; me desculpe; sinto muito | I'm sorry, it was my fault. | Desculpe, foi minha culpa.
+nice to meet you | prazer em conhecer você; prazer; prazer em conhecê-lo | Hi, nice to meet you. | Oi, prazer em conhecer você.
+see you later | até mais; até logo; até mais tarde | Bye, see you later. | Tchau, até mais.
+it depends | depende | It depends on the price. | Depende do preço.
+by the way | a propósito; aliás | By the way, I saw your brother. | A propósito, vi seu irmão.
+I'm looking for | estou procurando; procuro; estou à procura de | I'm looking for a hotel. | Estou procurando um hotel.
+how do you say | como se diz; como você diz | How do you say "casa"? | Como se diz "casa"?
+never mind | deixa pra lá; deixa para lá; esquece | Never mind, I found it. | Deixa pra lá, encontrei.

@@ -1,0 +1,97 @@
+# titulo: Ingles para programar
+# frente: Ingles
+# verso: Portugues
+
+[Código]
+string | texto; cadeia de caracteres; string | The name is a string. | O nome é um texto.
+integer | número inteiro; inteiro | The age must be an integer. | A idade deve ser um inteiro.
+array | vetor; lista; arranjo | The array has ten items. | O vetor tem dez itens.
+loop | laço; repetição | The loop runs five times. | O laço roda cinco vezes.
+statement | instrução; comando | Each line is a statement. | Cada linha é uma instrução.
+to return | devolver; retornar | The function returns a number. | A função devolve um número.
+to call | chamar | Call the function twice. | Chame a função duas vezes.
+to set | definir; configurar; ajustar | Set the value to zero. | Defina o valor como zero.
+to raise | lançar; levantar; gerar (um erro) | It raises an error. | Isso gera um erro.
+to handle | tratar; lidar com | Handle the error here. | Trate o erro aqui.
+to skip | pular; ignorar | Skip empty lines. | Pule as linhas vazias.
+to append | acrescentar; adicionar no fim | Append it to the list. | Acrescente-o à lista.
+to parse | analisar; interpretar (um texto) | Parse the JSON file. | Interprete o arquivo JSON.
+to sort | ordenar; classificar | Sort the list by name. | Ordene a lista por nome.
+to split | dividir; separar | Split the text by commas. | Separe o texto nas vírgulas.
+to wrap | envolver; embrulhar; quebrar (a linha) | Wrap the code in a function. | Envolva o código numa função.
+length | comprimento; tamanho | Check the length of the list. | Verifique o tamanho da lista.
+key | chave | Each key has a value. | Cada chave tem um valor.
+value | valor | The default value is zero. | O valor padrão é zero.
+default | padrão | Use the default settings. | Use as configurações padrão.
+empty | vazio | The list is empty. | A lista está vazia.
+nested | aninhado | Avoid nested loops. | Evite laços aninhados.
+shared | compartilhado | This is a shared folder. | Esta é uma pasta compartilhada.
+random | aleatório | Pick a random number. | Escolha um número aleatório.
+
+[Mensagens de erro]
+unexpected | inesperado | Unexpected end of file. | Fim de arquivo inesperado.
+missing | faltando; ausente | Missing parenthesis. | Falta um parêntese.
+failed | falhou; com falha | The test failed. | O teste falhou.
+denied | negado | Access denied. | Acesso negado.
+not found | não encontrado | File not found. | Arquivo não encontrado.
+out of range | fora do intervalo; fora da faixa; fora do limite | List index out of range. | Índice fora do intervalo.
+out of memory | sem memória | The board is out of memory. | A placa está sem memória.
+timeout | tempo esgotado; tempo limite | The request hit a timeout. | O pedido teve o tempo esgotado.
+deprecated | obsoleto; em desuso | This function is deprecated. | Esta função está obsoleta.
+warning | aviso; alerta | It is only a warning. | É só um aviso.
+broken | quebrado | The link is broken. | O link está quebrado.
+to crash | travar; quebrar; cair (o programa) | The app crashed again. | O app travou de novo.
+syntax | sintaxe | There is a syntax error. | Há um erro de sintaxe.
+leak | vazamento | We found a memory leak. | Achamos um vazamento de memória.
+
+[Projeto e Git]
+branch | ramo; ramificação; branch | Create a new branch. | Crie um novo ramo.
+to merge | juntar; mesclar; unir | Merge it into main. | Junte na main.
+to push | enviar; empurrar | Push your commits. | Envie seus commits.
+to pull | baixar; puxar | Pull the latest changes. | Baixe as últimas mudanças.
+issue | problema; questão; pendência | I opened an issue. | Abri um registro do problema.
+feature | recurso; funcionalidade | We added a new feature. | Adicionamos um novo recurso.
+release | versão; lançamento | The next release is in May. | A próxima versão sai em maio.
+review | revisão | The code needs a review. | O código precisa de revisão.
+to fix | corrigir; consertar; arrumar | I fixed the bug. | Eu corrigi o erro.
+to improve | melhorar | Improve the search screen. | Melhore a tela de busca.
+to remove | remover; tirar | Remove the old files. | Remova os arquivos antigos.
+to rename | renomear | Rename the variable. | Renomeie a variável.
+to build | construir; compilar; montar | Build the project first. | Compile o projeto primeiro.
+to deploy | implantar; publicar; colocar no ar | We deploy on Fridays. | Publicamos às sextas.
+to test | testar | Test it on the device. | Teste no aparelho.
+requirement | requisito | Read the requirements. | Leia os requisitos.
+dependency | dependência | Install the dependencies. | Instale as dependências.
+draft | rascunho | This is only a draft. | Isto é só um rascunho.
+
+[Rede e sistema]
+network | rede | Choose a Wi-Fi network. | Escolha uma rede Wi-Fi.
+password | senha | The password is too short. | A senha é curta demais.
+request | pedido; requisição; solicitação | Send a request to the server. | Envie um pedido ao servidor.
+response | resposta | The response was empty. | A resposta veio vazia.
+to download | baixar; fazer download | Download the map. | Baixe o mapa.
+to upload | enviar; subir; carregar | Upload the file. | Envie o arquivo.
+file | arquivo | Save the file. | Salve o arquivo.
+folder | pasta | Open the folder. | Abra a pasta.
+path | caminho | The path is wrong. | O caminho está errado.
+backup | cópia de segurança; backup | Make a backup first. | Faça uma cópia antes.
+user | usuário | The user is not logged in. | O usuário não entrou.
+screen | tela | The screen is black. | A tela está preta.
+keyboard | teclado | The keyboard is small. | O teclado é pequeno.
+to restart | reiniciar | Restart the board. | Reinicie a placa.
+to turn on | ligar | Turn on the Wi-Fi. | Ligue o Wi-Fi.
+to turn off | desligar | Turn off the light. | Desligue a luz.
+
+[Eletrônica]
+board | placa | The board has two buttons. | A placa tem dois botões.
+wire | fio | Connect the red wire. | Ligue o fio vermelho.
+battery | bateria; pilha | The battery is low. | A bateria está fraca.
+power supply | fonte de alimentação; fonte | Check the power supply. | Verifique a fonte.
+ground | terra; gnd | Connect the pin to ground. | Ligue o pino ao terra.
+voltage | tensão; voltagem | The voltage is too high. | A tensão está alta demais.
+current | corrente; atual | The motor needs more current. | O motor precisa de mais corrente.
+to solder | soldar | Solder the pins carefully. | Solde os pinos com cuidado.
+welding | soldagem (de metal); soldagem | Welding joins metal parts. | A soldagem une peças de metal.
+switch | interruptor; chave | Press the switch. | Aperte o interruptor.
+sensor | sensor | The sensor is very hot. | O sensor está muito quente.
+device | aparelho; dispositivo | Turn off the device. | Desligue o aparelho.

@@ -385,6 +385,22 @@ Os exercícios, as descrições, as suas respostas e o progresso ficam **no cart
 
 Fluxo: abra o app **Web** e leia o exercício em **Estudo** no celular ou PC. A página continua aberta mesmo depois que o servidor é desligado. Depois, no Mirim, vá em **Estudo → Python** → nível → exercício → *Escrever solucao*. Ao sair do editor, o app oferece rodar os testes, e o resultado mostra cada chamada, o que a sua função devolveu e o que era esperado. Laços infinitos são interrompidos com **Esc três vezes**. Para criar exercícios novos, acrescente itens nos JSON ou um arquivo `4_meu_nivel.json` com o mesmo formato.
 
+### Cartões de memória
+
+Cada baralho é um arquivo de texto em `/sd/cartoes` (vêm de [`sd/cartoes/`](sd/cartoes/)). Para criar outro, de qualquer assunto, faça um arquivo `.txt` nessa pasta, no Mirim ou pelo app Web:
+
+```text
+# titulo: Capitais
+# frente: Estado
+# verso: Capital
+
+[Centro-Oeste]
+Goiás | Goiânia
+Mato Grosso | Cuiabá
+```
+
+Cada linha é `frente | verso | exemplo | tradução do exemplo`; os exemplos são opcionais, e várias respostas certas se separam com `;`. Acentos, maiúsculas e artigos não contam na correção. Cada acerto faz o cartão demorar mais a voltar (1, 3, 7, 15, 30, 60 e 120 dias), e o erro o traz de volta na mesma sessão. O progresso fica em `/sd/cartoes/progresso`, gravado a cada resposta. O app usa a data do Mirim, então ligue o Wi-Fi uma vez se a hora não estiver certa.
+
 ### Amiibo (NFC)
 
 Gravar amiibo exige o arquivo de chaves `key_retail.bin` (160 bytes), que **não é distribuído** com este projeto por questões de direitos autorais. Coloque o seu na raiz do cartão SD. Chaves e `.bin` de amiibo estão no `.gitignore`.
@@ -407,8 +423,9 @@ Em todas as telas: **setas** movem, **Enter** escolhe, **Esc** volta. Num progra
 | Novo | Cria um arquivo e abre o editor |
 | Tempo | Relógio e previsão (**C** cidade, **R** atualiza) |
 | Tarefas | Calendário e agenda (**N** nova, **D** concluída, **T** apaga) |
-| Estudo | Categoria com os apps de estudo. Por enquanto, só o **Python** |
+| Estudo | Categoria com os apps de estudo: **Python** e **Cartões** |
 | Estudo → Python | 30 exercícios de Python em 3 níveis (Iniciante, Intermediário, Avançado). Leia o enunciado no app Web (**Estudo**), digite a função no Mirim e rode os testes |
+| Estudo → Cartões | Cartões de memória com repetição espaçada, sem internet. Vem com dois baralhos de inglês (básico e para programar): digite a tradução ou só vire o cartão (**S** inverte o sentido, **N** novos por dia, **L** lista) |
 | Amiibo | Ler, diagnosticar, gravar, verificar e selar tags |
 | Brasília | Categoria com os apps da cidade: **Rotas**, **Ônibus** e **SOS DF** |
 | Brasília → Rotas | Navegação de bicicleta com o GPS: mapa offline, rotas com curvas, ciclovias do DF, busca de destino e passeios gravados |
@@ -463,12 +480,14 @@ pocket_computer/
 │   ├── emergencia_dados.py  # dados do SOS DF: CNES, INMET, Open-Meteo, InfoDengue, ANA e consultas
 │   ├── painel.py            # telas no estilo painel (moldura, números em blocos, barras e listas)
 │   ├── espera.py            # tela de espera animada: conexões, buscas, downloads e contas demoradas
+│   ├── cartoes.py           # app Cartões: baralhos em texto no cartão SD e repetição espaçada
 │   ├── wifi.py              # app Wi-Fi (Config): procurar redes, senha, conectar e redes salvas
 │   ├── monitor.py           # painel ao vivo do app Web: CPU, memória, aparelhos, sinal e registro
 │   └── icons.py, logo.py    # bitmaps 1 bpp
 ├── sd/                      # exemplos para o cartão microSD
 │   ├── clima_local.py, matrix.py, locomotiva.py, sol.py
 │   ├── estudo/              # exercícios de Python (um JSON por nível) e suas respostas
+│   ├── cartoes/             # baralhos dos cartões de memória (um .txt por baralho) e o seu progresso
 │   ├── mapas/               # mapa de exemplo de Brasília (.map, .gra), a rota de bicicleta e as ciclovias do DF
 │   ├── emergencia/          # SOS DF: locais de emergência e ocorrências da SSP-DF (gerados no PC)
 │   └── wifi.example.json    # modelo de configuração do Wi-Fi
@@ -613,6 +632,7 @@ Lista completa em [8. Problemas encontrados e soluções](docs/mirim_tutorial_3e
 - [x] Design system: cores e telas padronizadas em todos os apps ([guia](docs/design-system.md))
 - [x] App Ônibus: linhas, paradas e horários do DF sem internet, ônibus ao vivo e aviso da hora de descer
 - [x] App SOS DF: emergência perto de mim, telefones, alertas da cidade e ocorrências por região
+- [x] App Cartões: repetição espaçada com baralhos de inglês, e baralhos próprios em arquivos de texto
 - [ ] GPS: mapa sob demanda (baixar a próxima região perto da borda do mapa e ao longo da rota)
 - [ ] GPS: localização ao vivo para a família e alerta de possível queda (liga e desliga)
 - [ ] GPS: passeio sincronizado ao chegar (PC, servidor próprio ou Strava)
