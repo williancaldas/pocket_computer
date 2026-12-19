@@ -418,6 +418,8 @@ O app **SQL** lê as tabelas de `/sd/sql/banco.json` e os exercícios de `/sd/sq
 
 As questões do app **Concursos** ficam em `/sd/concursos` (vêm de [`sd/concursos/`](sd/concursos/)), um arquivo por matéria, no mesmo formato e com `# nome: Matéria` no começo: um arquivo novo entra sozinho no menu. As de lei citam o artigo, e a linha `# confere: lei artigo | trecho` guarda o texto oficial que sustenta a resposta, comparado em 19/12/2026. As questões são próprias, não de bancas. A lei muda: confira sempre o edital.
 
+O laboratório do app **Pentest** está em `/sd/perguntas/pentest_lab.json`: aparelhos, portas, missões e achados de uma rede que não existe. O "terminal" só lê esse arquivo. As perguntas ficam em `/sd/perguntas/pentest.txt` e os cartões de comandos em `/sd/pentest`. Use o que aprender somente em redes suas ou com autorização por escrito: invadir aparelho alheio é crime (Código Penal, art. 154-A).
+
 ### Amiibo (NFC)
 
 Gravar amiibo exige o arquivo de chaves `key_retail.bin` (160 bytes), que **não é distribuído** com este projeto por questões de direitos autorais. Coloque o seu na raiz do cartão SD. Chaves e `.bin` de amiibo estão no `.gitignore`.
@@ -440,7 +442,7 @@ Em todas as telas: **setas** movem, **Enter** escolhe, **Esc** volta. Num progra
 | Novo | Cria um arquivo e abre o editor |
 | Tempo | Relógio e previsão (**C** cidade, **R** atualiza) |
 | Tarefas | Calendário e agenda (**N** nova, **D** concluída, **T** apaga) |
-| Estudo | Categoria com os apps de estudo: **Python**, **Cartões**, **Contas**, **Terminal**, **Morse**, **Circuitos**, **SQL** e **Concursos** |
+| Estudo | Categoria com os apps de estudo: **Python**, **Cartões**, **Contas**, **Terminal**, **Morse**, **Circuitos**, **SQL**, **Concursos** e **Pentest** |
 | Estudo → Python | 30 exercícios de Python em 3 níveis (Iniciante, Intermediário, Avançado). Leia o enunciado no app Web (**Estudo**), digite a função no Mirim e rode os testes |
 | Estudo → Cartões | Cartões de memória com repetição espaçada, sem internet. Vem com dois baralhos de inglês (básico e para programar): digite a tradução ou só vire o cartão (**S** inverte o sentido, **N** novos por dia, **L** lista) |
 | Estudo → Contas | Matemática rápida: 60 segundos, três níveis e recorde. A resposta certa passa sozinha; **Enter** desiste da conta e custa 2 segundos |
@@ -449,6 +451,7 @@ Em todas as telas: **setas** movem, **Enter** escolhe, **Esc** volta. Num progra
 | Estudo → Circuitos | Lei de Ohm, resistor para LED, divisor de tensão, cores do resistor, pinos do XIAO com o que o Mirim usa em cada um, e rodadas de 10 perguntas |
 | Estudo → SQL | 30 exercícios em 3 níveis, num banco pequeno que roda no próprio Mirim e corrigidos pelo resultado, e um modo livre. Tem `JOIN`, grupos, subconsultas, `INSERT`, `UPDATE` e `DELETE` |
 | Estudo → Concursos | 130 questões de português, lógica, direito constitucional e administrativo, Lei Orgânica do DF e LC 840: rodadas de 10 por matéria, simulado de 20 e revisão do que você errou |
+| Estudo → Pentest | Segurança de rede, só para estudar: laboratório **simulado** com 10 missões e relatório, 50 perguntas, treino de portas e cartões de comandos. O app não varre nem conecta em nada |
 | Amiibo | Ler, diagnosticar, gravar, verificar e selar tags |
 | Brasília | Categoria com os apps da cidade: **Rotas**, **Ônibus** e **SOS DF** |
 | Brasília → Rotas | Navegação de bicicleta com o GPS: mapa offline, rotas com curvas, ciclovias do DF, busca de destino e passeios gravados |
@@ -510,6 +513,7 @@ pocket_computer/
 │   ├── circuitos.py         # app Circuitos: calculadoras, cores do resistor, pinos e perguntas
 │   ├── sql.py, sqlmini.py   # app SQL: exercícios e o interpretador de SQL em memória
 │   ├── concursos.py         # app Concursos: questões, simulado e revisão dos erros
+│   ├── pentest.py, pentest_lab.py # app Pentest: menu e laboratório simulado
 │   ├── quiz.py              # perguntas de múltipla escolha, sorteio e recordes dos apps de estudo
 │   ├── wifi.py              # app Wi-Fi (Config): procurar redes, senha, conectar e redes salvas
 │   ├── monitor.py           # painel ao vivo do app Web: CPU, memória, aparelhos, sinal e registro
@@ -521,6 +525,7 @@ pocket_computer/
 │   ├── comandos/            # baralhos do app Terminal: terminal e Git
 │   ├── perguntas/           # perguntas de múltipla escolha dos apps de estudo
 │   ├── concursos/           # questões do app Concursos, um arquivo por matéria
+│   ├── pentest/             # cartões de comandos do app Pentest
 │   ├── sql/                 # tabelas e exercícios do app SQL
 │   ├── mapas/               # mapa de exemplo de Brasília (.map, .gra), a rota de bicicleta e as ciclovias do DF
 │   ├── emergencia/          # SOS DF: locais de emergência e ocorrências da SSP-DF (gerados no PC)
@@ -671,6 +676,7 @@ Lista completa em [8. Problemas encontrados e soluções](docs/mirim_tutorial_3e
 - [x] Apps Morse (receber e transmitir) e Circuitos (eletrônica)
 - [x] App SQL: exercícios com um interpretador de SQL no próprio Mirim
 - [x] App Concursos: base geral do DF, com simulado e revisão dos erros
+- [x] App Pentest: laboratório de rede simulado, perguntas, portas e comandos
 - [ ] GPS: mapa sob demanda (baixar a próxima região perto da borda do mapa e ao longo da rota)
 - [ ] GPS: localização ao vivo para a família e alerta de possível queda (liga e desliga)
 - [ ] GPS: passeio sincronizado ao chegar (PC, servidor próprio ou Strava)
