@@ -383,7 +383,7 @@ Os exercícios, as descrições, as suas respostas e o progresso ficam **no cart
 | `respostas/<id>.py` | O código digitado no Mirim; começa com o enunciado em comentários |
 | `progresso.json` | Exercícios concluídos (todos os testes passaram) |
 
-Fluxo: abra o app **Web** e leia o exercício em **Estudo** no celular ou PC. A página continua aberta mesmo depois que o servidor é desligado. Depois, no Mirim, vá em **Estudo → Python** → nível → exercício → *Escrever solucao*. Ao sair do editor, o app oferece rodar os testes, e o resultado mostra cada chamada, o que a sua função devolveu e o que era esperado. Laços infinitos são interrompidos com **Esc três vezes**. Para criar exercícios novos, acrescente itens nos JSON ou um arquivo `4_meu_nivel.json` com o mesmo formato.
+Fluxo: abra o app **Web** e leia o exercício em **Estudo → Python** no celular ou PC. A página continua aberta mesmo depois que o servidor é desligado. Depois, no Mirim, vá em **Estudo → Python** → nível → exercício → *Escrever solucao*. Ao sair do editor, o app oferece rodar os testes, e o resultado mostra cada chamada, o que a sua função devolveu e o que era esperado. Laços infinitos são interrompidos com **Esc três vezes**. Para criar exercícios novos, acrescente itens nos JSON ou um arquivo `4_meu_nivel.json` com o mesmo formato.
 
 ### Cartões de memória
 
@@ -420,6 +420,10 @@ As questões do app **Concursos** ficam em `/sd/concursos` (vêm de [`sd/concurs
 
 O laboratório do app **Pentest** está em `/sd/perguntas/pentest_lab.json`: aparelhos, portas, missões e achados de uma rede que não existe. O "terminal" só lê esse arquivo. As perguntas ficam em `/sd/perguntas/pentest.txt` e os cartões de comandos em `/sd/pentest`. Use o que aprender somente em redes suas ou com autorização por escrito: invadir aparelho alheio é crime (Código Penal, art. 154-A).
 
+### Estudo no app Web
+
+A aba **Estudo** do app Web tem os mesmos apps da categoria no Mirim. Dá para ver o progresso, ler os exercícios de Python e SQL, buscar nos baralhos e treinar as questões com correção na própria página. Também dá para **criar baralhos, cartões, matérias e questões** sem editar o arquivo à mão. O progresso só muda quando você estuda no Mirim.
+
 ### Amiibo (NFC)
 
 Gravar amiibo exige o arquivo de chaves `key_retail.bin` (160 bytes), que **não é distribuído** com este projeto por questões de direitos autorais. Coloque o seu na raiz do cartão SD. Chaves e `.bin` de amiibo estão no `.gitignore`.
@@ -443,7 +447,7 @@ Em todas as telas: **setas** movem, **Enter** escolhe, **Esc** volta. Num progra
 | Tempo | Relógio e previsão (**C** cidade, **R** atualiza) |
 | Tarefas | Calendário e agenda (**N** nova, **D** concluída, **T** apaga) |
 | Estudo | Categoria com os apps de estudo: **Python**, **Cartões**, **Contas**, **Terminal**, **Morse**, **Circuitos**, **SQL**, **Concursos** e **Pentest** |
-| Estudo → Python | 30 exercícios de Python em 3 níveis (Iniciante, Intermediário, Avançado). Leia o enunciado no app Web (**Estudo**), digite a função no Mirim e rode os testes |
+| Estudo → Python | 30 exercícios de Python em 3 níveis (Iniciante, Intermediário, Avançado). Leia o enunciado no app Web (**Estudo → Python**), digite a função no Mirim e rode os testes |
 | Estudo → Cartões | Cartões de memória com repetição espaçada, sem internet. Vem com dois baralhos de inglês (básico e para programar): digite a tradução ou só vire o cartão (**S** inverte o sentido, **N** novos por dia, **L** lista) |
 | Estudo → Contas | Matemática rápida: 60 segundos, três níveis e recorde. A resposta certa passa sozinha; **Enter** desiste da conta e custa 2 segundos |
 | Estudo → Terminal | "Qual comando faz isto?": 80 comandos de terminal e Git no mesmo esquema dos cartões. Só compara o texto, não executa nada |
@@ -501,6 +505,7 @@ pocket_computer/
 │   ├── onibus.py            # app Ônibus: linhas do DF, horários, paradas, acompanhar a viagem com o GPS
 │   ├── onibus_dados.py      # download dos dados abertos da Semob-DF e consultas (linhas, paradas, horários)
 │   ├── web_onibus.py        # aba Ônibus do app Web: busca, mapa da linha, horários e ônibus ao vivo
+│   ├── web_estudo.py        # aba Estudo do app Web: progresso, baralhos, questões, SQL e Python
 │   ├── telas.py             # listas, avisos e cores do texto usados pelos apps GPS e Ônibus
 │   ├── emergencia.py        # app SOS DF: perto de mim, telefones, alertas da cidade e ocorrências por região
 │   ├── emergencia_dados.py  # dados do SOS DF: CNES, INMET, Open-Meteo, InfoDengue, ANA e consultas
