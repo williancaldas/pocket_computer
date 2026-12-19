@@ -494,18 +494,26 @@ def receber(cfg):
         web.registrar_rotas()
     import web_gps
     recebida = [None]
-    web_gps.AO_SALVAR = lambda nome: recebida.__setitem__(0, nome)
-    ui.screen('Receber rota do celular', 'Esc cancela')
+
+    def chegou(nome):                        # lista nao tem __setitem__ no MicroPython
+        recebida[0] = nome
+    web_gps.AO_SALVAR = chegou
     url = 'http://%s/gps/mapa?m=%s' % (ip, cfg.get('mapa', ''))
-    TL.linha(0, '1. No celular, entre em', TL.T_CINZA)
-    TL.linha(1, como, TL.T_BRANCO)
-    TL.linha(3, '2. Abra no navegador', TL.T_CINZA)
-    TL.linha(4, url[:ui.COLS], TL.T_AMARELO)
-    if len(url) > ui.COLS:
-        TL.linha(5, url[ui.COLS:], TL.T_AMARELO)
-    TL.linha(7, '3. Toque o destino no mapa (ou busque),', TL.T_CINZA)
-    TL.linha(8, '   marque "usar no Mirim" e salve.', TL.T_CINZA)
-    TL.linha(10, 'A rota abre aqui sozinha.', TL.T_VERDE)
+
+    def tela():
+        ui.screen('Receber rota do celular', 'Esc cancela')
+        TL.linha(0, '1. No celular, entre em', TL.T_CINZA)
+        TL.linha(1, como, TL.T_BRANCO)
+        TL.linha(3, '2. Abra no navegador', TL.T_CINZA)
+        TL.linha(4, url[:ui.COLS], TL.T_AMARELO)
+        if len(url) > ui.COLS:
+            TL.linha(5, url[ui.COLS:], TL.T_AMARELO)
+        TL.linha(7, '3. Toque o destino no mapa (ou busque),', TL.T_CINZA)
+        TL.linha(8, '   marque "usar no Mirim" e salve.', TL.T_CINZA)
+        TL.linha(10, 'A rota abre aqui sozinha.', TL.T_VERDE)
+    tela()
+    import acesso
+    porteiro = acesso.Porteiro(tela)                         # celular novo: o pedido de acesso aparece aqui
 
     async def vigia():
         while True:
@@ -513,7 +521,7 @@ def receber(cfg):
                 await asyncio.sleep_ms(1500)                 # deixa a resposta chegar no celular
                 web.app.shutdown()
                 return
-            if ui.key_available() and ui.getkey() == 'esc':
+            if not porteiro.olha() and ui.key_available() and ui.getkey() == 'esc':
                 web.app.shutdown()
                 return
             await asyncio.sleep_ms(150)

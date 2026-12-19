@@ -11,7 +11,7 @@ APP = 'Mirim'
 SYSTEM = ('tema.py', 'boot.py', 'main.py', 'term.py', 'ui.py', 'edit.py', 'shell.py',
           'logo.py', 'sdcard.py', 'storage.py', 'icons.py', 'player.py', 'pn532.py', 'nfc.py', 'amiibo.py', 'amiitool.py',
           'web.py', 'microdot.py', 'bateria.py', 'canvas.py', 'tempo.py', 'tarefas.py', 'metricas.py',
-          'relogio.py', 'estudo.py', 'gps.py', 'mapas.py', 'web_gps.py', 'gps_online.py', 'bussola.py', 'onibus.py', 'onibus_dados.py', 'web_onibus.py', 'web_estudo.py', 'telas.py', 'painel.py', 'espera.py', 'monitor.py', 'wifi.py', 'cartoes.py', 'quiz.py', 'contas.py', 'morse.py', 'circuitos.py', 'sql.py', 'sqlmini.py', 'concursos.py', 'pentest.py', 'pentest_lab.py', 'comandos.py', 'emergencia.py', 'emergencia_dados.py', 'ciclovias.py')   # nao aparecem na lista nem podem ser sobrescritos
+          'relogio.py', 'estudo.py', 'gps.py', 'mapas.py', 'web_gps.py', 'gps_online.py', 'bussola.py', 'onibus.py', 'onibus_dados.py', 'web_onibus.py', 'web_estudo.py', 'acesso.py', 'telas.py', 'painel.py', 'espera.py', 'monitor.py', 'wifi.py', 'cartoes.py', 'quiz.py', 'contas.py', 'morse.py', 'circuitos.py', 'sql.py', 'sqlmini.py', 'concursos.py', 'pentest.py', 'pentest_lab.py', 'comandos.py', 'emergencia.py', 'emergencia_dados.py', 'ciclovias.py')   # nao aparecem na lista nem podem ser sobrescritos
 
 FLASH, SD = '/', storage.MOUNT
 OCIOSO_MIN = 3        # minutos sem teclas no menu para abrir o app Tempo como protetor de tela (0 = nunca)
