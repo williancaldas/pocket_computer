@@ -7,6 +7,7 @@
 #   [Viagem]                                                  tema dos cartoes seguintes
 #   airport | aeroporto | The airport is far. | O aeroporto fica longe.
 #   frente  | verso (varias respostas: separe com ;) | exemplo | traducao do exemplo      (exemplos opcionais)
+# Com "# correcao: exata" maiusculas, tracos e simbolos contam (comandos). Para escrever | use \|
 #
 # O que voce ja estudou fica em /sd/cartoes/progresso/NOME.txt, uma linha por resposta (a ultima vale):
 #   sentido|frente|caixa|dia de rever|acertos|erros|dia em que foi visto      e   *||dia|respostas|certas
@@ -17,9 +18,7 @@ from random import getrandbits
 import ui, storage
 import painel as P
 
-PASTA = storage.MOUNT + '/cartoes'
-PROG = PASTA + '/progresso'
-CONFIG = PROG + '/config.json'
+PASTA = PROG = CONFIG = TITULO = ''                # run() escolhe: /sd/cartoes ou a pasta de outro app (comandos.py)
 DIAS = (0, 1, 3, 7, 15, 30, 60, 120)     # dias ate rever, por caixa
 SABE = 4                                 # desta caixa em diante o cartao conta como aprendido
 NOVOS = (5, 10, 15, 20, 30)
@@ -28,6 +27,13 @@ ARTIGOS = ('to ', 'the ', 'a ', 'an ', 'o ', 'os ', 'as ', 'um ', 'uma ')
 
 
 # ---------------- baralhos ----------------
+def usa_pasta(nome):
+    global PASTA, PROG, CONFIG
+    PASTA = storage.MOUNT + '/' + nome
+    PROG = PASTA + '/progresso'
+    CONFIG = PROG + '/config.json'
+
+
 def arquivos():
     try:
         return sorted(f for f in os.listdir(PASTA) if f.endswith('.txt') and not f.startswith('.'))
@@ -39,6 +45,7 @@ class Baralho:
     def __init__(self, arq):
         self.nome = arq[:-4]
         self.titulo, self.frente, self.verso = self.nome, 'Frente', 'Verso'
+        self.correcao = ''
         self.cartoes = []                                  # (frente, [respostas], exemplo, traducao, tema)
         tema, vistos = '', set()
         with open(PASTA + '/' + arq) as f:
@@ -49,16 +56,18 @@ class Baralho:
                 if ln.startswith('#'):
                     k, _, v = ln[1:].partition(':')
                     k, v = k.strip().lower(), v.strip()
-                    if v and k in ('titulo', 'frente', 'verso'):
+                    if v and k in ('titulo', 'frente', 'verso', 'correcao'):
                         setattr(self, k, v)
                 elif ln.startswith('[') and ln.endswith(']'):
                     tema = ln[1:-1].strip()
                 elif '|' in ln:
-                    p = [x.strip() for x in ln.split('|')] + ['', '']
+                    p = [x.strip().replace('\x01', '|') for x in ln.replace('\\|', '\x01').split('|')] + ['', '']
                     resp = [x.strip() for x in p[1].split(';') if x.strip()]
                     if p[0] and resp and p[0] not in vistos:
                         vistos.add(p[0])
                         self.cartoes.append((p[0], resp, p[2], p[3], tema))
+        self.exata = self.correcao == 'exata'
+        self.norma = norma_exata if self.exata else norma
         c = _config().get(self.nome, {})
         self.novos = c.get('novos', 10)
         self.sentido = c.get('sentido', 'f')               # 'f' mostra a frente, 'v' mostra o verso
@@ -152,24 +161,26 @@ class Baralho:
 
     def resposta(self, i):
         c = self.cartoes[i]
+        if self.exata:
+            return c[1][0]                                 # um comando so; os outros aparecem na lista
         return ', '.join(c[1]) if self.sentido == 'f' else c[0]
 
     def confere(self, i, texto):
         """'certo', 'quase' (um erro de digitacao), 'outra' (palavra certa de outro cartao) ou 'errado'."""
         c = self.cartoes[i]
         aceitas = c[1] if self.sentido == 'f' else [c[0]]
-        t = norma(texto)
+        t = self.norma(texto)
         certas = set()
         for a in aceitas:
-            certas.add(norma(a))
-            certas.add(norma(sem_parenteses(a)))
+            certas.add(self.norma(a))
+            certas.add(self.norma(sem_parenteses(a)))
         certas.discard('')
         if t in certas:
             return 'certo'
         if self.sentido == 'v':
-            meus = set([norma(x) for x in c[1]])
+            meus = set([self.norma(x) for x in c[1]])
             for o in self.cartoes:
-                if norma(o[0]) == t and any([norma(x) in meus for x in o[1]]):
+                if self.norma(o[0]) == t and any([self.norma(x) in meus for x in o[1]]):
                     return 'outra'
         if any([len(a) >= 5 and perto(a, t) for a in certas]):
             return 'quase'
@@ -202,6 +213,13 @@ def norma(s):
         if s.startswith(a):
             return s[len(a):]
     return s
+
+
+def norma_exata(s):
+    """Para comandos: iguala os espacos, as aspas e a ordem das letras de uma opcao (-la = -al)."""
+    s = s.replace("'", '"').replace('>>', ' >> ') if '>>' in s else s.replace("'", '"').replace('>', ' > ')
+    ps = s.replace('|', ' | ').replace('&&', ' && ').split()
+    return ' '.join(['-' + ''.join(sorted(p[1:])) if p[0] == '-' and p[1:].isalpha() else p for p in ps])
 
 
 def perto(a, b):
@@ -252,28 +270,6 @@ def em_dias(n):
 
 
 # ---------------- telas ----------------
-def grande(s, y, cor, maximo=3):
-    """Texto no centro, no maior tamanho que couber em ate duas linhas. Devolve o y de baixo."""
-    s = ui.sem_acento(s)
-    for e in range(maximo, 0, -1):
-        ls = P.quebrar(s, 296 // (8 * e))
-        if len(ls) == 1 or (e < 3 and len(ls) <= 2) or e == 1:
-            break
-    for ln in ls[:3]:
-        x = (P.W - len(ln) * 8 * e) // 2
-        if e == 1:
-            P.c.text(ln, x, y, cor)
-        else:
-            P.c.text2(ln, x, y, cor, e)
-        y += 8 * e + 6
-    return y
-
-
-def centro(s, y, cor):
-    s = ui.sem_acento(s)[:38]
-    P.c.text(s, (P.W - len(s) * 8) // 2, y, cor)
-
-
 def apresenta(b, i, estado):
     """Primeira vez do cartao: mostra os dois lados. False = Esc."""
     c = b.cartoes[i]
@@ -281,8 +277,8 @@ def apresenta(b, i, estado):
         P.moldura('CARTAO NOVO', estado, rodape='Enter continua  Esc termina')
         P.texto(c[4], 8, 22, P.DIM, 38)
         P.quadro(8, 36, P.W - 16, 92)
-        y = grande(b.pergunta(i), 50, P.BRANCO)
-        grande(b.resposta(i), max(y + 6, 88), P.VERDE, 2)
+        y = P.grande(b.pergunta(i), 50, P.BRANCO)
+        P.grande(b.resposta(i), max(y + 6, 88), P.VERDE, 2)
         y = P.paragrafo(c[2], 12, 144, P.TXT, 37, 3, 12)
         P.paragrafo(c[3], 12, y + 4, P.DIM, 37, 3, 12)
         P.mostra()
@@ -299,14 +295,14 @@ def pergunta(b, i, estado):
     de, para = (b.frente, b.verso) if b.sentido == 'f' else (b.verso, b.frente)
     buf = ''
     while True:
-        P.moldura('CARTOES', estado, rodape='Enter vira  Esc termina')
+        P.moldura(TITULO, estado, rodape='Enter vira  Esc termina')
         P.texto(c[4], 8, 22, P.DIM, 24)
         P.direita(ui.sem_acento(de).upper()[:12], P.W - 8, 22, P.DIM)
         P.quadro(8, 36, P.W - 16, 92)
-        grande(b.pergunta(i), 66, P.BRANCO)
+        P.grande(b.pergunta(i), 66, P.BRANCO)
         if b.sentido == 'v' and c[3]:
             P.paragrafo(c[3], 12, 136, P.DIM, 37, 2, 12)   # o exemplo ajuda a saber qual palavra e
-        P.texto('EM %s:' % ui.sem_acento(para).upper(), 12, 168, P.DIM, 36)
+        P.texto(('%s:' if b.exata else 'EM %s:') % ui.sem_acento(para).upper(), 12, 168, P.DIM, 36)
         P.quadro(8, 180, P.W - 16, 22, False)
         s = buf[-35:]
         P.c.text(s, 14, 187, P.BRANCO)
@@ -336,10 +332,10 @@ def vira(b, i, texto, estado):
     s = b.situacao(i)
     cx = s[0] if s else 0
     while True:
-        P.moldura('CARTOES', estado, rodape='1 2 3 ou setas e Enter')
-        centro(b.pergunta(i), 24, P.DIM)
+        P.moldura(TITULO, estado, rodape='1 2 3 ou setas e Enter')
+        P.centro(b.pergunta(i), 24, P.DIM)
         P.quadro(8, 38, P.W - 16, 52)
-        grande(b.resposta(i), 48, P.BRANCO, 2)
+        P.grande(b.resposta(i), 48, P.BRANCO, 2)
         y = 98
         if texto:
             P.texto(v, 12, y, cor, 37)
@@ -436,7 +432,7 @@ def lista(b):
         if sel is None:
             return
         c = b.cartoes[sel]
-        P.aviso(b.titulo.upper()[:20], [c[0], ', '.join(c[1]), '', c[2], c[3]], P.VERDE)
+        P.aviso(b.titulo.upper()[:20], [c[0], (' ou ' if b.exata else ', ').join(c[1]), '', c[2], c[3]], P.VERDE)
 
 
 def tela_baralho(b):
@@ -467,7 +463,10 @@ def tela_baralho(b):
             P.texto(nome, P.DX, y, P.DIM)
             P.direita(str(q), P.W - 8, y, P.TXT)
             P.barra(P.DX, y + 13, P.DL - 2, q / max(1, total), cor)
-        for n, (t, s) in enumerate((('S', '%s > %s' % (de, para)), ('N', '%d novos por dia' % b.novos), ('L', 'Ver os cartoes'))):
+        op = [('N', '%d novos por dia' % b.novos), ('L', 'Ver os cartoes')]
+        if not b.exata:
+            op.insert(0, ('S', '%s > %s' % (de, para)))
+        for n, (t, s) in enumerate(op):
             P.texto(t, 8, 170 + n * 13, P.VERDE)
             P.texto(s, 26, 170 + n * 13, P.TXT, 34)
         if not relogio.valida():
@@ -476,7 +475,7 @@ def tela_baralho(b):
         k = ui.getkey()
         if k == 'esc':
             return
-        if k in ('s', 'S'):
+        if k in ('s', 'S') and not b.exata:
             b.sentido = 'v' if b.sentido == 'f' else 'f'
             _salva_config(b)
         elif k in ('n', 'N'):
@@ -489,18 +488,21 @@ def tela_baralho(b):
                 if not novos:
                     P.aviso(b.titulo.upper()[:20], ['Tudo em dia!', 'Nenhum cartao para hoje. Volte amanha.'], P.VERDE)
                     continue
-                if not ui.confirm('Cartoes', 'Voce ja fez os cartoes de hoje. Ver mais %d novos?' % min(5, len(novos))):
+                if not ui.confirm(b.titulo, 'Voce ja fez os cartoes de hoje. Ver mais %d novos?' % min(5, len(novos))):
                     continue
                 cota = min(5, len(novos))
             estuda(b, rever, novos[:cota], hoje)
 
 
-def run():
+def run(pasta='cartoes', titulo='Cartoes'):
+    global TITULO
+    TITULO = titulo.upper()
+    usa_pasta(pasta)
     if not storage.mounted():
         storage.mount()
     if not arquivos():
-        ui.message('Cartoes', ['Nenhum baralho encontrado.', '', 'Copie a pasta sd/cartoes do',
-                               'repositorio para /sd/cartoes', 'no cartao SD.'])
+        ui.message(titulo, ['Nenhum baralho encontrado.', '', 'Copie a pasta sd/%s do' % pasta,
+                            'repositorio para /sd/' + pasta, 'no cartao SD.'])
         return
     try:
         try:
@@ -510,19 +512,19 @@ def run():
         sel = 0
         while True:
             import espera
-            espera.abrir('Cartoes', 'Abrindo os baralhos', atraso=250)
+            espera.abrir(titulo, 'Abrindo os baralhos', atraso=250)
             bs = [Baralho(a) for a in arquivos()]
             itens = []
             for b in bs:
                 rever, novos, entrou = b.separa(dia_de_hoje(b))
                 itens.append((b.titulo, '%d para rever   %d novos hoje' % (len(rever), min(len(novos), max(0, b.novos - entrou)))))
-            sel = P.lista('CARTOES', itens, sel, rodape='setas  Enter abre  Esc volta')
+            sel = P.lista(TITULO, itens, sel, rodape='setas  Enter abre  Esc volta')
             if sel is None:
                 return
             if bs[sel].cartoes:
                 tela_baralho(bs[sel])
             else:
-                P.aviso('CARTOES', ['Baralho vazio', 'Cada linha do arquivo e: frente | verso'])
+                P.aviso(TITULO, ['Baralho vazio', 'Cada linha do arquivo e: frente | verso'])
     except OSError as e:
         ui.message('Erro', ['Nao li ou gravei no cartao SD.', str(e), '', 'O que ja foi respondido ficou salvo.'])
     finally:

@@ -156,6 +156,28 @@ def paragrafo(s, x, y, cor, larg, linhas=99, lh=10):
     return y
 
 
+def grande(s, y, cor, maximo=3):
+    """Texto no centro, no maior tamanho que couber em ate duas linhas. Devolve o y de baixo."""
+    s = ui.sem_acento(s)
+    for e in range(maximo, 0, -1):
+        ls = quebrar(s, 296 // (8 * e))
+        if len(ls) == 1 or (e < 3 and len(ls) <= 2) or e == 1:
+            break
+    for ln in ls[:3]:
+        x = (W - len(ln) * 8 * e) // 2
+        if e == 1:
+            c.text(ln, x, y, cor)
+        else:
+            c.text2(ln, x, y, cor, e)
+        y += 8 * e + 6
+    return y
+
+
+def centro(s, y, cor):
+    s = ui.sem_acento(s)[:38]
+    c.text(s, (W - len(s) * 8) // 2, y, cor)
+
+
 def aviso(titulo, linhas, cor=AMARELO, rodape='Enter continua'):
     """Mensagem: a primeira linha na cor, as outras em texto comum. '' deixa um espaco."""
     moldura(titulo, rodape=rodape)

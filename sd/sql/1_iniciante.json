@@ -1,0 +1,108 @@
+{
+ "nivel": "Iniciante",
+ "resumo": "SELECT, WHERE, ORDER BY e LIMIT",
+ "exercicios": [
+  {
+   "id": "a01",
+   "titulo": "Tudo da tabela",
+   "pergunta": "Mostre todas as colunas e todas as linhas da tabela clientes.",
+   "tabelas": [
+    "clientes"
+   ],
+   "dica": "O asterisco (*) quer dizer todas as colunas: SELECT * FROM tabela",
+   "solucao": "SELECT * FROM clientes"
+  },
+  {
+   "id": "a02",
+   "titulo": "Só algumas colunas",
+   "pergunta": "Mostre o nome e a cidade de todos os clientes, nessa ordem.",
+   "tabelas": [
+    "clientes"
+   ],
+   "dica": "Escreva as colunas depois do SELECT, separadas por vírgula.",
+   "solucao": "SELECT nome, cidade FROM clientes"
+  },
+  {
+   "id": "a03",
+   "titulo": "Filtrar por texto",
+   "pergunta": "Mostre o nome dos clientes de Taguatinga.",
+   "tabelas": [
+    "clientes"
+   ],
+   "dica": "O texto vai entre aspas simples: WHERE coluna = 'texto'",
+   "solucao": "SELECT nome FROM clientes WHERE cidade = 'Taguatinga'"
+  },
+  {
+   "id": "a04",
+   "titulo": "Filtrar por número",
+   "pergunta": "Mostre o nome e o preço dos produtos que custam mais de 100.",
+   "tabelas": [
+    "produtos"
+   ],
+   "dica": "Número vai sem aspas: WHERE coluna > 100",
+   "solucao": "SELECT nome, preco FROM produtos WHERE preco > 100"
+  },
+  {
+   "id": "a05",
+   "titulo": "Duas condições",
+   "pergunta": "Mostre o nome dos produtos do tipo seguranca que custam menos de 100.",
+   "tabelas": [
+    "produtos"
+   ],
+   "dica": "Junte as duas condições com AND.",
+   "solucao": "SELECT nome FROM produtos WHERE tipo = 'seguranca' AND preco < 100"
+  },
+  {
+   "id": "a06",
+   "titulo": "Uma ou outra",
+   "pergunta": "Mostre o nome dos clientes que moram na Asa Sul ou na Asa Norte.",
+   "tabelas": [
+    "clientes"
+   ],
+   "dica": "Use OR, ou então IN com a lista entre parênteses.",
+   "solucao": "SELECT nome FROM clientes WHERE cidade IN ('Asa Sul', 'Asa Norte')"
+  },
+  {
+   "id": "a07",
+   "titulo": "Em ordem",
+   "pergunta": "Mostre o nome e o preço dos produtos, do mais caro para o mais barato.",
+   "tabelas": [
+    "produtos"
+   ],
+   "dica": "ORDER BY coluna DESC ordena do maior para o menor.",
+   "solucao": "SELECT nome, preco FROM produtos ORDER BY preco DESC",
+   "ordem": true
+  },
+  {
+   "id": "a08",
+   "titulo": "Os três primeiros",
+   "pergunta": "Mostre o nome dos três produtos mais baratos, começando pelo mais barato.",
+   "tabelas": [
+    "produtos"
+   ],
+   "dica": "Ordene pelo preço e termine com LIMIT.",
+   "solucao": "SELECT nome FROM produtos ORDER BY preco LIMIT 3",
+   "ordem": true
+  },
+  {
+   "id": "a09",
+   "titulo": "Parte do texto",
+   "pergunta": "Mostre o nome dos produtos que começam com a letra B.",
+   "tabelas": [
+    "produtos"
+   ],
+   "dica": "No LIKE, o % vale qualquer trecho: 'B%'",
+   "solucao": "SELECT nome FROM produtos WHERE nome LIKE 'B%'"
+  },
+  {
+   "id": "a10",
+   "titulo": "Sem repetir",
+   "pergunta": "Mostre as cidades dos clientes, sem repetir nenhuma.",
+   "tabelas": [
+    "clientes"
+   ],
+   "dica": "Ponha DISTINCT logo depois do SELECT.",
+   "solucao": "SELECT DISTINCT cidade FROM clientes"
+  }
+ ]
+}

@@ -1,0 +1,54 @@
+# titulo: Terminal (Mac e Linux)
+# frente: Tarefa
+# verso: Comando
+# correcao: exata
+
+[Andar pelas pastas]
+Mostre a pasta em que você está | pwd | pwd: print working directory.
+Liste os arquivos da pasta | ls | ls: list.
+Liste com detalhes, até os ocultos | ls -la; ls -l -a; ls -a -l | -l mostra detalhes; -a inclui os que começam com ponto.
+Entre na pasta projetos | cd projetos; cd projetos/; cd ./projetos | cd: change directory.
+Volte para a pasta de cima | cd ..; cd ../ | Dois pontos são a pasta de cima; um ponto é a atual.
+Vá para a sua pasta pessoal | cd; cd ~ | O til (~) é a sua pasta pessoal.
+Volte para a pasta anterior | cd - | Funciona como um "voltar".
+
+[Arquivos e pastas]
+Crie a pasta fotos | mkdir fotos | mkdir: make directory.
+Crie a pasta a/b/c, com as do meio | mkdir -p a/b/c | -p cria as pastas que faltam no caminho.
+Crie o arquivo vazio notas.txt | touch notas.txt | Se o arquivo já existe, só muda a data dele.
+Copie a.txt para b.txt | cp a.txt b.txt | cp: copy. Se b.txt existir, é substituído.
+Copie a pasta fotos para backup | cp -r fotos backup; cp -R fotos backup | -r copia tudo o que há dentro.
+Mude o nome de a.txt para b.txt | mv a.txt b.txt | mv move e também renomeia.
+Apague o arquivo velho.txt | rm velho.txt | Não passa pela lixeira: não dá para desfazer.
+Apague a pasta tmp e o que há nela | rm -r tmp; rm -rf tmp; rm -R tmp; rm -r tmp/ | Confira a pasta antes: não dá para desfazer.
+Apague a pasta vazia teste | rmdir teste | Só funciona se a pasta estiver vazia.
+
+[Ler e procurar]
+Mostre o conteúdo de notas.txt | cat notas.txt | Para arquivos longos, prefira less.
+Leia log.txt página por página | less log.txt; more log.txt | No less, a barra / procura e q sai.
+Mostre as 5 primeiras linhas de a.txt | head -n 5 a.txt; head -5 a.txt | Sem -n, o head mostra 10 linhas.
+Mostre as 5 últimas linhas de a.txt | tail -n 5 a.txt; tail -5 a.txt | Sem -n, o tail mostra 10 linhas.
+Acompanhe log.txt em tempo real | tail -f log.txt; tail -F log.txt | Ctrl+C para de acompanhar.
+Ache as linhas com erro em log.txt | grep erro log.txt; grep "erro" log.txt | Com -i, maiúsculas e minúsculas são iguais.
+Ache TODO em todos os arquivos daqui | grep -r TODO .; grep -r "TODO" .; grep -rn TODO .; grep -rn "TODO" . | -r entra nas pastas; -n mostra o número da linha.
+Conte as linhas de a.txt | wc -l a.txt | wc: word count. Com -w, conta palavras.
+Ache os arquivos .py a partir daqui | find . -name "*.py" | As aspas impedem o terminal de trocar o * antes.
+Compare a.txt com b.txt | diff a.txt b.txt; diff -u a.txt b.txt | Sem saída nenhuma, os arquivos são iguais.
+
+[Juntar comandos]
+Grave a saída de ls em lista.txt | ls > lista.txt | Um > apaga o que havia no arquivo.
+Acrescente a saída de ls a lista.txt | ls >> lista.txt | Dois >> escrevem no fim, sem apagar.
+Mostre a saída de ls em ordem inversa | ls \| sort -r; ls -r | A barra \| manda a saída para o próximo comando.
+Conte quantos itens há na pasta | ls \| wc -l | O ls não conta os arquivos ocultos.
+Rode make e, se der certo, make test | make && make test | && só continua se o primeiro der certo.
+
+[Sistema e rede]
+Mostre o espaço livre nos discos | df -h | -h escreve os tamanhos em MB e GB.
+Mostre o tamanho total da pasta fotos | du -sh fotos; du -sh fotos/ | -s soma tudo; -h deixa fácil de ler.
+Liste os processos de todos | ps aux; ps -ef | Para ver ao vivo, use top.
+Encerre o processo 1234 | kill 1234 | kill -9 força, mas só use se o comum falhar.
+Teste a conexão com mirim.local | ping mirim.local | No Mac e no Linux, Ctrl+C para o teste.
+Entre por SSH em 10.0.0.5 como ana | ssh ana@10.0.0.5 | SSH abre um terminal em outro computador.
+Deixe rodar.sh executável | chmod +x rodar.sh; chmod u+x rodar.sh | Depois, execute com ./rodar.sh
+Abra o manual do comando ls | man ls | Aperte q para sair do manual.
+Mostre os comandos já digitados | history | Ctrl+R procura no histórico.

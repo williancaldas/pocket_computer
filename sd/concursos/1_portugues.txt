@@ -1,0 +1,175 @@
+# nome: Português
+# Formato no topo de system/quiz.py. A tela do Mirim não mostra acentos: por isso as questões de crase perguntam onde ela entra.
+
+[Concordância]
+? Qual frase está de acordo com a norma-padrão?
++ Faz dois anos que ele saiu.
+- Fazem dois anos que ele saiu.
+- Vão fazer dois anos que ele saiu.
+- Devem fazer dois anos que ele saiu.
+= "Fazer" indicando tempo é impessoal: fica no singular, e o verbo auxiliar também (vai fazer, deve fazer).
+
+? Qual frase está de acordo com a norma-padrão?
++ Havia muitas pessoas na sala.
+- Haviam muitas pessoas na sala.
+- Houveram muitas pessoas na sala.
+- Existia muitas pessoas na sala.
+= "Haver" no sentido de existir é impessoal e fica no singular. Já "existir" concorda com o sujeito: existiam.
+
+? Qual frase está de acordo com a norma-padrão?
++ Vendem-se casas.
+- Vende-se casas.
+- Precisam-se de pedreiros.
+- Tratam-se de casos raros.
+= Em "vendem-se casas", casas é o sujeito. Com preposição (precisa-se de, trata-se de), o verbo fica no singular.
+
+[Crase]
+? Em qual frase o "a" leva crase?
++ Fui a feira ontem.
+- Fui a pé ontem.
+- Começou a chover.
+- Falei a ela sobre o caso.
+= Quem vai, vai a algum lugar: a + a feira = à feira. Não há crase antes de palavra masculina, verbo ou pronome pessoal.
+
+? Em qual frase o "a" ou "as" leva crase?
++ Chegou as duas horas.
+- Escreveu a lápis.
+- Voltou a Brasília.
+- Ficaram cara a cara.
+= Hora certa leva crase: às duas horas. Volto de Brasília, sem artigo: por isso voltou a Brasília.
+
+? Em "Refiro-me a esta lei", o "a" leva crase.
++ Errado
+- Certo
+= "Esta" não aceita artigo antes, então só há a preposição. Com "aquela" haveria: refiro-me àquela lei.
+
+[Regência]
+? Em qual frase a regência segue a norma-padrão?
++ Obedeça ao regulamento.
+- Obedeça o regulamento.
+- Prefiro café do que chá.
+- Cheguei em casa de meu pai.
+= Obedecer pede "a". Prefere-se uma coisa a outra. Chega-se a algum lugar, não em.
+
+? Aspirar, no sentido de desejar. Qual frase está certa?
++ O cargo a que aspiro é este.
+- O cargo que aspiro é este.
+- O cargo de que aspiro é este.
+- O cargo em que aspiro é este.
+= Quem aspira (deseja), aspira a algo. A preposição vai para antes do "que".
+
+[Pronomes]
+? Em qual frase o pronome está bem colocado?
++ Não me disseram a verdade.
+- Não disseram-me a verdade.
+- Nunca disseram-me a verdade.
+- Me disseram a verdade ontem.
+= Palavra negativa atrai o pronome para antes do verbo. E a norma-padrão não começa frase com "me".
+
+? Qual frase está correta?
++ Nada há entre mim e você.
+- Nada há entre eu e você.
+- Isto é para mim fazer.
+- Trouxe um livro para eu.
+= Depois de preposição, usa-se "mim". Só se usa "eu" quando ele é o sujeito do verbo: para eu fazer.
+
+[Pontuação]
+? Qual frase está pontuada corretamente?
++ Os alunos da noite chegaram cedo.
+- Os alunos da noite, chegaram cedo.
+- Os alunos, da noite chegaram cedo.
+= Não se separa o sujeito do verbo com uma vírgula só.
+
+? "Os servidores, que fizeram o curso, foram promovidos." Com as vírgulas, entende-se que:
++ Todos eles fizeram o curso
+- Só parte deles fez o curso
+- Nenhum deles fez o curso
+= Entre vírgulas, a oração é explicativa e vale para todos. Sem vírgulas, seria restritiva: só os que fizeram.
+
+[Conjunções]
+? Em "Estudou muito, porém não passou", a palavra "porém" indica:
++ Oposição
+- Causa
+- Conclusão
+- Condição
+= Porém, mas, contudo, todavia e entretanto são adversativas.
+
+? O que pode trocar "embora" em "Embora chovesse, saímos"?
++ Ainda que
+- Para que
+- Já que
+- Logo que
+= Embora e ainda que são concessivas: o fato não impede o outro. Já que indica causa, e para que, finalidade.
+
+? Em "Como estava doente, faltou", a palavra "como" indica:
++ Causa
+- Comparação
+- Conformidade
+- Finalidade
+= Equivale a "já que estava doente". No começo da frase, "como" costuma indicar causa.
+
+[Ortografia]
+? Qual frase está correta?
++ Ele passou mal depois do almoço.
+- Ele é um mal aluno.
+- Ela dormiu mau ontem.
+- O mal tempo atrasou o voo.
+= Mal é o contrário de bem; mau é o contrário de bom. Troque e veja qual serve.
+
+? Qual frase está correta?
++ Quero saber por que você faltou.
+- Quero saber porque você faltou.
+- Faltei por que estava doente.
+- Não sei o por que disso.
+= Separado na pergunta, mesmo indireta. Junto na resposta. Com artigo antes, é substantivo: o porquê.
+
+? Qual é a grafia certa?
++ exceção
+- excessão
+- exessão
+- esceção
+= Exceção vem de exceto, com cê. Não confunda com excesso.
+
+? A ... da Câmara começou cedo. Complete:
++ sessão
+- seção
+- cessão
+= Sessão é reunião. Seção é parte ou departamento. Cessão é o ato de ceder.
+
+? Em qual frase o "a" deve virar "há"?
++ Cheguei a duas horas e já comi.
+- Chego daqui a duas horas.
+- Moro a dois km daqui.
+- Daqui a pouco eu saio.
+= Há indica tempo que já passou. Para o futuro e para distância, usa-se "a".
+
+[Vocabulário]
+? Ratificar um ato é:
++ Confirmá-lo
+- Corrigi-lo
+- Cancelá-lo
+- Adiá-lo
+= Ratificar é confirmar. Retificar, com "e", é corrigir.
+
+[Sintaxe]
+? Qual é a voz passiva de "A banca corrigiu as provas"?
++ As provas foram corrigidas pela banca
+- As provas eram corrigidas pela banca
+- As provas são corrigidas pela banca
+- A banca tinha corrigido as provas
+= O tempo do verbo se mantém: corrigiu (pretérito perfeito) vira foram corrigidas.
+
+? Em "Choveu muito ontem", o sujeito é:
++ Inexistente
+- Oculto
+- Indeterminado
+- Simples
+= Verbo de fenômeno da natureza é impessoal: a oração não tem sujeito.
+
+[Interpretação]
+? "Nem todos os candidatos foram aprovados." Conclui-se que:
++ Ao menos um não foi aprovado
+- Nenhum foi aprovado
+- A maioria foi aprovada
+- A maioria não foi aprovada
+= "Nem todos" só garante que existe ao menos um de fora. Nada diz sobre a quantidade.
