@@ -1,0 +1,228 @@
+# nome: Dir. administrativo
+# Cada questão de lei tem a linha "confere", comparada com o texto do Planalto em 19/12/2026.
+
+[Poderes]
+? Interditar um restaurante sem higiene é exemplo do poder:
++ De polícia
+- Hierárquico
+- Disciplinar
+- Regulamentar
+= O poder de polícia limita atividades dos particulares pelo interesse público. O disciplinar pune servidores e quem tem vínculo com a Administração.
+
+[Lei 9.784, art. 53]
+? Um ato com vício de legalidade deve ser:
++ Anulado
+- Revogado
+- Arquivado
+- Mantido
+= Anula-se o ilegal. Revoga-se o que é legal, mas deixou de ser conveniente ou oportuno.
+# confere: l9784 53 | deve anular seus próprios atos, quando eivados de vício de legalidade
+
+[Lei 9.784, art. 54]
+? Um ato ilegal favoreceu alguém de boa-fé. A Administração pode anulá-lo em até:
++ 5 anos
+- 2 anos
+- 3 anos
+- 10 anos
+= O prazo conta da data do ato. Se houver má-fé comprovada, ele não vale.
+# confere: l9784 54 | decai em cinco anos
+
+[Lei 9.784, art. 55]
+? Convalidar um ato administrativo é:
++ Corrigir um defeito sanável
+- Extinguir o ato por ser ilegal
+- Extinguir por conveniência
+- Publicá-lo no Diário Oficial
+= Só se não houver lesão ao interesse público nem prejuízo a terceiros.
+# confere: l9784 55 | defeitos sanáveis poderão ser convalidados
+
+[Lei 9.784, art. 13]
+? O que NÃO pode ser delegado?
++ A decisão de recursos administrativos
+- A assinatura de ofícios
+- O atendimento ao público
+- A instrução de um processo
+= Também não: atos de caráter normativo e matérias de competência exclusiva do órgão.
+# confere: l9784 13 | a decisão de recursos administrativos
+
+[Lei 9.784, art. 14]
+? A decisão tomada por delegação é considerada editada por quem?
++ Pelo delegado (quem recebeu)
+- Pelo delegante (quem passou)
+- Pelos dois
+- Pelo órgão superior
+= O delegado responde por ela. E o delegante pode revogar a delegação a qualquer tempo.
+# confere: l9784 14 | considerar-se-ão editadas pelo delegado
+
+[Lei 9.784, art. 49]
+? Depois de concluída a instrução, a Administração tem quantos dias para decidir?
++ Até 30, prorrogáveis por igual período
+- Até 10, sem prorrogação
+- Até 60, sem prorrogação
+- Até 15, prorrogáveis por igual período
+= A prorrogação precisa ser motivada de forma expressa.
+# confere: l9784 49 | prazo de até trinta dias para decidir, salvo prorrogação por igual período
+
+[Lei 9.784, art. 59]
+? Sem regra específica, qual é o prazo para o recurso administrativo?
++ 10 dias
+- 5 dias
+- 15 dias
+- 30 dias
+= Conta da ciência ou da divulgação oficial da decisão.
+# confere: l9784 59 | é de dez dias o prazo para interposição de recurso administrativo
+
+[Lei 9.784, art. 57]
+? Por quantas instâncias, no máximo, tramita o recurso administrativo?
++ 3
+- 2
+- 4
+- 5
+= Salvo se outra lei disser diferente.
+# confere: l9784 57 | no máximo por três instâncias administrativas
+
+[Lei 9.784, art. 56]
+? Em regra, é preciso pagar caução para recorrer na via administrativa.
++ Errado
+- Certo
+= O recurso não depende de caução, salvo exigência legal.
+# confere: l9784 56 | independe de caução
+
+[Lei 9.784, art. 65]
+? A revisão de um processo que aplicou sanção pode aumentar a sanção.
++ Errado
+- Certo
+= A revisão não pode agravar. Já no recurso isso pode ocorrer, e o recorrente tem de ser avisado antes (art. 64).
+# confere: l9784 65 | não poderá resultar agravamento da sanção
+# confere: l9784 64 | puder decorrer gravame à situação do recorrente
+
+[Improbidade, art. 1º]
+? Para haver improbidade administrativa, basta a culpa grave do agente.
++ Errado
+- Certo
+= Desde a Lei 14.230, de 2021, só há improbidade com dolo, inclusive no prejuízo ao erário.
+# confere: l8429 1 | as condutas dolosas tipificadas
+
+[Improbidade, art. 10]
+? Permitir, com dolo, a compra de um bem acima do preço de mercado é improbidade que:
++ Causa prejuízo ao erário
+- Gera enriquecimento ilícito
+- Só atenta contra os princípios
+= Se o agente recebesse vantagem para isso, seria enriquecimento ilícito (art. 9º).
+# confere: l8429 10 | por preço superior ao de mercado
+
+[Improbidade, art. 12]
+? No enriquecimento ilícito, os direitos políticos podem ser suspensos por até:
++ 14 anos
+- 12 anos
+- 10 anos
+- 8 anos
+= No prejuízo ao erário, até 12 anos. Contra os princípios, não há mais essa suspensão.
+# confere: l8429 12 | suspensão dos direitos políticos até 14 (catorze) anos
+# confere: l8429 12 | suspensão dos direitos políticos até 12 (doze) anos
+
+[Improbidade, art. 23]
+? A ação de improbidade prescreve em:
++ 8 anos, contados do fato
+- 5 anos, contados do fato
+- 5 anos após o fim do mandato
+- 10 anos, contados do fato
+= Nas infrações permanentes, conta do dia em que elas cessaram.
+# confere: l8429 23 | prescreve em 8 (oito) anos, contados a partir da ocorrência do fato
+
+[Lei 14.133, art. 28]
+? Qual destas NÃO é modalidade de licitação na Lei 14.133?
++ Tomada de preços
+- Pregão
+- Leilão
+- Diálogo competitivo
+= São cinco: pregão, concorrência, concurso, leilão e diálogo competitivo. Tomada de preços e convite ficaram na lei antiga.
+# confere: l14133 28 | diálogo competitivo
+
+[Lei 14.133, art. 6º]
+? Para vender bens móveis inservíveis a quem der mais, usa-se:
++ Leilão
+- Pregão
+- Concurso
+- Concorrência
+= O leilão serve para alienar imóveis ou móveis inservíveis ou apreendidos.
+# confere: l14133 6 | leilão: modalidade de licitação para alienação de bens imóveis ou de bens móveis inservíveis
+
+? O concurso, como modalidade de licitação, serve para escolher:
++ Trabalho técnico, científico ou artístico
+- Servidores efetivos
+- Obras de engenharia
+- O menor preço de um produto
+= Não confunda com o concurso público, que seleciona pessoas para cargos.
+# confere: l14133 6 | concurso: modalidade de licitação para escolha de trabalho técnico, científico ou artístico
+
+[Lei 14.133, art. 17]
+? Em regra, a habilitação vem:
++ Depois do julgamento
+- Antes das propostas
+- Antes do edital
+- Depois da homologação
+= Só se confere a documentação de quem está ganhando. Inverter é possível, com motivo e previsão no edital.
+# confere: l14133 17 | IV - de julgamento; V - de habilitação
+
+[Lei 14.133, art. 74]
+? A licitação é inexigível quando:
++ A competição é inviável
+- O valor é baixo
+- Há guerra
+- A licitação anterior deu deserta
+= Os outros casos são de licitação dispensável (art. 75): a competição seria possível, mas a lei permite não fazer.
+# confere: l14133 74 | É inexigível a licitação quando inviável a competição
+# confere: l14133 75 | guerra
+
+? Contratar um cantor consagrado pelo público, direto com ele, é caso de:
++ Inexigibilidade
+- Dispensa
+- Pregão
+- Concurso
+= Não dá para comparar artistas por critério objetivo. Tem de ser direto ou com empresário exclusivo.
+# confere: l14133 74 | consagrado pela crítica especializada ou pela opinião pública
+
+[Lei 12.527, art. 3º]
+? Na Lei de Acesso à Informação, o sigilo é:
++ A exceção
+- A regra geral
+- Decidido por cada servidor
+- Proibido em todos os casos
+= A publicidade é o preceito geral.
+# confere: l12527 3 | observância da publicidade como preceito geral e do sigilo como exceção
+
+[Lei 12.527, art. 10]
+? O órgão pode exigir que o cidadão diga por que quer uma informação de interesse público.
++ Errado
+- Certo
+= O pedido precisa da identificação e de dizer qual é a informação. O motivo não pode ser exigido.
+# confere: l12527 10 | São vedadas quaisquer exigências relativas aos motivos determinantes
+
+[Lei 12.527, art. 11]
+? Se não der para entregar a informação na hora, o órgão tem quantos dias?
++ 20, prorrogáveis por mais 10
+- 10, prorrogáveis por mais 10
+- 30, sem prorrogação
+- 15, prorrogáveis por mais 15
+= A prorrogação precisa de justificativa, e o requerente tem de ser avisado.
+# confere: l12527 11 | em prazo não superior a 20 (vinte) dias
+# confere: l12527 11 | prorrogado por mais 10 (dez) dias
+
+[Lei 12.527, art. 15]
+? Pedido de informação negado. O prazo para recorrer é de:
++ 10 dias
+- 5 dias
+- 15 dias
+- 20 dias
+= O recurso vai à autoridade superior, que tem 5 dias para se manifestar.
+# confere: l12527 15 | no prazo de 10 (dez) dias a contar da sua ciência
+
+[Lei 12.527, art. 24]
+? Qual é o prazo máximo de sigilo de uma informação ultrassecreta?
++ 25 anos
+- 15 anos
+- 30 anos
+- 50 anos
+= Secreta: 15 anos. Reservada: 5 anos. Conta da data em que foi produzida.
+# confere: l12527 24 | ultrassecreta: 25 (vinte e cinco) anos

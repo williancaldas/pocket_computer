@@ -1,0 +1,214 @@
+# nome: Dir. constitucional
+# Cada questão tem a linha "confere: lei artigo | trecho", comparada com o texto do Planalto em 19/12/2026.
+
+[CF, art. 1º]
+? Qual destes é um fundamento da República?
++ A soberania
+- A defesa da paz
+- A independência nacional
+- Garantir o desenvolvimento nacional
+= Os fundamentos: soberania, cidadania, dignidade da pessoa humana, valores do trabalho e da livre iniciativa, pluralismo político.
+# confere: cf 1 | I - a soberania
+
+[CF, art. 3º]
+? Qual destes é um objetivo fundamental da República?
++ Garantir o desenvolvimento nacional
+- O pluralismo político
+- A cidadania
+- A prevalência dos direitos humanos
+= Os objetivos começam com verbo: construir, garantir, erradicar, promover.
+# confere: cf 3 | garantir o desenvolvimento nacional
+
+[CF, art. 4º]
+? Qual destes rege o Brasil nas relações internacionais?
++ A autodeterminação dos povos
+- O pluralismo político
+- A dignidade da pessoa humana
+- Erradicar a pobreza
+= O art. 4º traz dez princípios, como não intervenção, defesa da paz e concessão de asilo político.
+# confere: cf 4 | autodeterminação dos povos
+
+[CF, art. 5º, XI]
+? De noite e sem consentimento do morador, pode-se entrar numa casa:
++ Para prestar socorro
+- Com ordem judicial
+- Com ordem do delegado
+- Em nenhum caso
+= Flagrante, desastre ou socorro valem a qualquer hora. A ordem judicial só permite entrar durante o dia.
+# confere: cf 5 | ou, durante o dia, por determinação judicial
+
+[CF, art. 5º, XVI]
+? Para uma reunião pacífica, sem armas, em local aberto ao público, é preciso autorização.
++ Errado
+- Certo
+= Não depende de autorização: exige-se só o aviso prévio à autoridade, e não atrapalhar outra reunião já marcada ali.
+# confere: cf 5 | independentemente de autorização
+
+[CF, art. 5º, XLII]
+? Segundo a Constituição, o crime de racismo é:
++ Inafiançável e imprescritível
+- Afiançável e imprescritível
+- Inafiançável, mas prescritível
+- Sujeito só a multa
+= São imprescritíveis na Constituição o racismo e a ação de grupos armados contra a ordem constitucional.
+# confere: cf 5 | a prática do racismo constitui crime inafiançável e imprescritível
+
+[CF, art. 5º, XLIII]
+? A Constituição declara a tortura um crime imprescritível.
++ Errado
+- Certo
+= Ela diz que é inafiançável e insuscetível de graça ou anistia, como o tráfico, o terrorismo e os crimes hediondos.
+# confere: cf 5 | crimes inafiançáveis e insuscetíveis de graça ou anistia a prática da tortura
+
+[CF, art. 5º, XL]
+? A lei penal retroage:
++ Só para beneficiar o réu
+- Sempre
+- Nunca
+- Só nos crimes hediondos
+= A regra é não retroagir. A exceção é a favor do réu.
+# confere: cf 5 | a lei penal não retroagirá, salvo para beneficiar o réu
+
+[CF, art. 5º, LXVIII]
+? Preso ilegalmente. Qual é o remédio constitucional?
++ Habeas corpus
+- Habeas data
+- Mandado de injunção
+- Ação popular
+= O habeas corpus protege a liberdade de locomoção contra ilegalidade ou abuso de poder.
+# confere: cf 5 | em sua liberdade de locomoção
+
+[CF, art. 5º, LXXII]
+? Para conhecer os dados sobre você num banco de dados do governo que se recusou a mostrar, cabe:
++ Habeas data
+- Habeas corpus
+- Mandado de injunção
+- Ação popular
+= O habeas data serve para conhecer ou corrigir informações sobre a própria pessoa.
+# confere: cf 5 | informações relativas à pessoa do impetrante
+
+[CF, art. 5º, LXXI]
+? Um direito constitucional não pode ser exercido porque falta a norma que o regulamenta. Cabe:
++ Mandado de injunção
+- Mandado de segurança
+- Habeas data
+- Ação popular
+= Injunção é para a falta de norma. Segurança é para direito líquido e certo violado por autoridade.
+# confere: cf 5 | sempre que a falta de norma regulamentadora
+
+[CF, art. 5º, LXXIII]
+? Quem pode propor ação popular?
++ Qualquer cidadão
+- Só o Ministério Público
+- Só partidos e sindicatos
+- Qualquer empresa
+= Serve para anular ato lesivo ao patrimônio público, à moralidade, ao meio ambiente e ao patrimônio histórico.
+# confere: cf 5 | qualquer cidadão é parte legítima para propor ação popular
+
+[CF, art. 5º, LXXVII]
+? As ações de habeas corpus e de habeas data são gratuitas.
++ Certo
+- Errado
+= O mandado de segurança não está nessa lista.
+# confere: cf 5 | são gratuitas as ações de
+
+[CF, art. 12]
+? Qual cargo é privativo de brasileiro nato?
++ Ministro da Defesa
+- Ministro da Justiça
+- Governador
+- Senador
+= Também são: Presidente e Vice, presidentes da Câmara e do Senado, ministros do STF, diplomatas e oficiais das Forças Armadas.
+# confere: cf 12 | de Ministro de Estado da Defesa
+
+[CF, art. 14]
+? O voto é facultativo para:
++ Os analfabetos
+- Os maiores de 60 anos
+- Os servidores públicos
+- Os maiores de 18 anos
+= Também para quem tem mais de 70 anos e para quem tem mais de 16 e menos de 18.
+# confere: cf 14 | a) os analfabetos
+
+? Qual é a idade mínima para ser Governador do Distrito Federal?
++ 30 anos
+- 35 anos
+- 21 anos
+- 25 anos
+= 35 é para Presidente, Vice e Senador. 21 é para deputado e prefeito. 18 é para vereador.
+# confere: cf 14 | trinta anos para Governador e Vice-Governador de Estado e do Distrito Federal
+
+[CF, art. 32]
+? O Distrito Federal pode ser dividido em Municípios.
++ Errado
+- Certo
+= A Constituição proíbe. Por isso o DF tem Regiões Administrativas e soma as competências legislativas de Estado e de Município.
+# confere: cf 32 | vedada sua divisão em Municípios
+
+[CF, art. 37]
+? Qual princípio NÃO está escrito no caput do art. 37?
++ Razoabilidade
+- Impessoalidade
+- Publicidade
+- Eficiência
+= Os cinco: legalidade, impessoalidade, moralidade, publicidade e eficiência (LIMPE).
+# confere: cf 37 | princípios de legalidade, impessoalidade, moralidade, publicidade e eficiência
+
+[CF, art. 37, III]
+? Qual é a validade de um concurso público?
++ Até 2 anos, prorrogável uma vez
+- Até 2 anos, sem prorrogação
+- Até 4 anos, sem prorrogação
+- 2 anos, prorrogável sem limite
+= A prorrogação é por igual período: um concurso de 1 ano só pode ganhar mais 1.
+# confere: cf 37 | será de até dois anos, prorrogável uma vez, por igual período
+
+[CF, art. 37, XVI]
+? Com horários compatíveis, o professor pode acumular o seu cargo com outro de qualquer natureza.
++ Certo
+- Errado
+= Mudou em 2025 (Emenda 138). Antes, o segundo cargo tinha de ser técnico ou científico. Material antigo traz a regra velha.
+# confere: cf 37 | a de um cargo de professor com outro de qualquer natureza
+
+[CF, art. 37, § 6º]
+? Para o Estado indenizar o dano que um agente seu causou, a vítima precisa provar a culpa do agente.
++ Errado
+- Certo
+= A responsabilidade do Estado é objetiva. O dolo ou a culpa só importam para o Estado cobrar do agente depois.
+# confere: cf 37 | assegurado o direito de regresso contra o responsável nos casos de dolo ou culpa
+
+[CF, art. 41]
+? O servidor concursado fica estável depois de:
++ 3 anos de efetivo exercício
+- 2 anos de efetivo exercício
+- 5 anos de efetivo exercício
+- 1 ano de efetivo exercício
+= E precisa passar pela avaliação especial de desempenho, feita por uma comissão.
+# confere: cf 41 | São estáveis após três anos de efetivo exercício
+
+[CF, art. 60]
+? Uma emenda à Constituição é aprovada com:
++ 3/5 dos votos, em 2 turnos, em cada Casa
+- 2/3 dos votos, em 1 turno, em cada Casa
+- Maioria absoluta, em 2 turnos
+- 3/5 dos votos, em 1 turno, em sessão conjunta
+= Câmara e Senado votam separados, em dois turnos cada.
+# confere: cf 60 | três quintos dos votos dos respectivos membros
+
+? O que NÃO pode ser abolido por emenda?
++ A forma federativa de Estado
+- O número de Ministérios
+- A reeleição do Presidente
+- A idade mínima para Senador
+= Também são cláusulas pétreas: voto direto, secreto, universal e periódico; separação dos Poderes; direitos e garantias individuais.
+# confere: cf 60 | a forma federativa de Estado
+
+[CF, art. 62]
+? Uma medida provisória perde a eficácia se não virar lei em:
++ 60 dias, prorrogáveis uma vez
+- 30 dias, sem prorrogação
+- 45 dias, prorrogáveis uma vez
+- 120 dias, prorrogáveis uma vez
+= São 60 mais 60. Os 45 dias são outra coisa: depois deles, a medida tranca a pauta.
+# confere: cf 62 | no prazo de sessenta dias, prorrogável
+# confere: cf 62 | quarenta e cinco dias

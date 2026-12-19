@@ -1,0 +1,290 @@
+# nome: Distrito Federal
+# Lei Orgânica do DF (LODF) e LC 840/2011, o regime dos servidores do DF.
+# A linha "confere" foi comparada com o texto do SINJ-DF em 19/12/2026 (Lei Orgânica já com a Emenda 135).
+
+[LODF, art. 2º]
+? Qual destes é um valor fundamental do Distrito Federal?
++ A plena cidadania
+- Valorizar a cultura local
+- Preservar os interesses coletivos
+- A defesa da paz
+= São valores: autonomia do DF, plena cidadania, dignidade da pessoa humana, trabalho e livre iniciativa, pluralismo político.
+# confere: lodf 2 | a plena cidadania
+
+[LODF, art. 7º]
+? Os símbolos do Distrito Federal são:
++ A bandeira, o hino e o brasão
+- A bandeira, o hino e o selo
+- A bandeira e o brasão, só
+- A bandeira, as armas e o selo
+= A lei pode criar outros símbolos.
+# confere: lodf 7 | São símbolos do Distrito Federal a bandeira, o hino e o brasão
+
+[LODF, art. 13]
+? Uma Região Administrativa é criada por:
++ Lei, com maioria absoluta dos distritais
+- Decreto do Governador
+- Lei, com maioria simples dos distritais
+- Plebiscito na região
+= Vale o mesmo para extinguir. Com a nova região nasce também um conselho tutelar.
+# confere: lodf 13 | mediante lei aprovada pela maioria absoluta dos Deputados Distritais
+
+[LODF, art. 15]
+? Organizar Regiões Administrativas é competência comum do DF com a União.
++ Errado
+- Certo
+= É competência privativa do DF.
+# confere: lodf 15 | criar, organizar ou extinguir Regiões Administrativas
+
+[LODF, art. 16]
+? Preservar a fauna, a flora e o cerrado é competência:
++ Comum do DF e da União
+- Privativa do DF
+- Privativa da União
+- Só dos Municípios
+= As comuns são tarefas de cuidado: patrimônio, meio ambiente, saúde, combate à pobreza.
+# confere: lodf 16 | preservar a fauna, a flora e o cerrado
+
+[LODF, art. 17]
+? O DF legisla concorrentemente com a União sobre:
++ Direito urbanístico
+- Direito penal
+- Direito eleitoral
+- Direito do trabalho
+= Também tributário, financeiro, penitenciário e econômico. Penal, eleitoral e do trabalho são da União.
+# confere: lodf 17 | direito tributário, financeiro, penitenciário, econômico e urbanístico
+
+[LODF, art. 19]
+? Qual princípio está no art. 19 da Lei Orgânica, mas não no caput do art. 37 da Constituição?
++ Razoabilidade
+- Legalidade
+- Moralidade
+- Eficiência
+= A LODF também cita motivação, participação popular, transparência e interesse público.
+# confere: lodf 19 | razoabilidade, motivação, participação popular, transparência, eficiência e interesse público
+
+[LODF, art. 22]
+? A administração do DF tem de dar certidão de um ato em, no máximo:
++ 30 dias
+- 15 dias
+- 10 dias
+- 45 dias
+= Fora do prazo, a autoridade responde por isso.
+# confere: lodf 22 | no prazo máximo de trinta dias
+
+[LODF, art. 61]
+? Desde a diplomação, os deputados distritais são julgados pelo:
++ TJDFT
+- STF
+- STJ
+- TRE-DF
+= TJDFT é o Tribunal de Justiça do Distrito Federal e Territórios.
+# confere: lodf 61 | serão submetidos a julgamento perante o Tribunal de Justiça do Distrito Federal e Territórios
+
+[LODF, art. 69]
+? Qual destes NÃO faz parte do processo legislativo na Lei Orgânica do DF?
++ Medida provisória
+- Decreto legislativo
+- Resolução
+- Lei complementar
+= A lista: emendas à Lei Orgânica, leis complementares, leis ordinárias, decretos legislativos e resoluções.
+# confere: lodf 69 | IV - decretos legislativos; V - resoluções.
+
+[LODF, art. 70]
+? Emenda à Lei Orgânica do DF é aprovada com:
++ 3/5 dos distritais, em 2 turnos
+- 2/3 dos distritais, em 2 turnos
+- Maioria absoluta, em 2 turnos
+- 3/5 dos distritais, em 1 turno
+= Com 10 dias, no mínimo, entre os turnos. Mudou em 2024 (Emenda 131): material antigo traz dois terços.
+# confere: lodf 70 | depende do voto favorável de 3/5 dos deputados distritais
+
+? Quem pode propor emenda à Lei Orgânica do DF?
++ O Governador
+- Qualquer Secretário de Estado
+- O Presidente do TCDF
+- Um Administrador Regional
+= Também 1/3 dos deputados distritais e os cidadãos, por iniciativa popular.
+# confere: lodf 70 | do Governador do Distrito Federal
+
+[LODF, art. 74]
+? O Governador tem que prazo para vetar um projeto de lei?
++ 15 dias úteis
+- 15 dias corridos
+- 10 dias úteis
+- 30 dias corridos
+= Conta do recebimento. O motivo do veto vai à Câmara Legislativa em 48 horas.
+# confere: lodf 74 | no prazo de quinze dias úteis
+
+? Se o Governador não se manifestar no prazo, o projeto é considerado vetado.
++ Errado
+- Certo
+= O silêncio importa sanção.
+# confere: lodf 74 | o silêncio do Governador importará sanção
+
+? A Câmara Legislativa rejeita um veto com o voto da:
++ Maioria absoluta dos distritais
+- Maioria simples dos distritais
+- Maioria de 3/5 dos distritais
+- Maioria de 2/3 dos distritais
+= Maioria absoluta é mais da metade de todos os membros, e não só dos presentes.
+# confere: lodf 74 | só podendo ser rejeitado pelo voto da maioria absoluta
+
+[LODF, art. 75]
+? No DF, a lei complementar é aprovada por:
++ Maioria absoluta
+- Maioria simples
+- 3/5 dos distritais
+- 2/3 dos distritais
+= O regime dos servidores e o plano diretor, por exemplo, pedem lei complementar.
+# confere: lodf 75 | As leis complementares serão aprovadas por maioria absoluta
+
+[LODF, art. 76]
+? Um projeto de lei de iniciativa popular no DF precisa da assinatura de, no mínimo:
++ 1% do eleitorado
+- 3% do eleitorado
+- 5% do eleitorado
+- 10% do eleitorado
+= Distribuído por três zonas eleitorais.
+# confere: lodf 76 | um por cento do eleitorado do Distrito Federal, distribuído por três zonas eleitorais
+
+[LODF, art. 82]
+? Quantos conselheiros tem o Tribunal de Contas do DF?
++ 7
+- 9
+- 5
+- 11
+= Três são escolhidos pelo Governador, com aprovação da Câmara, e quatro pela Câmara Legislativa.
+# confere: lodf 82 | integrado por sete Conselheiros
+# confere: lodf 82 | quatro pela Câmara Legislativa
+
+[LODF, art. 88]
+? O Governador do DF toma posse em:
++ 6 de janeiro
+- 1º de janeiro
+- 5 de janeiro
+- 1º de fevereiro
+= Mudou em 2024 (Emenda 131). Material antigo traz 1º de janeiro.
+# confere: lodf 88 | a posse ocorre em 6 de janeiro do ano subsequente
+# confere: lodf 88 | Emenda à Lei Orgânica 131
+
+[LODF, art. 93]
+? Sem Governador e sem Vice, quem é chamado primeiro a governar o DF?
++ O Presidente da Câmara Legislativa
+- O Presidente do TJDFT
+- O Presidente do TCDF
+- O Procurador-Geral do DF
+= Depois dele vem o Presidente do TJDFT.
+# confere: lodf 93 | o Presidente da Câmara Legislativa e o Presidente do Tribunal de Justiça
+
+[LODF, art. 96]
+? Sem licença da Câmara Legislativa, o Governador pode ficar fora do DF por até:
++ 15 dias
+- 10 dias
+- 20 dias
+- 30 dias
+= Passar disso pode custar o cargo. A regra vale também para o Vice.
+# confere: lodf 96 | por período superior a quinze dias, sob pena de perda do cargo
+
+[LC 840, art. 14]
+? Quem passa dentro das vagas do edital tem direito à nomeação.
++ Certo
+- Errado
+= Está escrito na LC 840, no § 2º do art. 14.
+# confere: lc840 14 | aprovado no número de vagas previstas no edital do concurso tem direito à nomeação
+
+[LC 840, art. 17]
+? Depois de publicada a nomeação, a posse deve ocorrer em:
++ 30 dias
+- 15 dias
+- 5 dias úteis
+- 60 dias
+= Se a posse não ocorrer no prazo, a nomeação fica sem efeito.
+# confere: lc840 17 | A posse deve ocorrer no prazo de trinta dias
+
+? A posse pode ser feita por procuração.
++ Certo
+- Errado
+= Desde que a procuração tenha poderes específicos.
+# confere: lc840 17 | A posse pode ocorrer mediante procuração com poderes específicos
+
+[LC 840, art. 19]
+? Depois da posse, o servidor do DF tem quanto tempo para entrar em exercício?
++ 5 dias úteis
+- 5 dias corridos
+- 15 dias corridos
+- 30 dias corridos
+= Se não entrar em exercício no prazo, ele é exonerado.
+# confere: lc840 19 | É de cinco dias úteis o prazo para o servidor entrar em exercício
+
+[LC 840, art. 22]
+? O estágio probatório do servidor do DF dura:
++ 3 anos
+- 2 anos
+- 18 meses
+- 5 anos
+= É o mesmo tempo da estabilidade.
+# confere: lc840 22 | estágio probatório pelo prazo de três anos
+
+[LC 840, art. 34]
+? A volta do aposentado à atividade se chama:
++ Reversão
+- Recondução
+- Reintegração
+- Aproveitamento
+= Pode ser por recuperação da saúde, por aposentadoria sem fundamento ou a pedido, no interesse da administração.
+# confere: lc840 34 | Reversão é o retorno à atividade de servidor aposentado
+
+[LC 840, art. 36]
+? O servidor volta ao cargo porque a sua demissão foi invalidada. Isso é:
++ Reintegração
+- Reversão
+- Recondução
+- Readaptação
+= Quem estava ocupando a vaga é reconduzido ao cargo de origem.
+# confere: lc840 36 | A reintegração é a reinvestidura do servidor no cargo anteriormente ocupado
+
+[LC 840, art. 37]
+? O servidor estável foi reprovado no estágio probatório de outro cargo e volta ao anterior. Isso é:
++ Recondução
+- Reintegração
+- Reversão
+- Remoção
+= Também há recondução se ele desistir do estágio.
+# confere: lc840 37 | A recondução é o retorno do servidor estável ao cargo anteriormente ocupado
+
+[LC 840, art. 57]
+? Em regra, qual é a jornada semanal do servidor efetivo do DF?
++ 30 horas
+- 40 horas
+- 44 horas
+- 20 horas
+= Pode subir para 40 no interesse da administração, com a concordância do servidor e o salário proporcional.
+# confere: lc840 57 | regime de trabalho de trinta horas semanais
+
+[LC 840, art. 125]
+? As férias do servidor do DF podem ser parceladas em até:
++ 3 períodos
+- 2 períodos
+- 4 períodos
+- 5 períodos
+= Nenhum deles com menos de 10 dias.
+# confere: lc840 125 | parceladas em até três períodos, nenhum deles inferior a dez dias
+
+[LC 840, art. 195]
+? Qual destas NÃO é sanção disciplinar na LC 840?
++ Prisão administrativa
+- Advertência
+- Suspensão
+- Demissão
+= As outras são cassação de aposentadoria ou de disponibilidade e destituição do cargo em comissão.
+# confere: lc840 195 | cassação de aposentadoria ou de disponibilidade; V – destituição do cargo em comissão
+
+[LC 840, art. 208]
+? A ação disciplinar para demitir prescreve em:
++ 5 anos
+- 3 anos
+- 2 anos
+- 1 ano
+= Suspensão: 2 anos. Advertência: 1 ano.
+# confere: lc840 208 | cinco anos, quanto à demissão

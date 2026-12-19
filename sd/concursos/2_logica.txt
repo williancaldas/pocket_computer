@@ -1,0 +1,158 @@
+# nome: Raciocínio lógico
+
+[Negação]
+? A negação de "Todo servidor é pontual" é:
++ Algum servidor não é pontual
+- Nenhum servidor é pontual
+- Algum servidor é pontual
+- Todo servidor se atrasa
+= Para negar "todo", basta uma exceção. Trocar "todo" por "nenhum" é o erro mais comum.
+
+? A negação de "Algum candidato faltou" é:
++ Nenhum candidato faltou
+- Todo candidato faltou
+- Algum candidato não faltou
+= Se é falso que algum faltou, então nenhum faltou.
+
+? A negação de "Ana estuda e Bia trabalha" é:
++ Ana não estuda ou Bia não trabalha
+- Ana não estuda e Bia não trabalha
+- Ana não estuda e Bia trabalha
+- Se Ana estuda, Bia trabalha
+= Lei de De Morgan: negam-se as duas partes e troca-se o "e" por "ou".
+
+? A negação de "Se chove, então a rua molha" é:
++ Chove e a rua não molha
+- Se não chove, a rua não molha
+- Se chove, a rua não molha
+- Não chove e a rua molha
+= Mantém-se a primeira, troca-se por "e" e nega-se a segunda. A negação de um "se" não é outro "se".
+
+[Equivalência]
+? É equivalente a "Se estudo, então passo":
++ Se não passo, então não estudo
+- Se não estudo, então não passo
+- Se passo, então estudo
+- Estudo e não passo
+= É a contrapositiva: inverte e nega as duas. Só negar ou só inverter muda o sentido.
+
+? É equivalente a "Se P, então Q":
++ Não P ou Q
+- P ou não Q
+- P e não Q
+- Não P e Q
+= Nega a primeira, usa "ou" e mantém a segunda.
+
+[Conectivos]
+? "Se 2 é ímpar, então 5 é par" é uma proposição verdadeira.
++ Certo
+- Errado
+= O "se... então" só é falso quando a primeira é verdadeira e a segunda é falsa. Aqui a primeira já é falsa.
+
+? "P ou Q" (ou inclusivo) só é falsa quando P e Q são falsas.
++ Certo
+- Errado
+= Basta uma verdadeira para o "ou" ser verdadeiro.
+
+? Quantas linhas tem a tabela-verdade de uma proposição com 4 proposições simples diferentes?
++ 16
+- 8
+- 4
+- 32
+= São 2 elevado ao número de proposições simples: 2 x 2 x 2 x 2 = 16.
+
+[Argumentos]
+? Todo A é B. Algum B é C. Logo, algum A é C.
++ Errado
+- Certo
+= Os B que são C podem ser justamente os que não são A. Desenhe os conjuntos para ver.
+
+? Todo analista é formado. Paulo não é formado. Logo:
++ Paulo não é analista
+- Paulo é analista
+- Todo formado é analista
+- Nada se pode concluir
+= Se Paulo fosse analista, seria formado. Como não é, não pode ser analista.
+
+? Ana diz: "Bia mente". Bia diz: "Nós duas mentimos". Cada uma ou sempre mente, ou sempre diz a verdade.
++ Só Ana diz a verdade
+- Só Bia diz a verdade
+- As duas dizem a verdade
+- As duas mentem
+= Se Bia dissesse a verdade, ela mentiria: impossível. Então Bia mente, e Ana, que disse isso, fala a verdade.
+
+[Sequências]
+? Qual é o próximo? 2, 6, 12, 20, 30, ...
++ 42
+- 40
+- 36
+- 44
+= As diferenças são 4, 6, 8, 10 e 12. Também é 1x2, 2x3, 3x4, 4x5, 5x6, 6x7.
+
+? Qual é o próximo? 3, 6, 11, 18, 27, ...
++ 38
+- 36
+- 37
+- 40
+= As diferenças são 3, 5, 7, 9 e 11. Também é o quadrado mais 2.
+
+[Contagem]
+? De quantas formas se escolhe uma comissão de 3 pessoas entre 6?
++ 20
+- 120
+- 18
+- 216
+= A ordem não importa: (6 x 5 x 4) / (3 x 2 x 1) = 20.
+
+? Quantas senhas de 4 algarismos, todos diferentes, existem?
++ 5040
+- 10000
+- 3024
+- 210
+= 10 x 9 x 8 x 7 = 5040. A senha pode começar com zero.
+
+? Quantos anagramas tem a palavra BRASIL?
++ 720
+- 360
+- 120
+- 36
+= São 6 letras diferentes: 6 x 5 x 4 x 3 x 2 x 1 = 720.
+
+? Quantas pessoas, no mínimo, garantem que duas fazem aniversário no mesmo mês?
++ 13
+- 12
+- 24
+- 25
+= Com 12, cada uma pode ter um mês só seu. A 13a repete algum.
+
+[Probabilidade]
+? Dois dados comuns são lançados. Qual é a chance de a soma ser 7?
++ 1/6
+- 1/12
+- 7/36
+- 1/7
+= São 6 casos (1+6, 2+5, 3+4 e os inversos) em 36: 6/36 = 1/6.
+
+[Porcentagem]
+? Um preço sobe 20% e depois cai 20%. No fim, ele:
++ Caiu 4%
+- Ficou igual
+- Subiu 4%
+- Caiu 2%
+= 100 vira 120, e 20% de 120 são 24: sobra 96.
+
+[Regra de três]
+? Seis pedreiros fazem um muro em 10 dias. Quatro, no mesmo ritmo, levam:
++ 15 dias
+- 12 dias
+- 14 dias
+- 6 dias e meio
+= Menos gente, mais dias (inversa): 6 x 10 = 60 dias de trabalho, e 60 / 4 = 15.
+
+[Conjuntos]
+? Entre 100 pessoas, 60 falam inglês, 50 falam espanhol e 30 falam os dois. Quantas não falam nenhum?
++ 20
+- 10
+- 30
+- 40
+= 60 + 50 - 30 = 80 falam ao menos um. Sobram 20.

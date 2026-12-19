@@ -146,14 +146,16 @@ def pergunta(titulo, estado, q):
             return ok
 
 
-def rodada(titulo, perguntas):
-    """Faz todas as perguntas. Devolve (certas, respondidas)."""
+def rodada(titulo, perguntas, anota=None):
+    """Faz todas as perguntas. Devolve (certas, respondidas). anota(pergunta, acertou) e chamada a cada resposta."""
     certas = 0
     for n, q in enumerate(perguntas):
         r = pergunta(titulo, '%d/%d  %d CERTAS' % (n + 1, len(perguntas), certas), q)
         if r is None:
             return certas, n
         certas += r
+        if anota:
+            anota(q, r)
     return certas, len(perguntas)
 
 
