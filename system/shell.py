@@ -11,7 +11,7 @@ APP = 'Mirim'
 SYSTEM = ('tema.py', 'boot.py', 'main.py', 'term.py', 'ui.py', 'edit.py', 'shell.py',
           'logo.py', 'sdcard.py', 'storage.py', 'icons.py', 'player.py', 'pn532.py', 'nfc.py', 'amiibo.py', 'amiitool.py',
           'web.py', 'microdot.py', 'bateria.py', 'canvas.py', 'tempo.py', 'tarefas.py', 'metricas.py',
-          'relogio.py', 'estudo.py', 'gps.py', 'mapas.py', 'web_gps.py', 'gps_online.py', 'bussola.py', 'onibus.py', 'onibus_dados.py', 'web_onibus.py', 'telas.py', 'painel.py', 'espera.py', 'emergencia.py', 'emergencia_dados.py', 'ciclovias.py')   # nao aparecem na lista nem podem ser sobrescritos
+          'relogio.py', 'estudo.py', 'gps.py', 'mapas.py', 'web_gps.py', 'gps_online.py', 'bussola.py', 'onibus.py', 'onibus_dados.py', 'web_onibus.py', 'telas.py', 'painel.py', 'espera.py', 'monitor.py', 'wifi.py', 'cartoes.py', 'emergencia.py', 'emergencia_dados.py', 'ciclovias.py')   # nao aparecem na lista nem podem ser sobrescritos
 
 FLASH, SD = '/', storage.MOUNT
 OCIOSO_MIN = 3        # minutos sem teclas no menu para abrir o app Tempo como protetor de tela (0 = nunca)
@@ -322,13 +322,17 @@ def reiniciar():
 
 
 def config():
-    """Configuracoes: Info, Metricas da IA, Terminal, Teclas, Cartao SD e Reiniciar num submenu de icones.
+    """Configuracoes: Info, Wi-Fi, Metricas da IA, Terminal, Teclas, Cartao SD e Reiniciar num submenu de icones.
     Devolve 'terminal' quando a pessoa escolhe o Terminal (o menu principal sai para o REPL)."""
     import icons
     def metricas():
         import metricas as m
         m.run()
-    itens = [('Info', 'info', info), ('Metricas', 'metricas', metricas), ('Terminal', 'terminal', None),
+    def rede():
+        sys.modules.pop('wifi', None)          # abre sempre a versao gravada mais recente
+        import wifi
+        wifi.run()
+    itens = [('Info', 'info', info), ('Wi-Fi', 'wifi', rede), ('Metricas', 'metricas', metricas), ('Terminal', 'terminal', None),
              ('Teclas', 'teclas', keytest), ('Cartao SD', 'cartao', sdcard_menu), ('Reiniciar', 'reiniciar', reiniciar)]
     sel = 0
     while True:
@@ -340,6 +344,31 @@ def config():
         if itens[i][2] is None:
             return 'terminal'
         itens[i][2]()
+
+
+def categoria(titulo, itens):
+    """Submenu de icones do menu principal. itens = [(rotulo, icone, modulo, outros modulos a recarregar), ...]"""
+    import icons
+    sel = 0
+    while True:
+        i = ui.icon_menu(titulo + sd_tag(), [(r, icons.ICONES.get(n) or icons.ICONES['info']) for r, n, _, _ in itens],
+                         sel=sel, cols=min(4, len(itens)), foot='Setas movem  Enter abre  Esc volta')
+        if i is None:
+            return
+        sel = i
+        _, _, nome, junto = itens[i]
+        for m in (nome,) + junto:                         # abre sempre a versao gravada mais recente
+            sys.modules.pop(m, None)
+        __import__(nome).run()
+
+
+CATEGORIAS = {
+    'Estudo': [('Python', 'python', 'estudo', ()), ('Cartoes', 'cartoes', 'cartoes', ('painel',))],
+    'Brasilia': [('Rotas', 'gps', 'gps', ('gps_online', 'mapas', 'bussola', 'ciclovias', 'telas')),
+                 ('Onibus', 'onibus', 'onibus', ('onibus_dados', 'telas')),
+                 ('SOS DF', 'sos', 'emergencia', ('emergencia_dados', 'painel', 'onibus_dados', 'gps', 'gps_online', 'mapas',
+                                                  'bussola', 'telas'))],
+}
 
 
 def _salvar_hora(forcar=False):
@@ -358,8 +387,8 @@ def main():
             import icons
             def I(n):                                     # icone que faltar vira o generico
                 return icons.ICONES.get(n) or icons.ICONES['info']
-            itens = ['Arquivos', 'Novo', 'Amiibo', 'Web', 'Tempo', 'Tarefas', 'Estudo', 'GPS', 'Onibus', 'SOS DF', 'Config']
-            ic = {'Amiibo': 'nfc', 'SOS DF': 'sos'}
+            itens = ['Arquivos', 'Novo', 'Amiibo', 'Web', 'Tempo', 'Tarefas', 'Estudo', 'Brasilia', 'Config']
+            ic = {'Amiibo': 'nfc'}
             i = ui.icon_menu(APP + sd_tag(), [(n, I(ic.get(n, n.lower()))) for n in itens], sel=sel,
                              idle_ms=OCIOSO_MIN * 60_000 if OCIOSO_MIN else None, on_idle=protetor, inicio=True)
             if i is None:
@@ -384,24 +413,8 @@ def main():
             elif nome == 'Tarefas':
                 import tarefas
                 tarefas.run()
-            elif nome == 'Estudo':
-                import estudo
-                estudo.run()
-            elif nome == 'GPS':
-                for m in ('gps', 'gps_online', 'mapas', 'bussola', 'ciclovias', 'telas'):   # abre sempre a versao gravada mais recente
-                    sys.modules.pop(m, None)
-                import gps
-                gps.run()
-            elif nome == 'Onibus':
-                for m in ('onibus', 'onibus_dados', 'telas'):         # abre sempre a versao gravada mais recente
-                    sys.modules.pop(m, None)
-                import onibus
-                onibus.run()
-            elif nome == 'SOS DF':
-                for m in ('emergencia', 'emergencia_dados', 'painel', 'onibus_dados', 'gps', 'gps_online', 'mapas', 'bussola', 'telas'):
-                    sys.modules.pop(m, None)              # abre sempre a versao gravada mais recente
-                import emergencia
-                emergencia.run()
+            elif nome in CATEGORIAS:
+                categoria(nome, CATEGORIAS[nome])
             elif nome == 'Config':
                 if config() == 'terminal':                # Terminal fica dentro de Config
                     T.TERM.clear()

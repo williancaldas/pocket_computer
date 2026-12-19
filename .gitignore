@@ -22,6 +22,7 @@ metricas.json
 descktop/.mirim_enviados.json
 sd/estudo/respostas/
 sd/estudo/progresso.json
+sd/cartoes/progresso/
 .env
 
 # Configuracoes locais do editor/ferramentas

@@ -722,7 +722,7 @@ def desenhar(fonte, mapa, rota, trilha, est):
     c.fill(FUNDO)
     # topo
     c.text(ui.MARCA, 6, 4, DIM)
-    c.text('GPS BIKE', 6 + len(ui.MARCA) * 8, 4, BRANCO)
+    c.text('ROTAS', 6 + len(ui.MARCA) * 8, 4, BRANCO)
     if isinstance(fonte, Simulacao):
         dir_ = 'PAUSA' if fonte.pausa else 'SIMULACAO  %dx' % fonte.mult
         corr = LARANJA if fonte.pausa else VERDE
@@ -1061,7 +1061,7 @@ def navegar(fonte, mapa, rota, cfg=None, gravar=False, destino=None):
     est['pontos'] = [(p.get('nome', ''), p['lat'], p['lon']) for p in ler_pontos() if 'lat' in p]
     est['proj'] = mapa.proj if mapa else getattr(fonte, 'proj', None)
     if cfg.get('ciclovias', True):
-        espera.abrir('GPS Bike', 'Abrindo as ciclovias', atraso=250)
+        espera.abrir('Rotas', 'Abrindo as ciclovias', atraso=250)
         est['cic'] = abrir_ciclovias()
     grav = Gravador() if gravar else None
     crono = orig = None
@@ -1847,7 +1847,7 @@ def run():
         abrir = recarregar == 'rota'
         if recarregar:
             recarregar = False
-            espera.abrir('GPS Bike', 'Abrindo o mapa ' + (cfg.get('mapa') or ''), atraso=250)
+            espera.abrir('Rotas', 'Abrindo o mapa ' + (cfg.get('mapa') or ''), atraso=250)
             try:
                 import gc
                 mapa = rota = None
@@ -1884,7 +1884,7 @@ def run():
                  ('Configurar o GPS', 'modulo, A-GPS, bussola, gravacao'),
                  ('Diagnostico do modulo', 'o que o GPS esta mandando'),
                  'Voltar']
-        i = TL.escolher('GPS Bike', itens, sel, cab=cab)
+        i = TL.escolher('Rotas', itens, sel, cab=cab)
         if i is None or itens[i] == 'Voltar':
             return
         sel = i

@@ -359,7 +359,9 @@ O script usa a própria API do app Web (`/api/upload`), checa a sintaxe antes de
 
 ### Wi-Fi
 
-As credenciais **não são versionadas**. Copie o modelo e edite com os dados da sua rede:
+No Mirim, abra **Config → Wi-Fi**, escolha a rede e digite a senha. Ela só é guardada depois que a conexão dá certo, e a última rede conectada é a usada pelos outros apps.
+
+Também dá para preparar o cartão no computador. As credenciais **não são versionadas**: copie o modelo e edite com os dados da sua rede:
 
 ```bash
 cp sd/wifi.example.json sd/wifi.json
@@ -369,7 +371,7 @@ cp sd/wifi.example.json sd/wifi.json
 {"ssid": "sua-rede", "senha": "sua-senha"}
 ```
 
-O arquivo pode ficar em `/sd/wifi.json` ou `/wifi.json`. Sem rede conhecida, o app **Web** cria o ponto de acesso `Mirim` (endereço `192.168.4.1`) com a senha padrão de `AP_SENHA` em [system/web.py](system/web.py). **Troque essa senha** antes de usar o modo AP em locais públicos.
+As redes usadas antes ficam na lista `redes` do mesmo arquivo, para conectar sem pedir a senha de novo. O arquivo pode ficar em `/sd/wifi.json` ou `/wifi.json`. Sem rede conhecida, o app **Web** cria o ponto de acesso `Mirim` (endereço `192.168.4.1`) com a senha padrão de `AP_SENHA` em [system/web.py](system/web.py). **Troque essa senha** antes de usar o modo AP em locais públicos.
 
 ### Estudo de Python
 
@@ -381,7 +383,23 @@ Os exercícios, as descrições, as suas respostas e o progresso ficam **no cart
 | `respostas/<id>.py` | O código digitado no Mirim; começa com o enunciado em comentários |
 | `progresso.json` | Exercícios concluídos (todos os testes passaram) |
 
-Fluxo: abra o app **Web** e leia o exercício em **Estudo** no celular ou PC. A página continua aberta mesmo depois que o servidor é desligado. Depois, no Mirim, vá em **Estudo** → nível → exercício → *Escrever solucao*. Ao sair do editor, o app oferece rodar os testes, e o resultado mostra cada chamada, o que a sua função devolveu e o que era esperado. Laços infinitos são interrompidos com **Esc três vezes**. Para criar exercícios novos, acrescente itens nos JSON ou um arquivo `4_meu_nivel.json` com o mesmo formato.
+Fluxo: abra o app **Web** e leia o exercício em **Estudo** no celular ou PC. A página continua aberta mesmo depois que o servidor é desligado. Depois, no Mirim, vá em **Estudo → Python** → nível → exercício → *Escrever solucao*. Ao sair do editor, o app oferece rodar os testes, e o resultado mostra cada chamada, o que a sua função devolveu e o que era esperado. Laços infinitos são interrompidos com **Esc três vezes**. Para criar exercícios novos, acrescente itens nos JSON ou um arquivo `4_meu_nivel.json` com o mesmo formato.
+
+### Cartões de memória
+
+Cada baralho é um arquivo de texto em `/sd/cartoes` (vêm de [`sd/cartoes/`](sd/cartoes/)). Para criar outro, de qualquer assunto, faça um arquivo `.txt` nessa pasta, no Mirim ou pelo app Web:
+
+```text
+# titulo: Capitais
+# frente: Estado
+# verso: Capital
+
+[Centro-Oeste]
+Goiás | Goiânia
+Mato Grosso | Cuiabá
+```
+
+Cada linha é `frente | verso | exemplo | tradução do exemplo`; os exemplos são opcionais, e várias respostas certas se separam com `;`. Acentos, maiúsculas e artigos não contam na correção. Cada acerto faz o cartão demorar mais a voltar (1, 3, 7, 15, 30, 60 e 120 dias), e o erro o traz de volta na mesma sessão. O progresso fica em `/sd/cartoes/progresso`, gravado a cada resposta. O app usa a data do Mirim, então ligue o Wi-Fi uma vez se a hora não estiver certa.
 
 ### Amiibo (NFC)
 
@@ -405,13 +423,18 @@ Em todas as telas: **setas** movem, **Enter** escolhe, **Esc** volta. Num progra
 | Novo | Cria um arquivo e abre o editor |
 | Tempo | Relógio e previsão (**C** cidade, **R** atualiza) |
 | Tarefas | Calendário e agenda (**N** nova, **D** concluída, **T** apaga) |
-| Estudo | 30 exercícios de Python em 3 níveis (Iniciante, Intermediário, Avançado). Leia o enunciado no app Web (**Estudo**), digite a função no Mirim e rode os testes |
+| Estudo | Categoria com os apps de estudo: **Python** e **Cartões** |
+| Estudo → Python | 30 exercícios de Python em 3 níveis (Iniciante, Intermediário, Avançado). Leia o enunciado no app Web (**Estudo**), digite a função no Mirim e rode os testes |
+| Estudo → Cartões | Cartões de memória com repetição espaçada, sem internet. Vem com dois baralhos de inglês (básico e para programar): digite a tradução ou só vire o cartão (**S** inverte o sentido, **N** novos por dia, **L** lista) |
 | Amiibo | Ler, diagnosticar, gravar, verificar e selar tags |
-| Ônibus | Linhas de ônibus do DF (dados abertos da Semob-DF): busca por linha, bairro ou perto de mim, horários, paradas, mapa do trajeto, ônibus ao vivo e **Acompanhar a viagem** com o GPS, que avisa a hora de descer |
-| SOS DF | Emergência no DF sem internet: UPA, hospital, delegacia e bombeiros **mais perto** com distância, seta e rota pelo GPS, **telefones** de emergência e **ocorrências** da sua região (SSP-DF). Com Wi-Fi, **alertas da cidade**: avisos do INMET, qualidade do ar, UV, dengue e nível dos reservatórios (Descoberto, Santa Maria e Paranoá) |
-| Web | Escolha entre **conectar na rede** salva ou o **modo offline**, em que o Mirim cria a rede própria `Mirim` (IP `192.168.4.1`). A tela mostra o endereço para abrir no navegador e, no modo offline, a rede e a senha |
-| Config | Submenu de configurações com **Info**, **Métricas**, **Terminal**, **Teclas**, **Cartão SD** e **Reiniciar** |
+| Brasília | Categoria com os apps da cidade: **Rotas**, **Ônibus** e **SOS DF** |
+| Brasília → Rotas | Navegação de bicicleta com o GPS: mapa offline, rotas com curvas, ciclovias do DF, busca de destino e passeios gravados |
+| Brasília → Ônibus | Linhas de ônibus do DF (dados abertos da Semob-DF): busca por linha, bairro ou perto de mim, horários, paradas, mapa do trajeto, ônibus ao vivo e **Acompanhar a viagem** com o GPS, que avisa a hora de descer |
+| Brasília → SOS DF | Emergência no DF sem internet: UPA, hospital, delegacia e bombeiros **mais perto** com distância, seta e rota pelo GPS, **telefones** de emergência e **ocorrências** da sua região (SSP-DF). Com Wi-Fi, **alertas da cidade**: avisos do INMET, qualidade do ar, UV, dengue e nível dos reservatórios (Descoberto, Santa Maria e Paranoá) |
+| Web | Escolha entre **conectar na rede** salva ou o **modo offline**, em que o Mirim cria a rede própria `Mirim` (IP `192.168.4.1`). A tela mostra o endereço para abrir no navegador e, no modo offline, a rede e a senha. Enquanto o servidor está no ar, mostra ao vivo CPU, memória, aparelhos conectados, sinal, pedidos e tempo de resposta; ← → trocam a lista de baixo (registro, aparelhos, sistema e recado) e ↑ ↓ rolam |
+| Config | Submenu de configurações com **Info**, **Wi-Fi**, **Métricas**, **Terminal**, **Teclas**, **Cartão SD** e **Reiniciar** |
 | Config → Info | Dados do sistema no estilo do *neofetch*, incluindo a fonte da hora (RTC, NTP ou aprox.) |
+| Config → Wi-Fi | Lista as redes por perto com sinal e cadeado: escolha uma, digite a senha (**Tab** mostra) e o Mirim conecta, testa a internet e guarda a rede. Também desconecta, troca a senha, esquece a rede e aceita nome oculto; **R** procura de novo |
 | Config → Métricas | Uso da IA: tokens, sessões e custo estimado (dados enviados do computador) |
 | Config → Terminal | REPL em tela cheia: `menu()`, `ed("x.py")`, `ls()` |
 | Config → Teclas | Mostra o código de cada tecla do CardKB |
@@ -457,10 +480,14 @@ pocket_computer/
 │   ├── emergencia_dados.py  # dados do SOS DF: CNES, INMET, Open-Meteo, InfoDengue, ANA e consultas
 │   ├── painel.py            # telas no estilo painel (moldura, números em blocos, barras e listas)
 │   ├── espera.py            # tela de espera animada: conexões, buscas, downloads e contas demoradas
+│   ├── cartoes.py           # app Cartões: baralhos em texto no cartão SD e repetição espaçada
+│   ├── wifi.py              # app Wi-Fi (Config): procurar redes, senha, conectar e redes salvas
+│   ├── monitor.py           # painel ao vivo do app Web: CPU, memória, aparelhos, sinal e registro
 │   └── icons.py, logo.py    # bitmaps 1 bpp
 ├── sd/                      # exemplos para o cartão microSD
 │   ├── clima_local.py, matrix.py, locomotiva.py, sol.py
 │   ├── estudo/              # exercícios de Python (um JSON por nível) e suas respostas
+│   ├── cartoes/             # baralhos dos cartões de memória (um .txt por baralho) e o seu progresso
 │   ├── mapas/               # mapa de exemplo de Brasília (.map, .gra), a rota de bicicleta e as ciclovias do DF
 │   ├── emergencia/          # SOS DF: locais de emergência e ocorrências da SSP-DF (gerados no PC)
 │   └── wifi.example.json    # modelo de configuração do Wi-Fi
@@ -605,6 +632,7 @@ Lista completa em [8. Problemas encontrados e soluções](docs/mirim_tutorial_3e
 - [x] Design system: cores e telas padronizadas em todos os apps ([guia](docs/design-system.md))
 - [x] App Ônibus: linhas, paradas e horários do DF sem internet, ônibus ao vivo e aviso da hora de descer
 - [x] App SOS DF: emergência perto de mim, telefones, alertas da cidade e ocorrências por região
+- [x] App Cartões: repetição espaçada com baralhos de inglês, e baralhos próprios em arquivos de texto
 - [ ] GPS: mapa sob demanda (baixar a próxima região perto da borda do mapa e ao longo da rota)
 - [ ] GPS: localização ao vivo para a família e alerta de possível queda (liga e desliga)
 - [ ] GPS: passeio sincronizado ao chegar (PC, servidor próprio ou Strava)

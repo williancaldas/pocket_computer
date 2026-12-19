@@ -342,7 +342,7 @@ def marcar(l, o):
     pts.append({'nome': l[1][:24], 'lat': l[5], 'lon': l[6], 'mapa': ''})
     try:
         gps.salvar_pontos(pts)
-        P.aviso(SOS, ['Ponto salvo no app GPS', l[1]], P.VERDE)
+        P.aviso(SOS, ['Ponto salvo no app Rotas', l[1]], P.VERDE)
     except OSError as e:
         P.aviso(SOS, ['Nao salvou o ponto', str(e)], P.VERMELHO)
 
