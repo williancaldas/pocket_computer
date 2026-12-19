@@ -1,0 +1,58 @@
+# titulo: Git
+# frente: Tarefa
+# verso: Comando
+# correcao: exata
+
+[Começar]
+Crie um repositório nesta pasta | git init | Cria a pasta oculta .git.
+Copie o repositório de URL | git clone URL | No lugar de URL entra o endereço do repositório.
+Veja o que mudou (resumo) | git status; git status -s | O comando para usar sempre que estiver em dúvida.
+Veja as linhas alteradas | git diff | Só mostra o que ainda não foi preparado.
+Veja as linhas já preparadas | git diff --staged; git diff --cached | É o que vai entrar no próximo commit.
+
+[Commits]
+Prepare o arquivo app.py | git add app.py | Preparar é escolher o que entra no commit.
+Prepare só partes dos arquivos | git add -p; git add --patch | O Git pergunta trecho por trecho.
+Faça um commit com a mensagem oi | git commit -m "oi"; git commit -m oi | Sem -m, o Git abre um editor.
+Corrija o último commit | git commit --amend | Evite se o commit já foi enviado.
+Veja o histórico, uma linha cada | git log --oneline | Com --graph, desenha os ramos.
+Mostre o que mudou no último commit | git show; git show HEAD | HEAD é o commit em que você está.
+Veja quem mudou cada linha de app.py | git blame app.py | Mostra também a data e o commit.
+
+[Ramos]
+Liste os ramos daqui | git branch; git branch --list | O ramo atual aparece com um asterisco.
+Crie o ramo teste e mude para ele | git switch -c teste; git checkout -b teste | -c vem de create.
+Mude para o ramo main | git switch main; git checkout main | O switch é mais novo e mais claro que o checkout.
+Junte o ramo teste no atual | git merge teste | Antes, mude para o ramo que vai receber.
+Apague o ramo teste, já juntado | git branch -d teste; git branch --delete teste | Com -D, apaga mesmo sem ter juntado.
+Mude o nome do ramo atual para novo | git branch -m novo; git branch -M novo | -m vem de move.
+Reaplique seus commits sobre a main | git rebase main | Evite em ramos que outras pessoas usam.
+Traga só o commit abc123 para cá | git cherry-pick abc123 | Copia um commit de outro ramo.
+
+[Servidor remoto]
+Liste os remotos com os endereços | git remote -v | O principal costuma se chamar origin.
+Adicione URL como remoto origin | git remote add origin URL | Liga a pasta a um repositório no servidor.
+Baixe as novidades sem juntar | git fetch; git fetch origin | Os seus arquivos não mudam.
+Baixe as novidades e já junte | git pull | Faz fetch e depois junta.
+Envie os commits | git push | Só envia o que já tem commit.
+Envie o ramo teste pela primeira vez | git push -u origin teste; git push --set-upstream origin teste | Depois do -u, basta git push.
+Apague o ramo teste do origin | git push origin --delete teste; git push --delete origin teste; git push origin -d teste; git push -d origin teste | O ramo do seu computador continua lá.
+
+[Desfazer]
+Descarte as mudanças de app.py | git restore app.py; git checkout -- app.py | O que não tem commit se perde.
+Tire app.py do próximo commit | git restore --staged app.py; git reset app.py; git reset HEAD app.py | As mudanças continuam no arquivo.
+Crie um commit que desfaz o abc123 | git revert abc123 | É o jeito seguro quando já foi enviado.
+Desfaça o último, guarde as mudanças | git reset --soft HEAD~1; git reset --soft HEAD^; git reset --soft HEAD~ | Com --hard, as mudanças seriam perdidas.
+Veja por onde o HEAD já passou | git reflog | Ajuda a achar commits que sumiram.
+
+[Guardar e marcar]
+Guarde as mudanças para depois | git stash; git stash push | A pasta volta a ficar limpa.
+Liste o que está guardado | git stash list | stash@{0} é o mais novo.
+Recupere o último guardado e tire-o | git stash pop | Com apply, ele continua na lista.
+Crie a etiqueta v1.0 | git tag v1.0 | Serve para marcar versões.
+Envie a etiqueta v1.0 para o origin | git push origin v1.0; git push origin tag v1.0 | O git push comum não leva etiquetas.
+
+[Ajustes]
+Defina seu nome como Ana em tudo | git config --global user.name "Ana"; git config --global user.name Ana | Sem --global, vale só neste repositório.
+Tire a.txt do Git, sem apagar | git rm --cached a.txt | Depois, ponha o nome dele no .gitignore.
+Apague a.txt e prepare a remoção | git rm a.txt | Faz o rm e o git add juntos.

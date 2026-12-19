@@ -23,6 +23,8 @@ descktop/.mirim_enviados.json
 sd/estudo/respostas/
 sd/estudo/progresso.json
 sd/cartoes/progresso/
+sd/comandos/progresso/
+sd/recordes.json
 .env
 
 # Configuracoes locais do editor/ferramentas
