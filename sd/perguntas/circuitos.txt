@@ -1,0 +1,198 @@
+[Conceitos]
+? O que a tensão mede?
++ A diferença de potencial entre dois pontos
+- A quantidade de carga que passa por segundo
+- A oposição à passagem da corrente
+- A energia gasta por hora
+= Tensão se mede em volts e é sempre entre dois pontos. Carga por segundo é a corrente.
+
+? Em que unidade se mede a corrente elétrica?
++ Ampère
+- Volt
+- Watt
+- Ohm
+= Um ampère é um coulomb de carga por segundo.
+
+? Dois resistores de 1k em série valem quanto?
++ 2 k
+- 500 ohms
+- 1 k
+- 4 k
+= Em série, as resistências se somam.
+
+? Dois resistores de 1k em paralelo valem quanto?
++ 500 ohms
+- 2 k
+- 1 k
+- 250 ohms
+= Em paralelo, dois resistores iguais valem a metade de um.
+
+? Em um circuito em série, a corrente é a mesma em todos os componentes.
++ Certo
+- Errado
+= Só há um caminho para a corrente. O que se divide entre os componentes é a tensão.
+
+? Em um circuito em paralelo, a tensão é a mesma em todos os ramos.
++ Certo
+- Errado
+= Todos os ramos estão ligados aos mesmos dois pontos. O que se divide é a corrente.
+
+? Como se calcula a potência em corrente contínua?
++ Tensão vezes corrente
+- Tensão dividida pela corrente
+- Corrente dividida pela tensão
+- Tensão mais corrente
+= P = V x I, em watts.
+
+[Componentes]
+? Para que serve o resistor ligado a um LED?
++ Limitar a corrente
+- Aumentar o brilho
+- Guardar energia
+- Inverter a polaridade
+= Sem ele, a corrente cresce demais e queima o LED ou o pino.
+
+? Qual perna do LED vai para o lado positivo?
++ A mais comprida (ânodo)
+- A mais curta (cátodo)
+- Qualquer uma
+- A do lado chato
+= O lado chato e a perna curta marcam o cátodo, que vai para o negativo.
+
+? O que um capacitor faz?
++ Guarda carga e suaviza variações de tensão
+- Só deixa a corrente passar em um sentido
+- Transforma tensão alternada em som
+- Mede a temperatura
+= Por isso há capacitores perto da alimentação dos chips.
+
+? O que um diodo faz?
++ Deixa a corrente passar em um só sentido
+- Aumenta a tensão
+- Guarda carga
+- Divide a corrente em duas partes iguais
+= Um diodo de silício comum perde cerca de 0,7 V quando conduz.
+
+? Um resistor comum tem polaridade.
++ Errado
+- Certo
+= Pode ser ligado dos dois jeitos. LED, diodo e capacitor eletrolítico têm polaridade.
+
+? O que é um NTC?
++ Um resistor que diminui de valor quando esquenta
+- Um resistor que aumenta de valor quando esquenta
+- Um sensor de luz
+- Um tipo de bateria
+= NTC quer dizer coeficiente de temperatura negativo. O Mirim usa um para medir a bateria.
+
+? Em que unidade se mede a capacitância?
++ Farad
+- Henry
+- Ohm
+- Hertz
+= Os valores comuns são bem pequenos: pF, nF e uF.
+
+[Microcontrolador]
+? Qual é a tensão máxima em um pino do XIAO ESP32-S3?
++ 3,3 V
+- 5 V
+- 12 V
+- 1,5 V
+= Os pinos não aceitam 5 V. Use um divisor ou um conversor de nível.
+
+? Para que serve um resistor de pull-up?
++ Manter o pino em nível alto quando nada o aciona
+- Aumentar a velocidade do chip
+- Reduzir a tensão da bateria
+- Proteger o pino contra água
+= Sem ele, o pino solto pode ler qualquer valor.
+
+? Quantos fios de sinal o I2C usa?
++ Dois: SDA e SCL
+- Um: SDA
+- Três: TX, RX e CTS
+- Quatro: SCK, MOSI, MISO e CS
+= SDA leva os dados e SCL é o relógio. Quatro sinais são do SPI.
+
+? Como o I2C sabe com qual aparelho falar?
++ Cada aparelho tem um endereço
+- Cada aparelho tem um fio CS
+- Pela cor do fio
+- Pela ordem em que foram ligados
+= O teclado do Mirim, por exemplo, usa o endereço 0x5F.
+
+? No SPI, para que serve o CS?
++ Escolher com qual aparelho falar
+- Enviar os dados
+- Marcar o ritmo da transmissão
+- Alimentar o aparelho
+= O display e o cartão dividem os outros fios, mas cada um tem o seu CS.
+
+? Ao ligar dois aparelhos por serial, o TX de um vai em qual pino do outro?
++ RX
+- TX
+- GND
+- SCL
+= O que um transmite, o outro recebe. Os terras também precisam estar ligados.
+
+? O que o PWM faz?
++ Liga e desliga o pino rápido, variando o tempo ligado
+- Mede uma tensão analógica
+- Guarda dados sem energia
+- Conecta ao Wi-Fi
+= Assim um pino digital controla o brilho de um LED ou a velocidade de um motor.
+
+? O que faz um conversor analógico-digital (ADC)?
++ Transforma uma tensão em número
+- Transforma um número em som
+- Aumenta a corrente do pino
+- Guarda programas
+= O Mirim usa o ADC para medir a tensão da bateria.
+
+[Segurança e prática]
+? Uma bateria de lítio comum de uma célula, cheia, tem cerca de quantos volts?
++ 4,2 V
+- 3,0 V
+- 5,0 V
+- 9,0 V
+= O 3,7 V escrito nela é a tensão nominal. Vazia, ela fica perto de 3 V.
+
+? Para medir a corrente com o multímetro, como ele é ligado?
++ Em série com o circuito
+- Em paralelo com o componente
+- Só nas pontas da bateria
+- Com o circuito desmontado
+= Ligar o amperímetro direto na bateria causa um curto-circuito.
+
+? A resistência deve ser medida com o circuito desligado.
++ Certo
+- Errado
+= Com energia, a leitura sai errada e o multímetro pode se danificar.
+
+? O que é um curto-circuito?
++ Um caminho com resistência quase zero entre os polos da fonte
+- Um circuito com poucos componentes
+- Um fio partido
+- Uma bateria descarregada
+= A corrente sobe demais e pode causar calor, fumaça ou fogo.
+
+? Uma bateria de 2000 mAh alimenta um aparelho de 200 mA por quanto tempo, em teoria?
++ 10 horas
+- 1 hora
+- 4 horas
+- 100 horas
+= 2000 : 200 = 10. Na prática dura um pouco menos.
+
+? Se um LED pisca fraco e o resistor é de 10k, o que costuma resolver?
++ Usar um resistor menor, como 330 ohms
+- Usar um resistor maior
+- Inverter a bateria
+- Tirar o resistor
+= Menos resistência, mais corrente. Mas nunca ligue o LED sem resistor.
+
+? Por que se ligam todos os GND do circuito?
++ Para todos terem a mesma referência de 0 V
+- Para dobrar a corrente
+- Para economizar fio
+- Para aumentar a tensão
+= Sem o terra em comum, os sinais não fazem sentido de um aparelho para o outro.
