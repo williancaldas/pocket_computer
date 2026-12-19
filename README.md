@@ -409,8 +409,9 @@ Em todas as telas: **setas** movem, **Enter** escolhe, **Esc** volta. Num progra
 | Tarefas | Calendário e agenda (**N** nova, **D** concluída, **T** apaga) |
 | Estudo | 30 exercícios de Python em 3 níveis (Iniciante, Intermediário, Avançado). Leia o enunciado no app Web (**Estudo**), digite a função no Mirim e rode os testes |
 | Amiibo | Ler, diagnosticar, gravar, verificar e selar tags |
-| Ônibus | Linhas de ônibus do DF (dados abertos da Semob-DF): busca por linha, bairro ou perto de mim, horários, paradas, mapa do trajeto, ônibus ao vivo e **Acompanhar a viagem** com o GPS, que avisa a hora de descer |
-| SOS DF | Emergência no DF sem internet: UPA, hospital, delegacia e bombeiros **mais perto** com distância, seta e rota pelo GPS, **telefones** de emergência e **ocorrências** da sua região (SSP-DF). Com Wi-Fi, **alertas da cidade**: avisos do INMET, qualidade do ar, UV, dengue e nível dos reservatórios (Descoberto, Santa Maria e Paranoá) |
+| Brasília | Categoria com os apps da cidade: **Ônibus** e **SOS DF** |
+| Brasília → Ônibus | Linhas de ônibus do DF (dados abertos da Semob-DF): busca por linha, bairro ou perto de mim, horários, paradas, mapa do trajeto, ônibus ao vivo e **Acompanhar a viagem** com o GPS, que avisa a hora de descer |
+| Brasília → SOS DF | Emergência no DF sem internet: UPA, hospital, delegacia e bombeiros **mais perto** com distância, seta e rota pelo GPS, **telefones** de emergência e **ocorrências** da sua região (SSP-DF). Com Wi-Fi, **alertas da cidade**: avisos do INMET, qualidade do ar, UV, dengue e nível dos reservatórios (Descoberto, Santa Maria e Paranoá) |
 | Web | Escolha entre **conectar na rede** salva ou o **modo offline**, em que o Mirim cria a rede própria `Mirim` (IP `192.168.4.1`). A tela mostra o endereço para abrir no navegador e, no modo offline, a rede e a senha. Enquanto o servidor está no ar, mostra ao vivo CPU, memória, aparelhos conectados, sinal, pedidos e tempo de resposta; ← → trocam a lista de baixo (registro, aparelhos, sistema e recado) e ↑ ↓ rolam |
 | Config | Submenu de configurações com **Info**, **Wi-Fi**, **Métricas**, **Terminal**, **Teclas**, **Cartão SD** e **Reiniciar** |
 | Config → Info | Dados do sistema no estilo do *neofetch*, incluindo a fonte da hora (RTC, NTP ou aprox.) |
